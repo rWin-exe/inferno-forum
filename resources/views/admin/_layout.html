@@ -1,0 +1,20 @@
+@extends('layouts/app')
+@section('content')
+<div class="page-header"><div class="page-header__main"><span class="pill pill--accent">@icon('dashboard') @t('common.admin_cp')</span><h1>@yield('heading')</h1></div><div class="page-header__actions">@yield('actions')</div></div>
+<div class="settings-layout">
+  <div class="settings-side">
+  <form class="admin-search" method="get" action="{{ route('admin.search') }}" role="search">
+    <label class="visually-hidden" for="admin-search">@t('admin.search_label')</label>
+    <input class="input" id="admin-search" name="q" type="search" value="{{ $section === 'search' ? ($query ?? '') : '' }}" placeholder="@t('admin.search_placeholder')" autocomplete="off">
+  </form>
+  <nav class="settings-nav" aria-label="@t('common.admin_cp')">
+    @foreach (\Inferno\Admin\AdminNavigation::for($visitor) as $navSection => $navItem)
+    <a href="{{ route($navItem['route']) }}" @if ($section === $navSection)aria-current="page"@endif>@icon($navItem['icon']) @t($navItem['phrase'])</a>
+    @endforeach
+    @hook('admin.navigation', ['section' => $section])
+    @if ($visitor->isModerator())<a href="{{ route('mod.dashboard') }}">@icon('shield-check') @t('common.moderation')</a>@endif
+  </nav>
+  </div>
+  <div class="stack">@yield('admin')</div>
+</div>
+@endsection

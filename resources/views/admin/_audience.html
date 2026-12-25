@@ -1,0 +1,9 @@
+<fieldset class="field">
+  <legend class="field__label">@t('layout.audience')</legend>
+  <div class="cluster">
+    @foreach ($audiences as $choice)
+    <label class="check"><input type="radio" name="audience" value="{{ $choice->value }}" @checked(old('audience', $current) === $choice->value)><span class="check__text">@t('layout.audience_' . $choice->value)</span></label>
+    @endforeach
+  </div>
+</fieldset>
+<label class="switch"><input type="checkbox" name="active" value="1" @checked(old('audience') !== '' ? old('active') === '1' : $active)><span class="check__text">@t('layout.active')</span></label>

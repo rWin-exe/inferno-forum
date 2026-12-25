@@ -1,0 +1,2 @@
+{{-- Says which languages a list leaves out; expects $leftOut (locales). --}}
+<p class="list-intro__hint">@icon('languages') {{ t_html('forum.languages_left_out', ['languages' => \Inferno\View\language_links($leftOut)]) }}@if (!$visitor->isGuest) <a href="{{ route('account.preferences') }}#forum-languages">@t('forum.choose_languages')</a>@endif</p>

@@ -1,0 +1,37 @@
+@extends('admin/_layout')
+@section('title', t('admin.admin_log'))
+@section('heading', t('admin.admin_log'))
+@section('admin')
+<form class="card card__body cluster" method="get" action="{{ route('admin.log') }}" role="search">
+  <label class="visually-hidden" for="log-area">@t('logs.filter_area')</label>
+  <select class="select select--auto" id="log-area" name="area">
+    <option value="">@t('logs.area_all')</option>
+    @foreach ($areas as $key)<option value="{{ $key }}" @selected($area === $key)>@t('logs.area_' . $key)</option>@endforeach
+  </select>
+  <label class="visually-hidden" for="log-admin">@t('admin.administrator')</label>
+  <input class="input select--auto" id="log-admin" name="admin" value="{{ $admin }}" placeholder="@t('admin.administrator')" autocomplete="off">
+  <button class="btn" type="submit">@icon('filter') @t('common.filter')</button>
+  @if ($area !== null || $admin !== '')<a class="btn btn--ghost" href="{{ route('admin.log') }}">@t('logs.filter_reset')</a>@endif
+  <span class="muted small">@t('logs.entries_count', ['count' => $total])</span>
+</form>
+
+<section class="card">
+  @if ($entries === [])
+  <p class="card__body muted">@t('logs.empty')</p>
+  @else
+  <ol class="admin-log" role="list">
+    @foreach ($entries as $entry)
+    <li class="admin-log__entry">
+      <div class="admin-log__head">
+        <span class="pill">{{ log_action((string) $entry['action']) }}</span>
+        @if ((string) $entry['target_type'] !== '')<span class="admin-log__target">{{ log_target((string) $entry['target_type']) }}@if ((string) $entry['target_label'] !== '') <strong dir="auto">{{ $entry['target_label'] }}</strong>@endif@if ((int) $entry['target_id'] > 0) <span class="subtle">#{{ $entry['target_id'] }}</span>@endif</span>@endif
+        <span class="admin-log__meta subtle small">{{ $entry['username'] ?? '—' }} · {{ ago((int) $entry['created_at']) }}@if ((string) $entry['ip'] !== '') · {{ $entry['ip'] }}@endif</span>
+      </div>
+      @include('partials/log-changes', ['entry' => $entry])
+    </li>
+    @endforeach
+  </ol>
+  @endif
+</section>
+<div class="pager-bar">@include('partials/pagination', ['page' => $page, 'pages' => $pages, 'route' => 'admin.log', 'params' => [], 'query' => array_filter(['area' => $area, 'admin' => $admin !== '' ? $admin : null])])</div>
+@endsection

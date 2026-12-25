@@ -1,0 +1,38 @@
+@extends('admin/_layout')
+@section('title', t('phrases.edit_title'))
+@section('heading', t('phrases.edit_title'))
+@section('admin')
+<p><a href="{{ route('admin.phrases', [], ['locale' => $locale]) }}">@icon('arrow-left') @t('phrases.back')</a></p>
+<form class="card settings-section form" method="post" action="{{ route('admin.phrases.edit') }}">
+  @csrf
+  <input type="hidden" name="locale" value="{{ $locale }}">
+  <input type="hidden" name="key" value="{{ $key }}">
+  <div class="spread">
+    <p><code data-phrase-key>{{ $key }}</code> <span class="pill">{{ $languages[$locale] ?? $locale }}</span></p>
+    @if ($outdated)<span class="pill pill--moderated">@t('phrases.outdated')</span>@elseif ($changed)<span class="pill pill--accent">@t('phrases.changed')</span>@endif
+  </div>
+  @if ($outdated)
+  <div class="notice notice--warning">@icon('alert-circle')<div class="notice__body">@t('phrases.outdated_hint')</div></div>
+  @endif
+  <dl class="key-list">
+    <div><dt>@t('phrases.original')</dt><dd class="phrase-original" data-phrase-original>{{ $original }}</dd></div>
+    @if ($english !== null)<div><dt>@t('phrases.english')</dt><dd class="phrase-original" lang="en">{{ $english }}</dd></div>@endif
+    @if ($placeholders !== [])<div><dt>@t('phrases.placeholders')</dt><dd>@foreach ($placeholders as $name)<code>{{ '{' . $name . '}' }}</code> @endforeach</dd></div>@endif
+  </dl>
+  <div class="field">
+    <label class="field__label" for="phrase-text">@t('phrases.text')</label>
+    <textarea class="textarea" id="phrase-text" name="text" rows="4" maxlength="{{ $maxLength }}" lang="{{ lang_tag($locale) }}" dir="{{ text_direction($locale) }}" aria-describedby="phrase-text-hint" @if ($__env->hasError('text'))aria-invalid="true"@endif>{{ old('text', $text) }}</textarea>
+    <p class="field__hint" id="phrase-text-hint">@t('phrases.text_hint')</p>
+    @include('partials/field-error', ['field' => 'text'])
+  </div>
+  <div class="form-actions"><button class="btn btn--primary" type="submit">@icon('check') @t('common.save')</button></div>
+</form>
+@if ($changed)
+<form class="card settings-section" method="post" action="{{ route('admin.phrases.reset') }}" data-confirm="@t('phrases.reset_confirm')">
+  @csrf
+  <input type="hidden" name="locale" value="{{ $locale }}">
+  <input type="hidden" name="key" value="{{ $key }}">
+  <div class="spread"><p class="muted">@t('phrases.reset_hint')</p><button class="btn" type="submit">@icon('refresh') @t('phrases.reset')</button></div>
+</form>
+@endif
+@endsection

@@ -1,0 +1,19 @@
+@if ($pages > 1)
+<nav class="pager" aria-label="@t(($position ?? 'top') === 'bottom' ? 'common.pagination_bottom' : 'common.pagination')">
+  @if ($page > 1)
+  <a class="pager__link" href="{{ route($route, $params, [...($query ?? []), 'page' => $page - 1 > 1 ? $page - 1 : null]) }}" rel="prev" aria-label="@t('common.previous')">@icon('chevron-left')</a>
+  @endif
+  @foreach (page_window($page, $pages) as $number)
+    @if ($number === null)
+    <span class="pager__gap" aria-hidden="true">…</span>
+    @elseif ($number === $page)
+    <span class="pager__link" aria-current="page">{{ $number }}</span>
+    @else
+    <a class="pager__link" href="{{ route($route, $params, [...($query ?? []), 'page' => $number > 1 ? $number : null]) }}" aria-label="@t('common.page_x', ['page' => $number])">{{ $number }}</a>
+    @endif
+  @endforeach
+  @if ($page < $pages)
+  <a class="pager__link" href="{{ route($route, $params, [...($query ?? []), 'page' => $page + 1]) }}" rel="next" aria-label="@t('common.next')">@icon('chevron-right')</a>
+  @endif
+</nav>
+@endif

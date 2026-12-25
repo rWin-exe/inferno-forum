@@ -1,0 +1,6 @@
+@foreach ($files as $file)
+<a class="attachment-chip" href="{{ route('attachment', ['id' => $file->id]) }}">
+  @if ($file->isImage)<img src="{{ route($file->hasThumbnail ? 'attachment.thumbnail' : 'attachment', ['id' => $file->id]) }}" alt="" loading="lazy">@else@icon('file')@endif
+  <span>{{ $file->filename }}</span>
+</a>
+@endforeach

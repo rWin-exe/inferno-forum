@@ -1,0 +1,100 @@
+@extends('layouts/app')
+@section('title', t('conversations.title') . ($page > 1 ? ' · ' . t('common.page_x', ['page' => $page]) : ''))
+@section('content')
+<div class="page-header">
+  <div class="page-header__main">
+    <h1>@t('conversations.title')</h1>
+    <p class="page-header__description">@t('conversations.lead')</p>
+  </div>
+  <div class="page-header__actions">
+    <a class="btn" href="{{ route('conversation.folders') }}">@icon('folder') @t('conversations.folders')</a>
+    @if ($canStart)<a class="btn btn--primary" href="{{ route('conversation.create') }}">@icon('message-plus') @t('conversations.start')</a>@endif
+  </div>
+</div>
+<nav class="tabs" aria-label="@t('conversations.title')">
+  <a class="tabs__link" href="{{ route('conversations') }}" @if ($filter === 'all' && $folderId === 0)aria-current="page"@endif>@icon('inbox') {{ t($folders === [] ? 'conversations.all' : 'conversations.inbox') }}</a>
+  <a class="tabs__link" href="{{ route('conversations', [], ['filter' => 'unread']) }}" @if ($filter === 'unread')aria-current="page"@endif>@icon('mail') @t('conversations.unread')@if (($conversationsUnread ?? $visitor->user->conversationsUnread) > 0) <span class="count-pill">{{ number($conversationsUnread ?? $visitor->user->conversationsUnread) }}</span>@endif</a>
+  <a class="tabs__link" href="{{ route('conversations', [], ['filter' => 'starred']) }}" @if ($filter === 'starred')aria-current="page"@endif>@icon('star') @t('conversations.starred')</a>
+  @foreach ($folders as $folder)
+  <a class="tabs__link" href="{{ route('conversations', [], ['folder' => $folder->id]) }}" @if ($folderId === $folder->id)aria-current="page"@endif>@icon('folder') {{ $folder->title }}@if ($folder->unread > 0) <span class="pill pill--accent">{{ $folder->unread }}<span class="visually-hidden"> @t('conversations.unread')</span></span>@endif</a>
+  @endforeach
+</nav>
+<div class="card thread-list-container">
+  @if ($conversations === [])
+  <div class="empty">
+    @if ($filter === 'unread')
+    <span class="empty__icon">@icon('check-check')</span><strong>@t('conversations.none_unread')</strong>
+    @elseif ($filter === 'starred')
+    <span class="empty__icon">@icon('star')</span><strong>@t('conversations.none_starred')</strong><span class="muted">@t('conversations.none_starred_hint')</span>
+    @elseif ($folders !== [])
+    <span class="empty__icon">@icon('folder')</span><strong>@t('conversations.none_here')</strong><span class="muted">@t('conversations.none_here_hint')</span>
+    @else
+    <span class="empty__icon">@icon('inbox')</span><strong>@t('conversations.none')</strong><span class="muted">@t('conversations.none_hint')</span>
+    @if ($canStart)<a class="btn btn--primary" href="{{ route('conversation.create') }}">@t('conversations.start')</a>@endif
+    @endif
+  </div>
+  @else
+  <ul @class(['thread-list', 'thread-list--selectable' => $folders !== []]) role="list">
+    @foreach ($conversations as $conversation)
+    @php($others = array_values(array_filter($conversation->participants, static fn ($p): bool => $p->user->id !== $visitor->id)))
+    <li @class(['thread-row', 'conversation-row', 'is-unread' => $conversation->isUnread])>
+      <div class="thread-row__avatar avatar-pile" aria-hidden="true">
+        @foreach (array_slice($others, 0, 2) as $participant){{ avatar($participant->user, 's') }}@endforeach
+      </div>
+      <div class="thread-row__main">
+        <div class="thread-row__title">
+          <form class="star-form" method="post" action="{{ route('conversation.star', ['id' => $conversation->id]) }}" data-star-form>@csrf<input type="hidden" name="starred" value="{{ $conversation->isStarred ? '0' : '1' }}"><input type="hidden" name="return" value="{{ $returnUrl }}"><button @class(['star-toggle', 'is-active' => $conversation->isStarred]) type="submit" aria-pressed="{{ $conversation->isStarred ? 'true' : 'false' }}" title="@t('conversations.star_this')">@icon('star')<span class="visually-hidden">@t('conversations.star', ['title' => $conversation->title])</span></button></form>
+          @if (!$conversation->isOpen)<span class="pill pill--locked">@icon('lock')<span class="visually-hidden">@t('forum.locked')</span></span>@endif
+          <a href="{{ $conversation->isUnread ? route('conversation.unread', ['id' => $conversation->id]) : route('conversation', ['id' => $conversation->id]) }}">{{ $conversation->title }}</a>
+          @if ($conversation->isUnread)<span class="visually-hidden">(@t('conversations.unread'))</span>@endif
+        </div>
+        <div class="thread-row__meta">
+          <span class="people-list">
+            @foreach (array_slice($others, 0, 4) as $participant)<span class="people-list__item">{{ user_link($participant->user) }}@if ($participant->state->value !== 'active') <span class="subtle">(@t('conversations.participant_left'))</span>@endif</span>@endforeach
+            @if (count($others) > 4)<span class="people-list__more">+{{ count($others) - 4 }}</span>@endif
+          </span>
+          <span class="thread-row__mobile-stats">
+            <span>@icon('message'){{ compact_number($conversation->replyCount + 1) }}</span>
+            <span>{{ ago($conversation->lastMessageAt) }}</span>
+          </span>
+        </div>
+      </div>
+      <div class="thread-row__stats">
+        <span>@t('conversations.messages_count', ['count' => $conversation->replyCount + 1])</span>
+        <span>@t('conversations.participants_count', ['count' => count($conversation->activeParticipants)])</span>
+      </div>
+      <div class="thread-row__last">
+        <div>
+          <a href="{{ route('conversation.message', ['id' => $conversation->lastMessageId]) }}">{{ ago($conversation->lastMessageAt) }}</a>
+          <span>{{ $conversation->lastMessageUsername }}</span>
+        </div>
+      </div>
+      @if ($folders !== [])
+      <div class="thread-row__select"><input type="checkbox" name="ids[]" value="{{ $conversation->id }}" form="bulk-conversations" data-bulk-item aria-label="@t('conversations.select', ['title' => $conversation->title])"></div>
+      @endif
+    </li>
+    @endforeach
+  </ul>
+  @endif
+</div>
+@if ($folders !== [] && $conversations !== [])
+<form id="bulk-conversations" class="bulk-bar" method="post" action="{{ route('conversation.move') }}" data-bulk>
+  @csrf
+  <input type="hidden" name="return" value="{{ $returnUrl }}">
+  <span class="bulk-bar__label">@icon('square-check') <span>@t('conversations.selected')</span> <output class="pill pill--accent" data-bulk-count hidden></output></span>
+  <label class="check bulk-bar__all" data-bulk-all hidden><input type="checkbox"><span class="check__text">@t('moderation.select_all')</span></label>
+  <span class="bulk-bar__controls">
+    <label class="visually-hidden" for="bulk-folder">@t('conversations.move_to')</label>
+    <select class="select select--compact" id="bulk-folder" name="folder" required>
+      <option value="">@t('conversations.move_to')</option>
+      <option value="0">@t('conversations.inbox')</option>
+      @foreach ($folders as $folder)<option value="{{ $folder->id }}">{{ $folder->title }}</option>@endforeach
+    </select>
+    <button class="btn btn--primary btn--small" type="submit">@t('conversations.move')</button>
+  </span>
+</form>
+@endif
+<div class="pager-bar">
+  @include('partials/pagination', ['page' => $page, 'pages' => $pages, 'route' => 'conversations', 'params' => [], 'query' => ['filter' => $filter === 'all' ? null : $filter, 'folder' => $folderId > 0 ? $folderId : null]])
+</div>
+@endsection

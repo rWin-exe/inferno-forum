@@ -1,0 +1,37 @@
+@extends('layouts/app')
+@section('title', $search !== '' ? t('tags.matching', ['query' => $search]) : t('tags.title'))
+@section('content')
+<div class="page-header">
+  <div class="page-header__main">
+    <h1>@t('tags.title')</h1>
+    <p class="page-header__description">@t('tags.lead')</p>
+  </div>
+</div>
+<form class="card search-panel" method="get" action="{{ route('tags') }}" role="search">
+  <div class="search-panel__main">
+    <label class="visually-hidden" for="tag-search">@t('tags.search_label')</label>
+    <input class="input" id="tag-search" type="search" name="q" value="{{ $search }}" placeholder="@t('tags.search_placeholder')" maxlength="30">
+    <button class="btn btn--primary" type="submit">@icon('search') @t('common.search')</button>
+  </div>
+</form>
+@if ($followed !== [])
+<section class="card card__body tag-section" aria-labelledby="followed-tags-title">
+  <h2 class="tag-section__title" id="followed-tags-title">@icon('bell') @t('tags.followed_tags')</h2>
+  <ul class="tag-list" role="list">
+    @foreach ($followed as $tag)<li><a class="tag" href="{{ route('tag', ['id' => $tag->id, 'slug' => $tag->slug()]) }}">@icon('tag'){{ $tag->name }}</a></li>@endforeach
+  </ul>
+</section>
+@endif
+<section class="card card__body tag-section" aria-labelledby="tag-cloud-title">
+  <h2 class="tag-section__title" id="tag-cloud-title">{{ $search !== '' ? t('tags.matching', ['query' => $search]) : t('tags.popular') }}</h2>
+  @if ($tags === [])
+  <div class="empty"><span class="empty__icon">@icon('tag')</span><strong>{{ $search !== '' ? t('tags.no_match', ['query' => $search]) : t('tags.none') }}</strong>@if ($search === '')<span>@t('tags.none_lead')</span>@endif</div>
+  @else
+  <ul class="tag-cloud" role="list">
+    @foreach ($tags as $tag)
+    <li><a class="tag-cloud__tag tag-cloud__tag--{{ $levels[$tag->id] ?? 1 }}" href="{{ route('tag', ['id' => $tag->id, 'slug' => $tag->slug()]) }}">{{ $tag->name }}<span class="tag-cloud__count"><span class="visually-hidden">, </span>@t('tags.thread_count', ['count' => $tag->useCount])</span></a></li>
+    @endforeach
+  </ul>
+  @endif
+</section>
+@endsection

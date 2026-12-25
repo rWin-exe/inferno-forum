@@ -1,0 +1,88 @@
+@extends('layouts/app')
+@section('title', t('moderation.bulk_posts_title_' . $action))
+@section('page_class', 'page--narrow')
+@section('content')
+<div class="page-header">
+  <div class="page-header__main">
+    <span class="pill pill--accent">@icon('shield') @t('common.moderation')</span>
+    <h1>{{ t('moderation.bulk_posts_title_' . $action) }}</h1>
+    <p class="page-header__description">@t('moderation.bulk_posts_lead', ['count' => count($posts), 'title' => $thread->title])</p>
+  </div>
+</div>
+<form class="card card__body stack" method="post" action="{{ $formAction }}" novalidate>
+  @csrf
+  <ul class="bulk-list" role="list">
+    @foreach ($posts as $post)
+    <li class="bulk-list__item">
+      <div class="bulk-list__head">
+        {{ avatar($authors[$post->userId] ?? null, 's') }}
+        <strong>{{ $post->username }}</strong>
+        <span class="bulk-list__meta">{{ ago($post->createdAt) }} · @t('posting.post_number', ['number' => $post->position + 1])</span>
+        @if ($post->id === $thread->firstPostId)<span class="pill">@t('moderation.first_post')</span>@endif
+        @if ($post->state->value === 'moderated')<span class="pill pill--moderated">@t('forum.moderated')</span>@elseif ($post->state->value === 'deleted')<span class="pill pill--deleted">@t('forum.deleted')</span>@endif
+      </div>
+      <p class="bulk-list__excerpt" dir="auto">{{ message_excerpt($post->messageHtml, 200) }}</p>
+    </li>
+    @endforeach
+  </ul>
+  @include('partials/field-error', ['field' => 'ids'])
+
+  @if ($action === 'move')
+  <fieldset class="field">
+    <legend class="field__label">@t('moderation.move_posts_to')</legend>
+    <div class="bulk-choice">
+      <label class="check"><input type="radio" name="destination" value="new" @checked(old('destination', 'new') === 'new')><span class="check__text"><strong>@t('moderation.to_new_thread')</strong></span></label>
+      <div class="bulk-choice__fields form-row">
+        <div class="field">
+          <label class="field__label" for="title">@t('posting.title')</label>
+          <input class="input" id="title" name="title" maxlength="150" value="{{ old('title', '') }}" @if ($__env->hasError('title'))aria-invalid="true"@endif>
+          @include('partials/field-error', ['field' => 'title'])
+        </div>
+        <div class="field">
+          <label class="field__label" for="node-id">@t('moderation.in_forum')</label>
+          <select class="select" id="node-id" name="node_id" @if ($__env->hasError('node_id'))aria-invalid="true"@endif>
+            @foreach ($forums as $entry)
+            <option value="{{ $entry['node']->id }}" @disabled(!$entry['allowed']) @selected((int) old('node_id', (string) $currentForum) === $entry['node']->id)>{{ str_repeat('— ', $entry['depth']) }}{{ $entry['node']->title }}</option>
+            @endforeach
+          </select>
+          @include('partials/field-error', ['field' => 'node_id'])
+        </div>
+      </div>
+    </div>
+    <div class="bulk-choice">
+      <label class="check"><input type="radio" name="destination" value="existing" @checked(old('destination', 'new') === 'existing')><span class="check__text"><strong>@t('moderation.to_existing_thread')</strong></span></label>
+      <div class="bulk-choice__fields field">
+        <label class="field__label" for="target-url">@t('moderation.thread_address')</label>
+        <input class="input" id="target-url" name="target_url" maxlength="500" value="{{ old('target_url', '') }}" aria-describedby="target-url-hint" @if ($__env->hasError('target_url'))aria-invalid="true"@endif>
+        <p class="field__hint" id="target-url-hint">@t('moderation.thread_address_hint')</p>
+        @include('partials/field-error', ['field' => 'target_url'])
+      </div>
+    </div>
+  </fieldset>
+  <p class="subtle small">@t('moderation.move_posts_hint')</p>
+  @else
+  @if ($includesFirst)
+  <div class="notice">@icon('info')<div class="notice__body">@t('moderation.first_post_stays')</div></div>
+  @endif
+  <div class="field">
+    <label class="field__label" for="reason">@t('common.optional_reason')</label>
+    <input class="input" id="reason" name="reason" maxlength="255" value="{{ old('reason', '') }}">
+  </div>
+  @if ($canTell)
+  <label class="check"><input type="checkbox" name="tell_author" value="1" checked><span class="check__text">@t('moderation.tell_authors')</span></label>
+  @endif
+  @if ($canHardDelete)
+  <label class="check"><input type="checkbox" name="hard" value="1"><span class="check__text">@t('posting.hard_delete')</span></label>
+  @endif
+  @endif
+
+  <div class="form-actions">
+    <a class="btn btn--ghost" href="{{ $return }}">@t('common.cancel')</a>
+    @if ($action === 'delete')
+    <button class="btn btn--danger-solid" type="submit">@icon('trash') @t('moderation.bulk_posts_submit_delete')</button>
+    @else
+    <button class="btn btn--primary" type="submit">@icon('split') @t('moderation.bulk_posts_submit_move')</button>
+    @endif
+  </div>
+</form>
+@endsection

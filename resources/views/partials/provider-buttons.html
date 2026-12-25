@@ -1,0 +1,3 @@
+@foreach ($providers as $provider)
+<a class="btn btn--large btn--block" href="{{ route('oidc.start', ['id' => $provider->id]) }}" rel="nofollow" data-provider-link>@icon('log-in') {{ t($signUp ? 'oidc.sign_up_with' : 'oidc.sign_in_with', ['provider' => $provider->name]) }}</a>
+@endforeach

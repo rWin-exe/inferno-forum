@@ -1,0 +1,6 @@
+@if ($node->rulesHtml !== '')
+<details class="forum-rules" id="forum-rules"@if ($open) open@endif>
+  <summary class="forum-rules__summary">@icon('scroll') @t('forum.rules_title', ['forum' => $node->title])</summary>
+  <div class="forum-rules__body message-body" dir="auto">{{ message_html($node->rulesHtml) }}</div>
+</details>
+@endif

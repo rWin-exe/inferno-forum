@@ -1,0 +1,38 @@
+{{-- Narrows a forum's threads down by what they say to its fields. --}}
+@php($others = array_diff_key($query, $filter->query()))
+<div class="field-filter" data-field-filter>
+  <details class="field-filter__panel">
+    <summary class="btn btn--small">@icon('filter') @t('thread_fields.filter')</summary>
+    <form class="field-filter__form" method="get" action="{{ route('forum', ['id' => $node->id, 'slug' => $node->slug]) }}">
+      @foreach ($others as $name => $value)<input type="hidden" name="{{ $name }}" value="{{ $value }}">@endforeach
+      <div class="field-filter__fields">
+        @foreach ($filter->fields as $field)
+        @php($name = $field->filterName())
+        @if ($field->type->hasOptions())
+        <div class="field">
+          <label class="field__label" for="filter-{{ $name }}">{{ $field->title }}</label>
+          <select class="select" id="filter-{{ $name }}" name="{{ $name }}">
+            <option value="">@t('thread_fields.any')</option>
+            @foreach ($field->options as $id => $option)<option value="{{ $id }}" @selected($filter->value($name) === (string) $id)>{{ $option }}</option>@endforeach
+          </select>
+        </div>
+        @else
+        <fieldset class="field">
+          <legend class="field__label">{{ $field->label() }}</legend>
+          <div class="field-filter__range">
+            @foreach (['from', 'to'] as $end)
+            <label class="field-filter__end"><span class="subtle" aria-hidden="true">@t('thread_fields.' . $end)</span><span class="visually-hidden">@t('thread_fields.filter_' . $end, ['field' => $field->label()])</span><input class="input" name="{{ $name }}_{{ $end }}" value="{{ $field->inputText($filter->value($name . '_' . $end)) }}" autocomplete="off" @if ($field->type->value === 'date')type="date"@else type="number" step="{{ $field->step() }}" inputmode="decimal"@endif></label>
+            @endforeach
+          </div>
+        </fieldset>
+        @endif
+        @endforeach
+      </div>
+      <div class="form-actions"><button class="btn btn--primary btn--small" type="submit">@t('thread_fields.apply')</button></div>
+    </form>
+  </details>
+  @foreach ($filter->conditions as $condition)
+  <a class="field-filter__active" href="{{ route('forum', ['id' => $node->id, 'slug' => $node->slug], array_diff_key($query, $condition->query())) }}"><span class="visually-hidden">@t('thread_fields.remove_filter', ['filter' => $condition->field->title . ': ' . $condition->text()])</span><span aria-hidden="true">{{ $condition->field->title }}: {{ $condition->text() }}</span> @icon('x')</a>
+  @endforeach
+  @if (count($filter->conditions) > 1)<a class="btn btn--small btn--ghost" href="{{ route('forum', ['id' => $node->id, 'slug' => $node->slug], $others) }}">@t('thread_fields.reset')</a>@endif
+</div>

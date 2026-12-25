@@ -1,0 +1,37 @@
+<?php
+
+declare(strict_types=1);
+
+return [
+    'title' => 'Tags',
+    'browse' => 'Tags durchsuchen',
+    'lead' => 'Tags beschreiben forenübergreifend, worum es in einem Thema geht. Folge einem Tag, um von neuen Themen damit zu erfahren.',
+    'field' => 'Tags',
+    'field_hint' => 'Bis zu {max, plural, one {# Tag} other {# Tags}}, durch Kommas getrennt.',
+    'placeholder' => 'z. B. php, performance, einsteiger',
+    'invalid' => '„{tag}“ ist kein gültiger Tag. Tags haben {min} bis {max} Zeichen: Buchstaben, Ziffern, Leerzeichen und . _ + # -, beginnend mit einem Buchstaben oder einer Ziffer.',
+    'too_many' => 'Ein Thema kann höchstens {max, plural, one {# Tag} other {# Tags}} haben.',
+    'saved' => 'Tags gespeichert.',
+    'edit' => 'Tags bearbeiten',
+    'add' => 'Tags hinzufügen',
+    'edit_hint' => 'Lass das Feld leer, um alle Tags zu entfernen.',
+    'thread_tags' => 'Tags dieses Themas',
+    'tagged' => 'Themen mit dem Tag „{tag}“',
+    'thread_count' => '{count, plural, one {# Thema} other {# Themen}}',
+    'follow' => 'Tag folgen',
+    'following' => 'Du folgst',
+    'unfollow' => 'Nicht mehr folgen',
+    'followed' => 'Du folgst jetzt „{tag}“. Neue Themen mit diesem Tag erscheinen in deinen Benachrichtigungen.',
+    'unfollowed' => 'Du folgst „{tag}“ nicht mehr.',
+    'notify_threads' => 'Neue Themen',
+    'followed_tags' => 'Tags, denen du folgst',
+    'search_label' => 'Tag finden',
+    'search_placeholder' => 'Name des Tags',
+    'popular' => 'Beliebte Tags',
+    'matching' => 'Tags, die mit „{query}“ beginnen',
+    'none' => 'Noch keine Tags',
+    'none_lead' => 'Tags erscheinen hier, sobald Themen welche haben.',
+    'no_match' => 'Keine Tags beginnen mit „{query}“.',
+    'no_threads' => 'Kein Thema, das du lesen kannst, hat diesen Tag noch.',
+    'all_tags' => 'Alle Tags',
+];

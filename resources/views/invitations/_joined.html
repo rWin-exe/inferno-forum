@@ -1,0 +1,5 @@
+{{-- Who came by an invitation, with names while they are few. $listed: ListedInvitation --}}
+@if ($listed->joinedCount > 0)
+<p class="small" data-joined>@t('invitations.joined_label') @foreach ($listed->joined as $place => $joined){{ $place > 0 ? ', ' : '' }}{{ user_link($joined) }}@endforeach@if ($listed->joinedCount > count($listed->joined)) @t('invitations.joined_more', ['count' => $listed->joinedCount - count($listed->joined)])@endif</p>
+@endif
+@if ($listed->pendingCount > 0)<p class="small subtle">@t('invitations.pending', ['count' => $listed->pendingCount])</p>@endif

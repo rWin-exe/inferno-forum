@@ -1,0 +1,44 @@
+@extends('layouts/app')
+@section('title', t('posting.create_thread_title'))
+@section('page_class', 'page--narrow')
+@section('content')
+@include('partials/breadcrumbs', ['crumbs' => $crumbs])
+<div class="page-header">
+  <div class="page-header__main">
+    <h1>@t('posting.create_thread_title')</h1>
+    <p class="page-header__description">@t('posting.create_thread_in', ['forum' => $node->title])</p>
+  </div>
+</div>
+@if ($replyTo !== null)
+<div class="notice" data-reply-origin>@icon('split')<div class="notice__body">{{ t_html('posting.reply_as_thread_to', ['post' => new \Inferno\View\SafeHtml('<a href="' . e(route('post', ['id' => $replyTo->id])) . '">' . e(t('thread_events.post_by', ['name' => $replyTo->username])) . '</a>'), 'thread' => $replySource->title]) }}@if ($canChooseForum) <a href="{{ route('post.new_thread', ['id' => $replyTo->id], ['choose' => 1]) }}">@t('posting.reply_as_thread_elsewhere')</a>@endif</div></div>
+@endif
+<form class="form card card__body" method="post" action="{{ route('thread.create', ['id' => $node->id]) }}" data-composer novalidate>
+  @csrf
+  @if ($replyTo !== null)
+  <input type="hidden" name="reply_to" value="{{ $replyTo->id }}">
+  @endif
+  @include('forum/_rules', ['node' => $node, 'open' => $mustAcceptRules])
+  @include('thread/_thread-fields', [
+    'node' => $node, 'prefixes' => $prefixes, 'fields' => $fields, 'canTag' => $canTag, 'maxTags' => $maxTags, 'canCreatePoll' => $canCreatePoll,
+    'titleValue' => $draft['extra']['title'] ?? '', 'messageValue' => $message, 'draftKey' => $draftKey, 'files' => $files,
+  ])
+  @if ($canSchedule)
+  <details class="poll-builder publish-later" @if (old('publish_at', '') !== '' || $__env->hasError('publish_at'))open@endif>
+    <summary>@icon('calendar-clock') @t('scheduled.publish_later')</summary>
+    <div class="poll-builder__body">
+      <div class="field">
+        <label class="field__label" for="publish_at">@t('scheduled.publish_at')</label>
+        <input class="input input--auto" type="datetime-local" id="publish_at" name="publish_at" min="{{ $schedule['earliest'] }}" max="{{ $schedule['latest'] }}" value="{{ old('publish_at', '') }}" aria-describedby="publish_at-hint @if ($__env->hasError('publish_at'))publish_at-error@endif" @if ($__env->hasError('publish_at'))aria-invalid="true"@endif data-publish-at>
+        <p class="field__hint" id="publish_at-hint">@t('scheduled.publish_at_hint', ['zone' => $schedule['timezone']])</p>
+        @include('partials/field-error', ['field' => 'publish_at'])
+      </div>
+    </div>
+  </details>
+  @endif
+  @include('forum/_rules-consent', ['node' => $node, 'mustAcceptRules' => $mustAcceptRules])
+  <div class="form-actions form-actions--end">
+    <a class="btn btn--ghost" href="{{ $replyTo !== null ? route('post', ['id' => $replyTo->id]) : route('forum', ['id' => $node->id, 'slug' => $node->slug]) }}">@t('common.cancel')</a>
+    <button class="btn btn--primary btn--large" type="submit" data-publish-button data-label-now="@t('posting.post_thread')" data-label-later="@t('scheduled.submit')">@icon('send') <span data-publish-label>@t('posting.post_thread')</span></button>
+  </div>
+</form>
+@endsection

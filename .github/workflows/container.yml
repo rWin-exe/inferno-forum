@@ -1,0 +1,115 @@
+name: Container image
+
+# Builds the image (docs/CONTAINER.md) and tries it the ways it is meant to be
+# run: hardened as in compose.yaml, started as root with a host directory,
+# and stopped. Nothing is pushed to a registry.
+
+on:
+  push:
+    paths:
+      - Dockerfile
+      - .dockerignore
+      - compose.yaml
+      - deploy/docker/**
+      - bin/**
+      - config/**
+      - database/**
+      - public/**
+      - resources/**
+      - src/**
+      - .github/workflows/container.yml
+  pull_request:
+    paths:
+      - Dockerfile
+      - .dockerignore
+      - compose.yaml
+      - deploy/docker/**
+      - bin/**
+      - config/**
+      - database/**
+      - public/**
+      - resources/**
+      - src/**
+      - .github/workflows/container.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: container-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PASSWORD: Ember-Lantern-Quartz-72
+
+jobs:
+  image:
+    name: Build and try the image
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Check compose.yaml
+        run: INFERNO_DB_PASSWORD=ci docker compose config --quiet
+
+      - name: Build
+        run: docker build --pull --tag inferno-forum:ci .
+
+      - name: Show what is inside
+        run: |
+          docker image ls inferno-forum:ci
+          docker run --rm --entrypoint php inferno-forum:ci -v
+          docker run --rm --entrypoint php inferno-forum:ci -m
+
+      - name: Install a board in a hardened container
+        run: |
+          docker run -d --name board --read-only --tmpfs /tmp --cap-drop ALL \
+            --security-opt no-new-privileges -p 127.0.0.1:8080:8080 inferno-forum:ci
+          for i in $(seq 1 30); do curl -fs -o /dev/null http://127.0.0.1:8080/ && break; sleep 1; done
+          curl -fsS http://127.0.0.1:8080/ | grep -q 'Install Inferno Forum'
+          docker logs board 2>&1 | grep -q 'Install token: '
+          docker exec board inferno install --db=sqlite --url=http://127.0.0.1:8080 --title='Board in CI' \
+            --admin=Admin --email=admin@example.test --password="$PASSWORD"
+          curl -fsS http://127.0.0.1:8080/ | grep -q 'Board in CI'
+          docker exec board inferno cron
+          test "$(docker exec board stat -c '%a %U' storage/config/local.php)" = '640 www-data'
+
+      - name: Stop it
+        run: |
+          start=$(date +%s)
+          docker stop board
+          test "$(docker inspect -f '{{.State.ExitCode}}' board)" = 0
+          test $(( $(date +%s) - start )) -lt 5
+
+      - name: Start as root with a host directory
+        run: |
+          mkdir -p "$RUNNER_TEMP/storage" "$RUNNER_TEMP/data"
+          sudo chown root:root "$RUNNER_TEMP/storage" "$RUNNER_TEMP/data"
+          docker run -d --name rooted --user root -p 127.0.0.1:8081:8080 \
+            -v "$RUNNER_TEMP/storage:/srv/inferno/storage" -v "$RUNNER_TEMP/data:/srv/inferno/public/data" inferno-forum:ci
+          for i in $(seq 1 30); do curl -fs -o /dev/null http://127.0.0.1:8081/ && break; sleep 1; done
+          curl -fsS http://127.0.0.1:8081/ | grep -q 'Everything is in place'
+          test "$(stat -c '%u' "$RUNNER_TEMP/storage")" = 33
+          docker stop rooted
+          test "$(docker inspect -f '{{.State.ExitCode}}' rooted)" = 0
+
+      - name: Install with the database from compose.yaml
+        env:
+          INFERNO_DB_PASSWORD: ci
+        run: |
+          docker tag inferno-forum:ci inferno-forum:local
+          docker compose up -d --no-build
+          for i in $(seq 1 30); do curl -fs -o /dev/null http://127.0.0.1:8080/ && break; sleep 1; done
+          docker compose exec -T web inferno install --url=http://127.0.0.1:8080 --title='Board from compose' \
+            --admin=Admin --email=admin@example.test --password="$PASSWORD"
+          curl -fsS http://127.0.0.1:8080/ | grep -q 'Board from compose'
+          docker compose exec -T db psql -U inferno -d inferno -Atc "SELECT username FROM users WHERE username = 'Admin'" | grep -qx Admin
+          docker compose down --volumes
+
+      - name: Logs
+        if: always()
+        run: |
+          docker logs board 2>&1 | tail -50 || true
+          docker logs rooted 2>&1 | tail -50 || true

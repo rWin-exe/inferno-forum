@@ -1,0 +1,47 @@
+@extends('admin/_layout')
+@section('title', t('admin.nav_tags'))
+@section('heading', t('admin.nav_tags'))
+@section('admin')
+<p class="muted">@t('admin.tags_lead')</p>
+<form class="card card__body cluster" method="get" action="{{ route('admin.tags') }}" role="search">
+  <label class="visually-hidden" for="q">@t('admin.tags_search')</label>
+  <input class="input select--auto" id="q" type="search" name="q" value="{{ $search }}" maxlength="30" placeholder="@t('admin.tags_search')">
+  <button class="btn" type="submit">@icon('search') @t('common.search')</button>
+</form>
+@if ($rows === [])
+<div class="card card__body center"><p class="muted">{{ $search !== '' ? t('admin.no_tags_found') : t('admin.no_tags') }}</p></div>
+@else
+<div class="card table-scroll">
+  <table class="data-table">
+    <thead><tr><th>@t('admin.tag_name')</th><th class="num">@t('admin.tag_threads')</th><th class="num">@t('admin.tag_followers')</th><th>@t('admin.tag_last_used')</th><th><span class="visually-hidden">@t('common.actions')</span></th></tr></thead>
+    <tbody>
+    @foreach ($rows as $row)
+    @php($tagId = (int) $row['id'])
+    <tr>
+      <td><a href="{{ route('tag', ['id' => $tagId, 'slug' => \Inferno\Support\Str::slug((string) $row['name'])]) }}">{{ $row['name'] }}</a></td>
+      <td class="num">{{ number((int) $row['use_count']) }}</td>
+      <td class="num">{{ number((int) $row['followers']) }}</td>
+      <td>{{ (int) $row['last_used_at'] > 0 ? date_only((int) $row['last_used_at']) : '—' }}</td>
+      <td>
+        <div class="cluster">
+          <button type="button" class="btn btn--small" popovertarget="rename-tag-{{ $tagId }}">@icon('edit') @t('admin.tag_rename')</button>
+          <div id="rename-tag-{{ $tagId }}" class="menu menu--form" popover data-anchored>
+            <form class="stack stack--tight" method="post" action="{{ route('admin.tags.rename', ['id' => $tagId]) }}">
+              @csrf
+              <input type="hidden" name="return" value="{{ route('admin.tags', [], ['q' => $search !== '' ? $search : null, 'page' => $page > 1 ? $page : null]) }}">
+              <label class="field__label" for="tag-name-{{ $tagId }}">@t('admin.tag_new_name', ['tag' => $row['name']])</label>
+              <input class="input" id="tag-name-{{ $tagId }}" name="name" value="{{ $row['name'] }}" minlength="2" maxlength="30" required>
+              <div class="cluster"><button class="btn btn--primary btn--small" type="submit">@t('common.save')</button></div>
+            </form>
+          </div>
+          <form method="post" action="{{ route('admin.tags.delete', ['id' => $tagId]) }}" data-confirm="@t('admin.tag_delete_confirm')">@csrf<input type="hidden" name="return" value="{{ route('admin.tags', [], ['q' => $search !== '' ? $search : null, 'page' => $page > 1 ? $page : null]) }}"><button class="btn btn--small btn--danger" type="submit" aria-label="@t('common.delete')">@icon('trash')</button></form>
+        </div>
+      </td>
+    </tr>
+    @endforeach
+    </tbody>
+  </table>
+</div>
+@if ($pages > 1)<div class="pager-bar">@include('partials/pagination', ['page' => $page, 'pages' => $pages, 'route' => 'admin.tags', 'params' => [], 'query' => ['q' => $search !== '' ? $search : null]])</div>@endif
+@endif
+@endsection

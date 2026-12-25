@@ -1,0 +1,14 @@
+{{-- What an entry of the administration log changed, field by field, and its details. --}}
+@if ($entry['changes'] !== [])
+<dl class="admin-log__changes">
+  @foreach ($entry['changes'] as $change)
+  <div class="admin-log__change">
+    <dt>{{ log_field((string) $change['field']) }}</dt>
+    <dd><span class="admin-log__from">{{ log_value((string) $change['field'], $change['from'] ?? null) }}</span> <span class="admin-log__arrow">@icon('arrow-right')</span><span class="visually-hidden">@t('logs.changed_to')</span> <span class="admin-log__to">{{ log_value((string) $change['field'], $change['to'] ?? null) }}</span>@if (($change['excerpt'] ?? false) === true) <span class="subtle small">@t(is_array($change['to'] ?? null) ? 'logs.excerpt_list' : 'logs.excerpt_text')</span>@endif</dd>
+  </div>
+  @endforeach
+</dl>
+@endif
+@if ($entry['details'] !== [])
+<p class="admin-log__details subtle small">@foreach ($entry['details'] as $key => $value)<span>{{ log_field((string) $key) }}: {{ log_value((string) $key, $value) }}</span>@endforeach</p>
+@endif

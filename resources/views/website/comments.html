@@ -1,0 +1,14 @@
+@extends('layouts/app')
+@section('title', t('websites.comments_on', ['host' => $host]))
+@section('robots', 'noindex')
+@section('page_class', 'page--narrow')
+@section('content')
+<div class="page-header"><div class="page-header__main"><h1>@t('websites.comments_on', ['host' => $host])</h1></div></div>
+@if ($failed)<div class="notice notice--warning mb-6">@icon('alert-circle')<div class="notice__body"><p>@t('websites.start_failed')</p></div></div>@endif
+<div class="card"><div class="empty">
+  <span class="empty__icon">@icon('message')</span>
+  <strong>@t('websites.no_comments')</strong>
+  <p class="muted"><a href="{{ safe_url($address) }}" rel="nofollow noopener">{{ $address }}</a></p>
+  <form method="post" action="{{ route('embed.start') }}"><input type="hidden" name="url" value="{{ $address }}"><button class="btn btn--primary" type="submit">@icon('message-plus') @t('websites.write_first')</button></form>
+</div></div>
+@endsection

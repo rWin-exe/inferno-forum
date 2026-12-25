@@ -1,0 +1,20 @@
+@extends('layouts/app')
+@section('title', t('thread_fields.change') . ' · ' . $thread->title)
+@section('page_class', 'page--narrow')
+@section('robots', 'noindex')
+@section('content')
+@include('partials/breadcrumbs', ['crumbs' => $crumbs])
+<div class="page-header">
+  <div class="page-header__main">
+    <h1>@t('thread_fields.change')</h1>
+    <p class="page-header__description">@t('thread_fields.change_lead')</p>
+  </div>
+</div>
+<form class="card card__body form" method="post" action="{{ route('thread.fields', ['id' => $thread->id]) }}" novalidate>
+  @csrf
+  <input type="hidden" name="sent" value="1">
+  @include('partials/field-error', ['field' => 'message'])
+  @include('thread/_field-inputs', ['fields' => $fields])
+  <div class="form-actions"><a class="btn btn--ghost" href="{{ route('thread', ['id' => $thread->id, 'slug' => $thread->slug()]) }}">@t('common.cancel')</a><button class="btn btn--primary" type="submit">@t('common.save')</button></div>
+</form>
+@endsection

@@ -1,0 +1,16 @@
+@php($poll = $pollView->poll)
+<form class="poll__form" method="post" action="{{ route('poll.vote', ['id' => $poll->threadId]) }}" data-poll-form @if ($poll->isMultipleChoice())data-poll-limit="{{ $poll->choiceLimit() }}"@endif>
+  @csrf
+  <fieldset class="poll__options" @if ($poll->isMultipleChoice() && $poll->choiceLimit() < count($poll->options))aria-describedby="poll-limit"@endif>
+    <legend class="visually-hidden">{{ $poll->question }}</legend>
+    @if ($poll->isMultipleChoice() && $poll->choiceLimit() < count($poll->options))<p class="poll__hint" id="poll-limit">@t('polls.choose_up_to', ['count' => $poll->choiceLimit()])</p>@endif
+    @foreach ($poll->options as $option)
+    <label class="poll__option">
+      <input type="{{ $poll->isMultipleChoice() ? 'checkbox' : 'radio' }}" name="choice[]" value="{{ $option->id }}" @checked($pollView->chose($option)) @required(!$poll->isMultipleChoice())>
+      <span dir="auto">{{ $option->label }}</span>
+    </label>
+    @endforeach
+  </fieldset>
+  @include('partials/field-error', ['field' => 'choice'])
+  <button class="btn btn--primary" type="submit">@icon('check') {{ $pollView->hasVoted() ? t('polls.update_vote') : t('polls.vote') }}</button>
+</form>

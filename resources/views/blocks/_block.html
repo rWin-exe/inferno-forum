@@ -1,0 +1,74 @@
+@php($title = $block->title !== '' ? $block->title : ($block->kind->phrase() !== '' ? t($block->kind->phrase()) : ''))
+@if ($block->kind->value === 'featured')
+@include('featured/_block', ['featured' => $data['featured'], 'tree' => $tree, 'title' => $title])
+@elseif ($block->kind->value === 'text')
+<section class="card widget"@if ($title !== '') aria-labelledby="block-{{ $block->id }}"@endif>
+  @if ($title !== '')<h2 class="widget__title" id="block-{{ $block->id }}" dir="auto">{{ $title }}</h2>@endif
+  <div class="message-body">{!! $block->bodyHtml !!}</div>
+</section>
+@elseif ($block->kind->value === 'online')
+@php($online = $data['online'])
+<section class="card widget">
+  <h2 class="widget__title">{{ $title }} <a href="{{ route('online') }}">@t('forum.view_all')</a></h2>
+  @if ($online['members'] !== [])
+  <div class="avatar-stack">
+    @foreach ($online['members'] as $member)
+    <a href="{{ member_url($member) }}" class="avatar avatar--s online-dot" title="{{ $member->username }}">{{ avatar($member, 's') }}</a>
+    @endforeach
+  </div>
+  @endif
+  <p class="online-summary">@t('common.members_count', ['count' => $online['member_count']]) · @t('common.guests_count', ['count' => $online['guest_count']])@if ($online['robot_count'] > 0) · @t('common.robots_count', ['count' => $online['robot_count']])@endif</p>
+</section>
+@elseif ($block->kind->value === 'birthdays')
+@php($birthdays = $data['birthdays'])
+<section class="card widget" data-birthdays>
+  <h2 class="widget__title">{{ $title }}</h2>
+  <ul class="birthday-list" role="list">
+    @foreach ($birthdays['members'] as $entry)
+    <li>@icon('cake') {{ user_link($entry['user']) }}@if ($entry['age'] !== null) <span class="birthday-list__age">@t('forum.birthday_turns', ['age' => $entry['age']])</span>@endif</li>
+    @endforeach
+    @if ($birthdays['more'] > 0)<li class="birthday-list__more">@t('forum.birthdays_more', ['count' => $birthdays['more']])</li>@endif
+  </ul>
+</section>
+@elseif ($block->kind->value === 'latest_posts')
+<section class="card widget">
+  <h2 class="widget__title">{{ $title }} <a href="{{ route('whats-new') }}">@t('forum.view_all')</a></h2>
+  <ul class="mini-feed">
+    @foreach ($data['latestPosts'] as $item)
+    <li>
+      {{ avatar($item['post']->author, 's') }}
+      <div class="mini-feed__body">
+        <a class="mini-feed__title" href="{{ route('post', ['id' => $item['post']->id]) }}">{{ $item['thread_title'] }}</a>
+        <span>{{ $item['post']->username }} · {{ ago($item['post']->createdAt) }}</span>
+      </div>
+    </li>
+    @endforeach
+  </ul>
+</section>
+@elseif ($block->kind->value === 'popular' || $block->kind->value === 'unanswered')
+<section class="card widget">
+  <h2 class="widget__title">{{ $title }} <a href="{{ route('whats-new', [], ['tab' => $block->kind->value]) }}">@t('forum.view_all')</a></h2>
+  <ul class="mini-feed">
+    @foreach ($data['threads'] as $thread)
+    <li>
+      @if ($thread->starter !== null){{ avatar($thread->starter, 's') }}@endif
+      <div class="mini-feed__body">
+        <a class="mini-feed__title" href="{{ route('thread', ['id' => $thread->id, 'slug' => $thread->slug()]) }}">{{ in_forum_language($thread->title, $thread->nodeId) }}</a>
+        <span>@if ($block->kind->value === 'popular')@t('forum.replies_count', ['count' => $thread->replyCount])@else{{ $thread->username }} · {{ ago($thread->createdAt) }}@endif</span>
+      </div>
+    </li>
+    @endforeach
+  </ul>
+</section>
+@elseif ($block->kind->value === 'statistics')
+<section class="card widget">
+  <h2 class="widget__title">{{ $title }}</h2>
+  <dl class="stat-list">
+    <div><dt>@t('common.threads')</dt><dd>{{ number($data['stats']['threads']) }}</dd></div>
+    <div><dt>@t('common.messages')</dt><dd>{{ number($data['stats']['posts']) }}</dd></div>
+    <div><dt>@t('common.members')</dt><dd>{{ number($data['stats']['members']) }}</dd></div>
+    @if ($data['stats']['newest'])<div><dt>@t('common.newest_member')</dt><dd>{{ user_link($data['stats']['newest']) }}</dd></div>@endif
+    @if ($data['onlineRecord']['count'] > 0)<div><dt>@t('common.most_online')</dt><dd>{{ number($data['onlineRecord']['count']) }} {{ moment($data['onlineRecord']['at'], class: 'stat-list__note') }}</dd></div>@endif
+  </dl>
+</section>
+@endif

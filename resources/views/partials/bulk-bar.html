@@ -1,0 +1,25 @@
+{{-- Inline moderation: checkboxes elsewhere on the page belong to this form through their form attribute. --}}
+<form id="{{ $formId }}" class="bulk-bar" method="post" action="{{ $action }}" data-bulk>
+  @csrf
+  <input type="hidden" name="return" value="{{ $return }}">
+  @if ($threadId > 0)<input type="hidden" name="thread" value="{{ $threadId }}">@endif
+  <span class="bulk-bar__label">@icon('square-check') <span>{{ $label }}</span> <output class="pill pill--accent" data-bulk-count hidden></output></span>
+  <label class="check bulk-bar__all" data-bulk-all hidden><input type="checkbox"><span class="check__text">@t('moderation.select_all')</span></label>
+  <span class="bulk-bar__controls">
+    <label class="visually-hidden" for="{{ $formId }}-action">@t('moderation.bulk_action')</label>
+    <select class="select select--compact" id="{{ $formId }}-action" name="action" required>
+      <option value="">@t('moderation.choose_action')</option>
+      @foreach ($actions as $value)
+      <option value="{{ $value }}">{{ t('moderation.bulk_' . $value) }}</option>
+      @endforeach
+      @if (($macros ?? []) !== [])
+      <optgroup label="@t('macros.title')">
+        @foreach ($macros as $macro)
+        <option value="macro-{{ $macro->id }}">{{ $macro->title }}</option>
+        @endforeach
+      </optgroup>
+      @endif
+    </select>
+    <button class="btn btn--primary btn--small" type="submit">@t('moderation.apply')</button>
+  </span>
+</form>

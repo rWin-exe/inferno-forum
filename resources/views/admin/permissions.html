@@ -1,0 +1,47 @@
+@extends('admin/_layout')
+@section('title', $title)
+@section('heading', $title)
+@section('admin')
+@if ($groups !== [])
+<form class="card card__body cluster" method="get" action="{{ $switchUrl }}">
+  <label class="field__label" for="group">@t('admin.group')</label>
+  <select class="select select--auto" id="group" name="group" data-autosubmit-select>@foreach ($groups as $gid => $gtitle)<option value="{{ $gid }}" @selected($gid === $groupId)>{{ $gtitle }}</option>@endforeach</select>
+  <noscript><button class="btn" type="submit">@t('common.go')</button></noscript>
+</form>
+@endif
+<p class="muted">{{ $scope->name === 'Node' ? t('admin.permissions_node_help') : t('admin.permissions_global_help') }} @if (($explainUrl ?? '') !== '')<a href="{{ $explainUrl }}">@t('admin.explain_link')</a>@endif</p>
+<form method="post" action="{{ $action }}" class="stack">
+  @csrf
+  <input type="hidden" name="group" value="{{ $groupId }}">
+  @php($isNode = $scope->name === 'Node')
+  {{-- Each radio is named by its row and column header ("View threads Allow"), so screen readers say what it changes. --}}
+  @php($columns = $isNode ? [0 => 'value_inherit', 1 => 'value_allow', 2 => 'value_deny', 3 => 'value_never'] : [0 => 'value_unset', 1 => 'value_allow', 3 => 'value_never'])
+  @foreach ($categories as $category => $perms)
+  <section class="card table-scroll">
+    <table class="data-table perm-table">
+      <thead><tr><th scope="col">@t('admin.perm_category_' . $category)</th>
+        @foreach ($columns as $value => $label)<th scope="col" id="perm-col-{{ $category }}-{{ $value }}">{{ t('admin.' . $label) }}</th>@endforeach
+      </tr></thead>
+      <tbody>
+      @foreach ($perms as $perm)
+      @php($current = $values[$perm->value] ?? null)
+      @php($rowId = 'perm-' . str_replace('.', '-', $perm->value))
+      <tr>
+        <th scope="row" class="perm-row"><span class="perm-name" id="{{ $rowId }}">@t('admin.perm_' . str_replace('.', '_', $perm->value))</span>@if ($scope->name === 'Global' && $perm->scope()->name === 'Node')<small class="subtle"> · @t('admin.default_for_forums')</small>@endif
+          @if ($isNode)
+          @php($passed = $inherited[$perm->value] ?? null)
+          <small @class(['perm-inherited', 'is-allowed' => $passed?->value === 1, 'is-never' => $passed?->value === 3]) id="{{ $rowId }}-inherited">{{ $passed?->value === 3 ? t('admin.inherited_never') : ($passed?->value === 1 ? t('admin.inherited_allowed') : t('admin.inherited_not_allowed')) }}</small>
+          @endif
+        </th>
+        @foreach ($columns as $value => $label)
+        <td><input type="radio" name="perm[{{ $perm->value }}]" value="{{ $value }}" @checked($value === 0 ? $current === null : $current?->value === $value) aria-labelledby="{{ $rowId }} perm-col-{{ $category }}-{{ $value }}"@if ($isNode && $value === 0) aria-describedby="{{ $rowId }}-inherited"@endif></td>
+        @endforeach
+      </tr>
+      @endforeach
+      </tbody>
+    </table>
+  </section>
+  @endforeach
+  <div class="form-actions"><button class="btn btn--primary btn--large" type="submit">@t('admin.save_permissions')</button></div>
+</form>
+@endsection

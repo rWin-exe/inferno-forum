@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="{{ lang_tag($locale) }}" dir="{{ text_direction($locale) }}" data-theme="auto">
+<head>
+@include('install/_head')
+<title>@t('install.upgraded_title')</title>
+</head>
+<body>
+<main id="main" class="page page--narrow install">
+  <header class="install__header">
+    <span class="brand__mark">@include('partials/flame')</span>
+    <div><h1>@t('install.upgraded_title')</h1><p class="muted">@t('install.upgraded_lead', ['count' => count($applied)])</p></div>
+  </header>
+  <section class="card settings-section stack">
+    @if ($applied !== [])
+    <h2 class="settings-section__title">@t('install.upgraded_changes')</h2>
+    <ul class="install-changes">
+      @foreach ($applied as $name)
+      <li><code>{{ $name }}</code></li>
+      @endforeach
+    </ul>
+    @endif
+    <div class="form-actions"><a class="btn btn--primary btn--large" href="{{ $url }}">@icon('arrow-right') @t('install.upgraded_open')</a></div>
+  </section>
+</main>
+</body>
+</html>

@@ -1,0 +1,21 @@
+# The Dockerfile copies only what the board runs on. These are kept out of the
+# build context all the same: secrets and data must never reach an image, and
+# the rest only makes the context large.
+.git
+.github
+.env
+.env.*
+config/local.php
+storage
+public/data
+extensions/*
+!extensions/README.md
+vendor
+tests
+tools
+docs
+.phpunit.cache
+.phpstan-cache
+.phpunit.result.cache
+**/node_modules
+**/.DS_Store

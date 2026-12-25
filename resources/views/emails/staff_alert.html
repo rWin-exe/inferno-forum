@@ -1,0 +1,11 @@
+@extends('emails/layout')
+@section('body')
+<p>@t('emails.greeting', ['name' => $recipient])</p>
+@if ($count > 1)
+<p>@t('emails.staff_' . $kind . '_summary_body', ['count' => $count, 'since' => datetime((int) $since, 'short')])</p>
+@else
+<p>@t('emails.staff_' . $kind . '_body', ['actor' => $actor, 'title' => $title])</p>
+@endif
+<p><a href="{{ $url }}" style="display:inline-block;padding:12px 22px;background:#d4552b;color:#ffffff;border-radius:10px;text-decoration:none;font-weight:600;">@t($count === 1 && in_array($kind, ['report', 'contact'], true) ? 'emails.staff_' . $kind . '_button_single' : 'emails.staff_' . $kind . '_button')</a></p>
+<p style="color:#8c837a;font-size:13px;">@t('emails.staff_hint', ['url' => $settingsUrl])</p>
+@endsection

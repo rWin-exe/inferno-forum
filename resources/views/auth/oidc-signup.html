@@ -1,0 +1,50 @@
+@extends('layouts/app')
+@section('title', t('oidc.signup_title'))
+@section('page_class', 'page--form')
+@section('content')
+<div class="card auth-card">
+  <div class="auth-card__header">
+    @include('partials/auth-mark')
+    <h1>@t('oidc.signup_title')</h1>
+    <p class="muted">{{ t('oidc.signup_lead', ['provider' => $provider->name]) }}</p>
+  </div>
+  @include('auth/_invitation', ['invitation' => $invitation, 'openWithout' => $openWithout, 'sparesApproval' => $sparesApproval])
+  @include('early/_kept', ['kept' => $kept, 'keptEditable' => $keptEditable, 'confirms' => $confirms, 'approves' => $approves, 'returnTo' => route('oidc.signup')])
+  <form class="form" method="post" action="{{ route('oidc.signup.submit') }}" novalidate>
+    @csrf
+    <input type="hidden" name="timezone" value="{{ old('timezone') }}" data-browser-zone>
+    <div class="field">
+      <label class="field__label" for="username">@t('auth.username')</label>
+      <input class="input" id="username" name="username" type="text" autocomplete="username" required maxlength="50" value="{{ old('username', $suggestedName) }}" aria-describedby="username-hint @if ($__env->hasError('username'))username-error@endif" @if ($__env->hasError('username'))aria-invalid="true"@endif autofocus>
+      <p class="field__hint" id="username-hint">@t('auth.username_hint')</p>
+      @include('partials/field-error', ['field' => 'username'])
+    </div>
+    @if ($emailVerified)
+    <div class="field">
+      <span class="field__label">@t('auth.email')</span>
+      <p class="oidc-email">@icon('mail-check') <span>{{ $email }}</span></p>
+      <p class="field__hint">{{ t('oidc.email_from_provider', ['provider' => $provider->name]) }}</p>
+      @include('partials/field-error', ['field' => 'email'])
+    </div>
+    @else
+    <div class="field">
+      <label class="field__label" for="email">@t('auth.email')</label>
+      <input class="input" id="email" name="email" type="email" autocomplete="email" required value="{{ old('email', $email) }}" aria-describedby="email-hint @if ($__env->hasError('email'))email-error@endif" @if ($__env->hasError('email'))aria-invalid="true"@endif>
+      <p class="field__hint" id="email-hint">@t('oidc.email_confirm_hint')</p>
+      @include('partials/field-error', ['field' => 'email'])
+    </div>
+    @endif
+    @if ($noteMax > 0)
+    <div class="field">
+      <label class="field__label" for="note">@t('auth.note_label') <small>@t('common.optional')</small></label>
+      <textarea class="textarea" id="note" name="note" rows="3" maxlength="{{ $noteMax }}" aria-describedby="note-hint" @if ($__env->hasError('note'))aria-invalid="true"@endif>{{ old('note') }}</textarea>
+      <p class="field__hint" id="note-hint">@t('auth.note_hint')</p>
+      @include('partials/field-error', ['field' => 'note'])
+    </div>
+    @endif
+    @include('partials/legal-accept', ['legal' => $legal])
+    <button class="btn btn--primary btn--large btn--block" type="submit">@t('auth.register_submit')</button>
+  </form>
+  <p class="auth-card__footer">@t('oidc.signup_no_password')</p>
+</div>
+@endsection

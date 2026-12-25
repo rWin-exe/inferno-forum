@@ -1,0 +1,51 @@
+@extends('layouts/app')
+@section('title', $only === '' ? t('forum.index_title') : t('forum.index_title') . ' · ' . $languageNames[$only])
+@if ($only !== '')@section('canonical', absolute_route('forums.language', ['language' => lang_tag($only)]))@endif
+@push('head')
+@foreach ($languageNames as $code => $name)<link rel="alternate" hreflang="{{ lang_tag($code) }}" href="{{ absolute_route('forums.language', ['language' => lang_tag($code)]) }}">
+@endforeach
+@if ($languageNames !== [])<link rel="alternate" hreflang="x-default" href="{{ absolute_route(start_page() === 'forums' ? 'home' : 'forums') }}">
+@endif
+@if ($feedUrl !== null)<link rel="alternate" type="application/atom+xml" title="@t('feeds.subscribe')" href="{{ $feedUrl }}">
+@endif
+@endpush
+@section('content')
+<div class="page-header">
+  <div class="page-header__main">
+    <h1>{{ $board['title'] }}</h1>
+    <p class="page-header__description" dir="auto">{{ $board['description'] }}</p>
+  </div>
+  @auth
+  <div class="page-header__actions">
+    <form method="post" action="{{ route('forums.mark-all-read') }}">@csrf<button class="btn" type="submit">@icon('check-check') @t('forum.mark_all_read')</button></form>
+  </div>
+  @endauth
+</div>
+<div @class(['with-sidebar' => $blocks['index_sidebar'] !== [] || $hasSidebarHook])>
+  <div>
+    @hook('forum.index.top')
+    @if ($languageNames !== [])
+    <nav class="language-nav" aria-label="@t('forum.by_language')">
+      @icon('languages')
+      @foreach ($languageNames as $code => $name)
+      <a href="{{ route('forums.language', ['language' => lang_tag($code)]) }}" lang="{{ lang_tag($code) }}" hreflang="{{ lang_tag($code) }}" @if ($code === $only)aria-current="page"@elseif (in_array($code, $languagesShown, true))aria-current="true"@endif>{{ $name }}</a>
+      @endforeach
+      @if (!$visitor->isGuest)<a class="language-nav__choose" href="{{ route('account.preferences') }}#forum-languages">@t('forum.choose_languages')</a>@endif
+    </nav>
+    @endif
+    @foreach ($blocks['index_top'] as $shown)@include('blocks/_block', [...$shown, 'tree' => $tree])@endforeach
+    @if ($sections === [])
+      <div class="card empty"><span class="empty__icon">@icon('messages')</span><strong>@t('forum.no_forums')</strong></div>
+    @else
+      @include('forum/_node-rows', ['sections' => $sections, 'posters' => $posters])
+    @endif
+    @foreach ($blocks['index_bottom'] as $shown)@include('blocks/_block', [...$shown, 'tree' => $tree])@endforeach
+  </div>
+  @if ($blocks['index_sidebar'] !== [] || $hasSidebarHook)
+  <aside class="sidebar" aria-label="@t('layout.sidebar')">
+    @foreach ($blocks['index_sidebar'] as $shown)@include('blocks/_block', [...$shown, 'tree' => $tree])@endforeach
+    @hook('forum.index.sidebar')
+  </aside>
+  @endif
+</div>
+@endsection

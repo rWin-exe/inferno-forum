@@ -1,0 +1,62 @@
+@extends('layouts/app')
+@section('title', t('moderation.registration_blocks'))
+@section('content')
+<div class="page-header">
+  <div class="page-header__main">
+    <h1>@t('moderation.registration_blocks') <span class="count">{{ number(count($blocks)) }}</span></h1>
+    <p class="page-header__description">@t('moderation.registration_blocks_lead')</p>
+  </div>
+  <div class="page-header__actions"><a class="btn" href="{{ route('mod.dashboard') }}">@icon('dashboard') @t('moderation.dashboard')</a></div>
+</div>
+<div class="stack">
+  <section class="card" aria-label="@t('moderation.registration_blocks')">
+    @if ($blocks === [])
+    <div class="empty"><span class="empty__icon">@icon('check-check')</span><strong>@t('moderation.registration_blocks_none')</strong></div>
+    @else
+    <div class="table-scroll"><table class="data-table" data-registration-blocks>
+      <thead><tr>
+        @if ($canAdd)<th>@t('moderation.block_address')</th>@endif
+        <th>@t('moderation.block_member')</th>
+        <th>@t('moderation.block_reason')</th>
+        <th>@t('moderation.block_by')</th>
+        <th>@t('moderation.block_ends')</th>
+        <th><span class="visually-hidden">@t('moderation.block_lift')</span></th>
+      </tr></thead>
+      <tbody>
+      @foreach ($blocks as $block)
+      <tr data-registration-block="{{ $block['id'] }}">
+        @if ($canAdd)<td><code>{{ $block['ip'] }}</code></td>@endif
+        <td>@if ($block['member'] !== null)<a href="{{ route('mod.member', ['id' => $block['member']->id]) }}">{{ $block['member']->username }}</a>@else<span class="subtle">—</span>@endif</td>
+        <td dir="auto">{{ $block['reason'] !== '' ? $block['reason'] : '—' }}</td>
+        <td>{{ $block['by']?->username ?? '—' }} <span class="subtle small">{{ ago($block['created_at']) }}</span></td>
+        <td>{{ until($block['expires_at']) }}</td>
+        <td><form method="post" action="{{ route('mod.registration-blocks.lift', ['id' => $block['id']]) }}" data-confirm="@t('moderation.block_lift_confirm')">@csrf<button class="btn btn--small" type="submit">@icon('unlock') @t('moderation.block_lift')</button></form></td>
+      </tr>
+      @endforeach
+      </tbody>
+    </table></div>
+    @endif
+  </section>
+  @if ($canAdd)
+  <form class="card card__body form" method="post" action="{{ route('mod.registration-blocks.add') }}" aria-labelledby="block-title">
+    @csrf
+    <h2 class="card__title" id="block-title">@icon('lock') @t('moderation.block_add')</h2>
+    <div class="field">
+      <label class="field__label" for="block-ip">@t('moderation.block_address')</label>
+      <input class="input" id="block-ip" name="ip" required maxlength="45" autocomplete="off" spellcheck="false" aria-describedby="block-ip-hint">
+      <p class="field__hint" id="block-ip-hint">@t('moderation.block_address_hint')</p>
+    </div>
+    <div class="field">
+      <label class="field__label" for="block-days">@t('spam.block_days')</label>
+      <input class="input input--short" id="block-days" name="days" type="number" min="1" max="{{ $maxDays }}" value="{{ $defaultDays }}" aria-describedby="block-days-hint">
+      <p class="field__hint" id="block-days-hint">@t('spam.block_days_hint', ['max' => $maxDays])</p>
+    </div>
+    <div class="field">
+      <label class="field__label" for="block-reason">@t('moderation.block_reason') <small>@t('common.optional')</small></label>
+      <input class="input" id="block-reason" name="reason" maxlength="{{ $reasonMax }}">
+    </div>
+    <div class="form-actions"><button class="btn btn--primary" type="submit">@t('moderation.block_add_submit')</button></div>
+  </form>
+  @endif
+</div>
+@endsection

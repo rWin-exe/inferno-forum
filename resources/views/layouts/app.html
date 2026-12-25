@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="{{ lang_tag($locale ?? 'en') }}" dir="{{ text_direction($locale ?? 'en') }}" data-theme="{{ $theme ?? 'auto' }}" class="no-js">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>@hasSection('title')@yield('title') · @endif{{ $board['title'] }}</title>
+<meta name="description" content="@yield('description', $board['description'])">
+<meta name="csrf-token" content="{{ $__env->csrfToken() }}">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+@hasSection('canonical')<link rel="canonical" href="@yield('canonical')">
+@endif
+@hasSection('robots')<meta name="robots" content="@yield('robots')">
+@endif
+@include('partials/head-icons')
+<link rel="manifest" href="{{ route('manifest') }}">
+<link rel="stylesheet" href="{{ asset('css/app.css') }}">
+@if (($appearance['theme'] ?? null) !== null)<link rel="stylesheet" href="{{ $appearance['theme'] }}">
+@endif
+{{-- Custom CSS stays out of the Admin CP, so a broken stylesheet can always be fixed there. --}}
+@if (($appearance['custom'] ?? null) !== null && !str_starts_with($routeName ?? '', 'admin.'))<link rel="stylesheet" href="{{ $appearance['custom'] }}">
+@endif
+@php($modules = module_map())
+<script type="importmap" @nonce>{!! json(['imports' => $modules]) !!}</script>
+<link rel="modulepreload" href="{{ asset('js/app.js') }}">
+@foreach ($modules as $moduleUrl)<link rel="modulepreload" href="{{ $moduleUrl }}">
+@endforeach
+<script @nonce>
+/* A browser may skip a cross-document view transition (e.g. rapid navigation); its promises then reject. */
+for (const type of ['pageswap', 'pagereveal']) addEventListener(type, (e) => { const t = e.viewTransition; if (t) for (const p of [t.ready, t.finished, t.updateCallbackDone]) p.catch(() => {}); });
+</script>
+<script type="module" src="{{ asset('js/app.js') }}" @nonce></script>
+@stack('head')
+@hook('layout.head')
+</head>
+<body @class(['is-guest' => $visitor->isGuest, 'is-member' => !$visitor->isGuest])>
+<a class="skip-link" href="#main">@t('common.skip_to_content')</a>
+@include('partials/view-as')
+@include('partials/header')
+<main id="main" class="page @yield('page_class')">
+@include('partials/notices')
+@yield('content')
+</main>
+@include('partials/footer')
+<div class="toast-region" data-toast-region aria-live="polite" aria-atomic="false">
+@include('partials/toasts')
+</div>
+<script type="application/json" id="inferno-config" @nonce>@json($jsConfig ?? [])</script>
+@stack('end')
+@hook('layout.end')
+</body>
+</html>

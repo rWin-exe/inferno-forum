@@ -1,0 +1,22 @@
+@php($service = $kind->defaultName())
+<section class="card settings-section" aria-labelledby="register-title">
+  @if ($steps)
+  <h2 class="settings-section__title" id="register-title">{{ $service !== '' ? t('oidc.admin_first', ['provider' => $service]) : t('oidc.admin_first_oidc') }}</h2>
+  @if ($kind === \Inferno\Auth\Oidc\ProviderKind::OpenId)
+  <p class="settings-section__lead">@t('oidc.admin_first_lead')</p>
+  @else
+  <ol class="steps steps--card">
+    @foreach ([1, 2, 3] as $step)
+    <li>@t('oidc.admin_' . $kind->value . '_step' . $step)</li>
+    @endforeach
+  </ol>
+  <p class="steps__more"><a href="{{ $kind === \Inferno\Auth\Oidc\ProviderKind::GitHub ? 'https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/creating-an-oauth-app' : 'https://discord.com/developers/applications' }}" rel="noopener noreferrer external">@t('oidc.admin_' . $kind->value . '_link') @icon('external-link')</a></p>
+  @endif
+  <h3 class="field__label steps__label">@t('oidc.admin_callback')</h3>
+  @else
+  <h2 class="settings-section__title" id="register-title">@t('oidc.admin_callback')</h2>
+  <p class="settings-section__lead">@t('oidc.admin_callback_lead')</p>
+  @endif
+  @include('partials/copy-value', ['id' => 'callback-url', 'value' => $callbackUrl])
+  @if (!str_starts_with($callbackUrl, 'https://'))<p class="field__hint steps__note">@t('oidc.admin_callback_http', ['file' => $settingsFile])</p>@endif
+</section>

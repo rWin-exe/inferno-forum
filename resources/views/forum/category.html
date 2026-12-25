@@ -1,0 +1,21 @@
+@extends('layouts/app')
+@section('title', $node->title)
+@section('content')
+@include('partials/breadcrumbs', ['crumbs' => $crumbs])
+<div class="page-header">
+  <div class="page-header__main">
+    <h1>{{ $node->title }}</h1>
+    @if ($node->description !== '')<p class="page-header__description" dir="auto">{{ $node->description }}</p>@endif
+  </div>
+  @auth
+  <div class="page-header__actions">
+    @include('forum/_watch', ['node' => $node, 'forumWatch' => $forumWatch, 'category' => true, 'hasSubforums' => true])
+  </div>
+  @endauth
+</div>
+@if ($children === [])
+<div class="card empty"><span class="empty__icon">@icon('folder')</span><strong>@t('forum.no_forums')</strong></div>
+@else
+@include('forum/_node-rows', ['sections' => $children, 'posters' => $posters])
+@endif
+@endsection

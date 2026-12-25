@@ -1,0 +1,33 @@
+@extends('layouts/app')
+@section('title', t('conversations.new'))
+@section('page_class', 'page--narrow')
+@section('content')
+@include('partials/breadcrumbs', ['crumbs' => [['title' => t('conversations.title'), 'url' => route('conversations')]]])
+<div class="page-header">
+  <div class="page-header__main">
+    <h1>@t('conversations.new')</h1>
+    <p class="page-header__description">@t('conversations.lead')</p>
+  </div>
+</div>
+<form class="form card card__body" method="post" action="{{ route('conversation.create') }}" data-composer novalidate>
+  @csrf
+  <div class="field">
+    <label class="field__label" for="recipients">@t('conversations.recipients')</label>
+    <input class="input" id="recipients" name="recipients" maxlength="1000" required autocomplete="off" spellcheck="false" data-member-names placeholder="@t('conversations.recipients_placeholder')" value="{{ old('recipients', $recipients) }}" aria-describedby="recipients-hint @if ($__env->hasError('recipients'))recipients-error@endif" @if ($__env->hasError('recipients'))aria-invalid="true"@endif @if ($recipients === '')autofocus@endif>
+    <p class="field__hint" id="recipients-hint">@t('conversations.recipients_hint', ['max' => $maxRecipients])</p>
+    @include('partials/field-error', ['field' => 'recipients'])
+  </div>
+  <div class="field">
+    <label class="field__label" for="title">@t('conversations.subject')</label>
+    <input class="input input--large" id="title" name="title" maxlength="150" required value="{{ old('title', $draft['extra']['title'] ?? '') }}" data-draft-title @if ($recipients !== '')autofocus@endif @if ($__env->hasError('title'))aria-invalid="true" aria-describedby="title-error"@endif>
+    @include('partials/field-error', ['field' => 'title'])
+  </div>
+  <div class="field">
+    @include('partials/editor', ['value' => old('message', $draft['message'] ?? ''), 'draftKey' => 'conversation-new:0', 'placeholder' => t('conversations.message_placeholder'), 'editorId' => 'conversation-editor', 'files' => $files])
+  </div>
+  <div class="form-actions form-actions--end">
+    <a class="btn btn--ghost" href="{{ route('conversations') }}">@t('common.cancel')</a>
+    <button class="btn btn--primary btn--large" type="submit">@icon('send') @t('conversations.start')</button>
+  </div>
+</form>
+@endsection

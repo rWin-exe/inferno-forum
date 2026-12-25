@@ -1,0 +1,48 @@
+@php($editorId = $editorId ?? 'editor-' . bin2hex(random_bytes(3)))
+@php($files = $files ?? new \Inferno\Attachment\FileList())
+<div @class(['editor', 'editor--compact' => $compact ?? false]) data-editor data-draft-key="{{ $draftKey ?? '' }}" @if (($editedPost ?? 0) > 0)data-post="{{ $editedPost }}"@endif @if ($groupMentions ?? false)data-group-mentions@endif @if (($maxLength ?? 0) > 0)data-max-length="{{ $maxLength }}"@endif>
+  <div class="editor__bar">
+    <div class="editor__toolbar" role="toolbar" aria-label="@t('posting.message')" aria-controls="{{ $editorId }}">
+      <button type="button" data-md="bold" title="@t('posting.toolbar_bold')" aria-label="@t('posting.toolbar_bold')">@icon('bold')</button>
+      <button type="button" data-md="italic" title="@t('posting.toolbar_italic')" aria-label="@t('posting.toolbar_italic')">@icon('italic')</button>
+      <button type="button" data-md="strike" title="@t('posting.toolbar_strike')" aria-label="@t('posting.toolbar_strike')">@icon('strike')</button>
+      <button type="button" data-md="heading" title="@t('posting.toolbar_heading')" aria-label="@t('posting.toolbar_heading')">@icon('heading')</button>
+      <span class="editor__sep" aria-hidden="true"></span>
+      <button type="button" data-md="link" title="@t('posting.toolbar_link')" aria-label="@t('posting.toolbar_link')">@icon('link')</button>
+      <button type="button" data-md="quote" title="@t('posting.toolbar_quote')" aria-label="@t('posting.toolbar_quote')">@icon('quote')</button>
+      <button type="button" data-md="code" title="@t('posting.toolbar_code')" aria-label="@t('posting.toolbar_code')">@icon('code')</button>
+      <button type="button" data-md="list" title="@t('posting.toolbar_list')" aria-label="@t('posting.toolbar_list')">@icon('list')</button>
+      <button type="button" data-md="olist" title="@t('posting.toolbar_olist')" aria-label="@t('posting.toolbar_olist')">@icon('list-ordered')</button>
+      <button type="button" data-md="spoiler" title="@t('posting.toolbar_spoiler')" aria-label="@t('posting.toolbar_spoiler')">@icon('eye-off')</button>
+      <button type="button" data-md="mention" title="@t('posting.toolbar_mention')" aria-label="@t('posting.toolbar_mention')">@icon('at-sign')</button>
+      <button type="button" data-emoji-button title="@t('emoji.insert')" aria-label="@t('emoji.insert')">@icon('smile-plus')</button>
+      @if ($files->key !== '')
+      <span class="editor__sep" aria-hidden="true"></span>
+      <label class="editor__upload" title="@t('posting.attach_files')">
+        <span class="visually-hidden">@t('posting.attach_files')</span>
+        <span class="editor__upload-icon">@icon('paperclip')</span>
+        <input type="file" multiple data-upload tabindex="0">
+      </label>
+      @endif
+    </div>
+    <div class="editor__tabs" role="tablist">
+      <button type="button" class="editor__tab" role="tab" aria-selected="true" data-tab="write">@t('posting.write')</button>
+      <button type="button" class="editor__tab" role="tab" aria-selected="false" data-tab="preview">@t('posting.preview')</button>
+    </div>
+  </div>
+  <label class="visually-hidden" for="{{ $editorId }}">@t('posting.message')</label>
+  <textarea class="editor__textarea" id="{{ $editorId }}" name="message"{{ content_lang($forumId ?? 0) }} placeholder="{{ $placeholder ?? t('posting.message_placeholder') }}" required @if ($autofocus ?? false)autofocus@endif @if ($__env->hasError('message'))aria-invalid="true" aria-describedby="message-error"@endif data-editor-input>{{ $value ?? '' }}</textarea>
+  <div class="editor__preview message-body" data-preview hidden dir="auto"></div>
+  <div class="editor__attachments" data-attachments>
+    @foreach ($files->attached as $file)@include('partials/_file-chip', ['file' => $file, 'attached' => true, 'removed' => $files->isRemoved($file)])@endforeach
+    @foreach ($files->waiting as $file)@include('partials/_file-chip', ['file' => $file, 'attached' => false, 'removed' => false])@endforeach
+  </div>
+  @if ($files->attached !== [])<p class="editor__note">@t('attachments.removed_on_save')</p>@endif
+  @if ($files->key !== '')<input type="hidden" name="attachment_key" value="{{ $files->key }}">@endif
+  <div class="editor__footer">
+    <span>@icon('info') @t('common.markdown_hint') · <a href="{{ route('help.formatting') }}" target="_blank">@t('help.editor_link')<span class="visually-hidden"> @t('common.opens_in_new_tab')</span></a> · <kbd>Ctrl</kbd>+<kbd>Enter</kbd></span>
+    <span class="editor__status" data-editor-status aria-live="polite"></span>
+    <span class="editor__count" data-editor-count aria-live="polite" hidden></span>
+  </div>
+</div>
+@include('partials/field-error', ['field' => 'message'])

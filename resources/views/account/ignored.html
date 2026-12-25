@@ -1,0 +1,26 @@
+@extends('account/_layout')
+@section('title', t('ignore.title'))
+@section('settings')
+<div class="settings-section">
+  <p class="settings-section__lead">@t('ignore.lead')</p>
+  <form class="cluster" method="post" action="{{ route('account.ignored') }}" novalidate>
+    @csrf
+    <label class="visually-hidden" for="ignore-username">@t('ignore.username')</label>
+    <input class="input select--auto" id="ignore-username" name="username" placeholder="@t('ignore.username')" autocomplete="off" data-name-field value="{{ old('username', '') }}" @if ($__env->hasError('username'))aria-invalid="true" aria-describedby="username-error"@endif>
+    <button class="btn btn--primary" type="submit">@icon('eye-off') @t('ignore.ignore')</button>
+  </form>
+  @include('partials/field-error', ['field' => 'username'])
+</div>
+@if ($members === [])
+<div class="empty"><span class="empty__icon">@icon('user-x')</span><strong>@t('ignore.none')</strong></div>
+@else
+<ul class="ignored-list" role="list">
+  @foreach ($members as $member)
+  <li class="ignored-list__item">
+    {{ avatar($member, 's') }} {{ user_link($member) }}
+    <form method="post" action="{{ route('account.ignored.remove', ['id' => $member->id]) }}">@csrf<button class="btn btn--small btn--ghost" type="submit">@icon('eye') @t('ignore.unignore')</button></form>
+  </li>
+  @endforeach
+</ul>
+@endif
+@endsection

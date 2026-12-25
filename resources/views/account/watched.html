@@ -1,0 +1,59 @@
+@extends('account/_layout')
+@section('title', t('common.watched_threads'))
+@section('settings')
+@if ($forums !== [])
+<section class="watched-forums" aria-labelledby="watched-forums-title">
+  <h2 class="watched-forums__title" id="watched-forums-title">@icon('folder') @t('forum.watched_forums')</h2>
+  <ul class="watched-forums__list" role="list">
+    @foreach ($forums as $entry)
+    <li class="watched-forums__item">
+      <a href="{{ route('forum', ['id' => $entry['node']->id, 'slug' => $entry['node']->slug]) }}">{{ $entry['node']->title }}</a>
+      <span class="subtle">@if ($entry['node']->type === \Inferno\Forum\NodeType::Category)@t('forum.scope_category') · @elseif ($entry['children'])@t('forum.scope_children') · @endif{{ $entry['notify_on'] === 'message' ? t('forum.notify_messages') : t('forum.notify_threads') }}@if ($entry['email']) · @t('forum.notify_email_short')@endif</span>
+      <form method="post" action="{{ route('forum.watch', ['id' => $entry['node']->id]) }}">@csrf<input type="hidden" name="notify_on" value=""><input type="hidden" name="return" value="{{ route('account.watched') }}"><button class="btn btn--small btn--ghost" type="submit">@icon('bell-off') @t('forum.stop_watching')</button></form>
+    </li>
+    @endforeach
+  </ul>
+</section>
+@endif
+@if ($followedTags !== [])
+<section class="watched-forums" aria-labelledby="followed-tags-title">
+  <h2 class="watched-forums__title" id="followed-tags-title">@icon('tag') @t('tags.followed_tags')</h2>
+  <ul class="watched-forums__list" role="list">
+    @foreach ($followedTags as $tag)
+    <li class="watched-forums__item">
+      <a href="{{ route('tag', ['id' => $tag->id, 'slug' => $tag->slug()]) }}">{{ $tag->name }}</a>
+      <span class="subtle">@t('tags.notify_threads')</span>
+      <form method="post" action="{{ route('tag.follow', ['id' => $tag->id]) }}">@csrf<input type="hidden" name="follow" value="0"><input type="hidden" name="return" value="{{ route('account.watched') }}"><button class="btn btn--small btn--ghost" type="submit">@icon('bell-off') @t('tags.unfollow')</button></form>
+    </li>
+    @endforeach
+  </ul>
+</section>
+@endif
+@if ($ignoredForums !== [])
+<section class="watched-forums" aria-labelledby="ignored-forums-title" data-ignored-forums>
+  <h2 class="watched-forums__title" id="ignored-forums-title">@icon('eye-off') @t('forum.ignored_forums')</h2>
+  <ul class="watched-forums__list" role="list">
+    @foreach ($ignoredForums as $ignoredForum)
+    <li class="watched-forums__item">
+      <a href="{{ route('forum', ['id' => $ignoredForum->id, 'slug' => $ignoredForum->slug]) }}">{{ $ignoredForum->title }}</a>
+      <form method="post" action="{{ route('forum.ignore', ['id' => $ignoredForum->id]) }}">@csrf<input type="hidden" name="ignore" value="0"><input type="hidden" name="return" value="{{ route('account.watched') }}"><button class="btn btn--small btn--ghost" type="submit">@icon('eye') @t('forum.stop_ignoring')</button></form>
+    </li>
+    @endforeach
+  </ul>
+</section>
+@endif
+<h2 class="visually-hidden">@t('common.watched_threads')</h2>
+@if ($threads !== [])<p class="watched-catch-up"><a class="btn btn--small" href="{{ route('whats-new.catch-up') }}">@icon('eye') @t('forum.catch_up_link')</a></p>@endif
+<div class="thread-list-container">
+@if ($threads === [])
+  <div class="empty"><span class="empty__icon">@icon('eye')</span><strong>@t('account.no_watched')</strong><span>@t('account.no_watched_lead')</span></div>
+@else
+  <ul class="thread-list" role="list">
+    @foreach ($threads as $thread)
+      @include('forum/_thread-row', ['thread' => $thread, 'perPage' => $perPage])
+    @endforeach
+  </ul>
+@endif
+</div>
+@if ($pages > 1)<div class="card__footer">@include('partials/pagination', ['page' => $page, 'pages' => $pages, 'route' => 'account.watched', 'params' => []])</div>@endif
+@endsection

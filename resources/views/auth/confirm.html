@@ -1,0 +1,65 @@
+@extends('layouts/app')
+@section('title', t('confirm.title'))
+@section('page_class', 'page--form')
+@section('content')
+<div class="card auth-card">
+  <div class="auth-card__header">
+    @include('partials/auth-mark')
+    <h1>@t('confirm.title')</h1>
+    <p class="muted">@t('confirm.lead', ['minutes' => $minutes])</p>
+  </div>
+  @if ($resend)
+  <div class="notice" role="status">@icon('info')<div class="notice__body">@t('confirm.resend_hint')</div></div>
+  @endif
+  @if ($linkSent)
+  <div class="notice notice--success" role="status">@icon('mail-check')<div class="notice__body">@t('confirm.link_sent', ['email' => $visitor->user->email ?? ''])</div></div>
+  @endif
+  @if ($hasPassword)
+  <form class="form" method="post" action="{{ route('confirm.submit') }}" novalidate>
+    @csrf
+    <input type="hidden" name="return" value="{{ $return }}">
+    <input type="hidden" name="method" value="password">
+    <input type="text" name="username" value="{{ $visitor->user->username ?? '' }}" autocomplete="username" hidden aria-hidden="true" tabindex="-1">
+    <div class="field">
+      <label class="field__label" for="confirm-password">@t('auth.password')</label>
+      <input class="input input--large" id="confirm-password" name="password" type="password" autocomplete="current-password" required autofocus @if ($__env->hasError('password'))aria-invalid="true" aria-describedby="password-error"@endif>
+      @include('partials/field-error', ['field' => 'password'])
+    </div>
+    <button class="btn btn--primary btn--large btn--block" type="submit">@t('confirm.submit')</button>
+  </form>
+  @endif
+  @if ($hasCode || $hasPasskeys || $canEmail)
+  <div class="auth-card__alternative">
+    @if ($hasPassword)<span class="auth-card__or">@t('passkeys.or')</span>@endif
+    @if ($hasPasskeys)
+    <button class="btn btn--large btn--block" type="button" data-passkey-supported hidden data-passkey-login data-options-url="{{ route('confirm.passkey.options') }}" data-url="{{ route('confirm.passkey') }}" data-return="{{ $return }}">@icon('key') @t('confirm.with_passkey')</button>
+    @endif
+    @if ($hasCode)
+    <form class="form" method="post" action="{{ route('confirm.submit') }}" novalidate>
+      @csrf
+      <input type="hidden" name="return" value="{{ $return }}">
+      <input type="hidden" name="method" value="code">
+      <div class="field">
+        <label class="field__label" for="confirm-code">@t('confirm.code_label')</label>
+        <input class="input input--large center tabular" id="confirm-code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="32" required @if (!$hasPassword)autofocus@endif @if ($__env->hasError('code'))aria-invalid="true" aria-describedby="code-error"@endif>
+        @include('partials/field-error', ['field' => 'code'])
+      </div>
+      <button class="btn btn--large btn--block" type="submit">@t('confirm.with_code')</button>
+    </form>
+    @endif
+    @if ($canEmail)
+    <form method="post" action="{{ route('confirm.email') }}">
+      @csrf
+      <input type="hidden" name="return" value="{{ $return }}">
+      <button class="btn btn--large btn--block" type="submit">@icon('mail') @t('confirm.with_email')</button>
+      <p class="subtle small mt-2">@t('confirm.with_email_hint')</p>
+    </form>
+    @endif
+  </div>
+  @endif
+  @if (!$hasPassword && !$hasCode && !$hasPasskeys && !$canEmail)
+  <p class="muted">@t('confirm.no_way')</p>
+  @endif
+  <p class="auth-card__footer"><a href="{{ route('home') }}">@icon('arrow-left') @t('confirm.cancel')</a></p>
+</div>
+@endsection

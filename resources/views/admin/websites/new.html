@@ -1,0 +1,10 @@
+@extends('admin/_layout')
+@section('title', t('websites.new'))
+@section('heading', t('websites.new'))
+@section('admin')
+<form class="card settings-section form" method="post" action="{{ route('admin.websites.create') }}">
+  @csrf
+  @include('admin/websites/_fields', ['site' => null, 'member' => $member, 'forums' => $forums])
+  <div class="form-actions"><a class="btn btn--ghost" href="{{ route('admin.websites') }}">@t('common.cancel')</a><button class="btn btn--primary" type="submit">@t('websites.create')</button></div>
+</form>
+@endsection

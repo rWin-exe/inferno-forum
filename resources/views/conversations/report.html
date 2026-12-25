@@ -1,0 +1,23 @@
+@extends('layouts/app')
+@section('title', t('conversations.report_message'))
+@section('page_class', 'page--narrow')
+@section('robots', 'noindex, nofollow')
+@section('content')
+<div class="page-header"><div class="page-header__main"><h1>@t('conversations.report_message')</h1><p class="page-header__description"><a href="{{ route('conversation.message', ['id' => $message->id]) }}">{{ $conversation->title }}</a></p></div></div>
+<div class="card card__body">
+  <blockquote class="report-excerpt message-body" dir="auto">{{ $message->html() }}</blockquote>
+  <form class="form" method="post" action="{{ route('conversation.message.report', ['id' => $message->id]) }}" novalidate>
+    @csrf
+    <p class="muted">@t('moderation.report_lead') @t('conversations.report_private_notice')</p>
+    <div class="field">
+      <label class="field__label" for="report-reason">@t('common.reason')</label>
+      <textarea class="textarea" id="report-reason" name="reason" minlength="5" maxlength="2000" required @if ($__env->hasError('reason'))aria-invalid="true" aria-describedby="reason-error"@endif>{{ old('reason') }}</textarea>
+      @include('partials/field-error', ['field' => 'reason'])
+    </div>
+    <div class="form-actions form-actions--end">
+      <a class="btn btn--ghost" href="{{ route('conversation.message', ['id' => $message->id]) }}">@t('common.cancel')</a>
+      <button class="btn btn--primary" type="submit">@icon('flag') @t('posting.report')</button>
+    </div>
+  </form>
+</div>
+@endsection

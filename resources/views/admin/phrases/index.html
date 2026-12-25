@@ -1,0 +1,47 @@
+@extends('admin/_layout')
+@section('title', t('phrases.admin_title'))
+@section('heading', t('phrases.admin_title'))
+@section('admin')
+<div class="card settings-section">
+  <p class="settings-section__lead">@t('phrases.admin_lead')</p>
+  <form class="cluster" method="get" action="{{ route('admin.phrases') }}" role="search">
+    <label class="visually-hidden" for="phrase-q">@t('common.search')</label>
+    <input class="input select--auto" id="phrase-q" name="q" type="search" value="{{ $query }}" placeholder="@t('phrases.search_placeholder')">
+    @if (count($languages) > 1)
+    <label class="visually-hidden" for="phrase-locale">@t('common.language')</label>
+    <select class="select select--auto" id="phrase-locale" name="locale">
+      @foreach ($languages as $code => $name)<option value="{{ $code }}" @selected($code === $locale)>{{ $name }}</option>@endforeach
+    </select>
+    @endif
+    @if ($filter !== 'all')<input type="hidden" name="filter" value="{{ $filter }}">@endif
+    <button class="btn" type="submit">@icon('search') @t('common.search')</button>
+  </form>
+  <nav class="tabs" aria-label="@t('phrases.filters')">
+    @foreach ($filters as $item)
+    <a class="tabs__link" href="{{ route('admin.phrases', [], ['locale' => $locale, 'q' => $query === '' ? null : $query, 'filter' => $item === 'all' ? null : $item]) }}" @if ($filter === $item)aria-current="page"@endif>@t('phrases.filter_' . $item)@if (isset($counts[$item]) && $counts[$item] > 0) <span class="count">{{ number($counts[$item]) }}</span>@endif</a>
+    @endforeach
+  </nav>
+  @if ($rows === [])
+  <div class="empty"><span class="empty__icon">@icon('search')</span><strong>@t('phrases.none_' . $filter)</strong></div>
+  @else
+  <p class="muted" data-phrase-total>@t('phrases.total', ['count' => $total])</p>
+  <div class="table-scroll">
+    <table class="data-table phrase-table">
+      <thead><tr><th scope="col">@t('phrases.key')</th><th scope="col">@t('phrases.text')</th></tr></thead>
+      <tbody>
+      @foreach ($rows as $row)
+      <tr>
+        <th scope="row"><a href="{{ route('admin.phrases.edit', [], ['locale' => $locale, 'key' => $row['key']]) }}"><code>{{ $row['key'] }}</code></a></th>
+        <td>
+          @if ($row['outdated'])<span class="pill pill--moderated">@t('phrases.outdated')</span> @elseif ($row['changed'])<span class="pill pill--accent">@t('phrases.changed')</span> @endif
+          <span class="phrase-table__text">{{ $row['text'] }}</span>
+        </td>
+      </tr>
+      @endforeach
+      </tbody>
+    </table>
+  </div>
+  <div class="pager-bar">@include('partials/pagination', ['page' => $page, 'pages' => $pages, 'route' => 'admin.phrases', 'params' => [], 'query' => ['locale' => $locale, 'q' => $query === '' ? null : $query, 'filter' => $filter === 'all' ? null : $filter]])</div>
+  @endif
+</div>
+@endsection

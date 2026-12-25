@@ -1,0 +1,75 @@
+@extends('layouts/app')
+@section('title', t('moderation.report') . ': ' . report_title($report))
+@section('page_class', 'page--narrow')
+@section('content')
+<div class="page-header">
+  <div class="page-header__main">
+    <h1>{{ report_title($report) }}</h1>
+    <div class="page-header__meta"><span class="pill">@t('moderation.report_state_' . $report['state'])</span><span>@t('moderation.reported_by', ['count' => $report['report_count']])</span><span>{{ ago((int) $report['last_report_at']) }}</span></div>
+  </div>
+  @if ($contentUrl || $caseFileUrl)<div class="page-header__actions">@if ($contentUrl)<a class="btn" href="{{ $contentUrl }}">@icon('external-link') @t(match ($report['content_type']) { 'user' => 'moderation.view_profile', 'profile_post' => 'moderation.view_profile_post', default => 'moderation.view_content' })</a>@endif @if ($caseFileUrl)<a class="btn btn--ghost" href="{{ $caseFileUrl }}">@icon('folder') @t('case_file.open')</a>@endif</div>@endif
+</div>
+@if ((int) $report['held_at'] > 0)
+<div class="notice">@icon('clock')<div class="notice__body">@t('moderation.held_notice')</div></div>
+@endif
+<section class="card card__body report-assignment" aria-labelledby="assignment-title">
+  <h2 class="card__title" id="assignment-title">@icon('user') @t('moderation.assignment')</h2>
+  <p data-assignment>@if ($assignee === null)@t('moderation.assigned_to_nobody')@elseif ($assignee->id === $visitor->id)@t('moderation.assigned_to_you')@else @t('moderation.assigned_to', ['name' => $assignee->username])@endif @if ($assignee !== null && (int) $report['assigned_at'] > 0)<span class="subtle">· {{ ago((int) $report['assigned_at']) }}</span>@endif</p>
+  @if ($report['state'] === 'open')
+  <div class="cluster">
+    @if ($assignee === null || $assignee->id !== $visitor->id)
+    <form method="post" action="{{ route('mod.report.assign', ['id' => $report['id']]) }}">@csrf<input type="hidden" name="from" value="{{ (int) $report['assigned_user_id'] }}"><input type="hidden" name="assignee" value="me"><button class="btn btn--small btn--primary" type="submit">@icon('check') @t('moderation.take_report')</button></form>
+    @endif
+    @if ($handlers !== [])
+    <form class="cluster" method="post" action="{{ route('mod.report.assign', ['id' => $report['id']]) }}">
+      @csrf
+      <input type="hidden" name="from" value="{{ (int) $report['assigned_user_id'] }}">
+      <label class="visually-hidden" for="assignee">@t('moderation.assign_to')</label>
+      <select class="select select--compact" id="assignee" name="assignee" @if ($__env->hasError('assignee'))aria-invalid="true" aria-describedby="assignee-error"@endif>
+        @foreach ($handlers as $handler)<option value="{{ $handler->id }}" @selected($assignee !== null && $assignee->id === $handler->id)>{{ $handler->username }}</option>@endforeach
+      </select>
+      <button class="btn btn--small" type="submit">@t('moderation.assign')</button>
+      @include('partials/field-error', ['field' => 'assignee'])
+    </form>
+    @endif
+    @if ($assignee !== null)
+    <form method="post" action="{{ route('mod.report.assign', ['id' => $report['id']]) }}">@csrf<input type="hidden" name="from" value="{{ (int) $report['assigned_user_id'] }}"><input type="hidden" name="assignee" value="0"><button class="btn btn--small btn--ghost" type="submit">@icon('x') @t('moderation.unassign')</button></form>
+    @endif
+  </div>
+  @endif
+</section>
+<section class="card">
+  @if ($content instanceof \Inferno\User\User)
+  <div class="card__header"><h2 class="card__title">@icon('user') @t('members.profile_cleanup')</h2></div>
+  @include('mod/_reported-member', ['member' => $content, 'parts' => $cleanupParts, 'fields' => $profileFields, 'returnUrl' => route('mod.report', ['id' => $report['id']])])
+  @else
+  <div class="card__header"><h2 class="card__title">@t('moderation.reported_content')@if ($isPrivate) <span class="pill">@icon('lock') @t('conversations.private_message')</span>@endif</h2><span class="cluster">{{ avatar($author, 's') }} {{ user_link($author) }}</span></div>
+  <div class="card__body message-body" dir="auto">@if ($content){{ $content->html() }}@else<p class="muted">@t('common.nothing_here')</p>@endif</div>
+  @if ($files !== [])<div class="card__body post__attachments" aria-label="@t('posting.attachments')">@include('thread/_attachments', ['files' => $files])</div>@endif
+  @endif
+</section>
+<section class="card">
+  <ul class="alert-list" role="list">
+    @foreach ($comments as $comment)
+    <li class="alert-item">
+      {{ avatar(new \Inferno\User\UserSummary((int) $comment['user_id'], (string) $comment['username']), 'm') }}
+      <div class="alert-item__body">
+        <strong>{{ $comment['username'] }}</strong> @if ($comment['is_report'])<span class="pill pill--deleted">@t('moderation.report')</span>@endif @if ((string) $comment['subject'] !== '')<span class="pill" data-report-subject>@t('members.subject_' . $comment['subject'])</span>@endif @if ($comment['state_change'] === 'assigned')<span class="pill">@t('moderation.comment_assigned', ['name' => $comment['assigned_username']])</span>@elseif ($comment['state_change'] === 'unassigned')<span class="pill">@t('moderation.comment_unassigned')</span>@elseif ($comment['state_change'] !== '')<span class="pill">@t('moderation.report_state_' . $comment['state_change'])</span>@endif
+        @if ((string) $comment['message'] !== '')<p dir="auto">{{ $comment['message'] }}</p>@endif
+        @if ($comment['snapshot'] !== [])@include('mod/_report-snapshot', ['snapshot' => $comment['snapshot'], 'member' => $content instanceof \Inferno\User\User ? $content : null, 'currentMessage' => is_object($content) && property_exists($content, 'message') ? (string) $content->message : null, 'avatarNow' => $avatarNow, 'fieldTitles' => $fieldTitles, 'fieldValues' => $fieldValues])@endif
+        <span class="alert-item__time">{{ ago((int) $comment['created_at']) }}</span>
+      </div>
+    </li>
+    @endforeach
+  </ul>
+</section>
+<form class="card card__body form" method="post" action="{{ route('mod.report.update', ['id' => $report['id']]) }}">
+  @csrf
+  <div class="field"><label class="field__label" for="comment">@t('moderation.comment')</label><textarea class="textarea" id="comment" name="comment" maxlength="2000" placeholder="@t('moderation.add_comment')"></textarea></div>
+  <div class="form-actions">
+    <button class="btn btn--primary" name="state" value="resolved" type="submit">@icon('check') @t('moderation.resolve')</button>
+    <button class="btn" name="state" value="rejected" type="submit">@icon('x') @t('moderation.reject')</button>
+    <button class="btn btn--ghost" name="state" value="open" type="submit">@icon('message') @t('moderation.comment')</button>
+  </div>
+</form>
+@endsection

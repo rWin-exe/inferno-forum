@@ -1,0 +1,8 @@
+    <div class="criteria-grid">
+      @foreach (\Inferno\Trophy\Criteria::MINIMUMS as $field => $label)
+      @if ($withTrophyPoints || $field !== 'min_trophy_points')
+      <div class="field"><label class="field__label" for="{{ $field }}">@t('admin.criterion_' . $label)</label><input class="input" id="{{ $field }}" name="{{ $field }}" type="number" min="0" value="{{ old($field, $criteria?->toRow(true)[$field] ?? 0) }}">@include('partials/field-error', ['field' => $field])</div>
+      @endif
+      @endforeach
+    </div>
+    <label class="check"><input type="checkbox" name="needs_avatar" value="1" @checked(old('min_messages') !== '' ? old('needs_avatar') === '1' : ($criteria?->avatar ?? false))><span class="check__text">@t('admin.criterion_avatar')</span></label>

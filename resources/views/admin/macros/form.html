@@ -1,0 +1,108 @@
+@extends('admin/_layout')
+@section('title', $macro ? $macro->title : t('macros.add'))
+@section('heading', $macro ? t('macros.edit', ['macro' => $macro->title]) : t('macros.add'))
+@section('admin')
+@php($steps = $macro?->steps)
+<form class="card settings-section form" method="post" action="{{ $macro ? route('admin.macros.edit', ['id' => $macro->id]) : route('admin.macros.create') }}" novalidate>
+  @csrf
+  <div class="form-row">
+    <div class="field"><label class="field__label" for="title">@t('macros.macro_title')</label><input class="input" id="title" name="title" required maxlength="100" value="{{ old('title', $macro?->title ?? '') }}" @if ($__env->hasError('title'))aria-invalid="true" aria-describedby="title-error"@endif>@include('partials/field-error', ['field' => 'title'])</div>
+    <div class="field"><label class="field__label" for="display_order">@t('admin.display_order')</label><input class="input" id="display_order" name="display_order" type="number" min="0" value="{{ old('display_order', $macro?->displayOrder ?? 10) }}"></div>
+  </div>
+  <div class="field"><label class="field__label" for="description">@t('macros.description') <small>@t('common.optional')</small></label><input class="input" id="description" name="description" maxlength="255" value="{{ old('description', $macro?->description ?? '') }}"></div>
+
+  <fieldset class="field" aria-describedby="steps-hint @if ($__env->hasError('steps'))steps-error@endif">
+    <legend class="field__label">@t('macros.steps')</legend>
+    <p class="field__hint" id="steps-hint">@t('macros.steps_hint')</p>
+    @include('partials/field-error', ['field' => 'steps'])
+    <div class="macro-form">
+      <div class="field">
+        <label class="field__label" for="move_to">@t('macros.step_move')</label>
+        @php($moveTo = (int) old('move_to', $steps?->moveTo ?? 0))
+        <select class="select" id="move_to" name="move_to" @if ($__env->hasError('move_to'))aria-invalid="true" aria-describedby="move_to-error"@endif>
+          <option value="0">@t('macros.keep')</option>
+          @foreach ($forums as $entry)
+          @if ($entry['node']->type->value === 'forum')<option value="{{ $entry['node']->id }}" @selected($moveTo === $entry['node']->id)>{{ str_repeat('– ', min($entry['depth'], 4)) }}{{ $entry['node']->title }}</option>@endif
+          @endforeach
+        </select>
+        @include('partials/field-error', ['field' => 'move_to'])
+      </div>
+      <div class="field">
+        <label class="field__label" for="prefix">@t('macros.step_prefix')</label>
+        @php($prefix = (string) old('prefix', $steps === null || $steps->prefixId === null ? '' : (string) $steps->prefixId))
+        <select class="select" id="prefix" name="prefix" @if ($__env->hasError('prefix'))aria-invalid="true" aria-describedby="prefix-error"@endif>
+          <option value="">@t('macros.keep')</option>
+          <option value="0" @selected($prefix === '0')>@t('macros.prefix_remove')</option>
+          @foreach ($prefixes as $p)<option value="{{ $p->id }}" @selected($prefix === (string) $p->id)>{{ $p->title }}</option>@endforeach
+        </select>
+        @include('partials/field-error', ['field' => 'prefix'])
+      </div>
+      @if ($tagsAllowed)
+      <div class="field">
+        <label class="field__label" for="tags">@t('macros.step_tags')</label>
+        <input class="input" id="tags" name="tags" maxlength="500" value="{{ old('tags', implode(', ', $steps->tags ?? [])) }}" aria-describedby="tags-hint @if ($__env->hasError('tags'))tags-error@endif" @if ($__env->hasError('tags'))aria-invalid="true"@endif>
+        <p class="field__hint" id="tags-hint">@t('macros.tags_hint')</p>
+        @include('partials/field-error', ['field' => 'tags'])
+      </div>
+      @endif
+      <div class="field">
+        <label class="field__label" for="sticky">@t('macros.step_stick')</label>
+        @php($sticky = (string) old('sticky', $steps === null || $steps->sticky === null ? '' : ($steps->sticky ? '1' : '0')))
+        <select class="select" id="sticky" name="sticky">
+          <option value="">@t('macros.keep')</option>
+          <option value="1" @selected($sticky === '1')>@t('moderation.stick')</option>
+          <option value="0" @selected($sticky === '0')>@t('moderation.unstick')</option>
+        </select>
+      </div>
+      <div class="field">
+        <label class="field__label" for="sunk">@t('macros.step_sink')</label>
+        @php($sunk = (string) old('sunk', $steps === null || $steps->sunk === null ? '' : ($steps->sunk ? '1' : '0')))
+        <select class="select" id="sunk" name="sunk">
+          <option value="">@t('macros.keep')</option>
+          <option value="1" @selected($sunk === '1')>@t('moderation.sink')</option>
+          <option value="0" @selected($sunk === '0')>@t('moderation.unsink')</option>
+        </select>
+      </div>
+      <div class="field">
+        <label class="field__label" for="status">@t('macros.step_status')</label>
+        @php($status = (string) old('status', $steps?->status->value ?? ''))
+        <select class="select" id="status" name="status">
+          <option value="">@t('macros.keep')</option>
+          @foreach ($statuses as $option)<option value="{{ $option->value }}" @selected($status === $option->value)>@t('suggestions.status_' . $option->value)</option>@endforeach
+        </select>
+      </div>
+      <div class="field">
+        <label class="field__label" for="reply">@t('macros.step_reply') <small>@t('common.optional')</small></label>
+        <textarea class="textarea" id="reply" name="reply" rows="5" maxlength="{{ $maxLength }}" aria-describedby="reply-hint @if ($__env->hasError('reply'))reply-error@endif" @if ($__env->hasError('reply'))aria-invalid="true"@endif>{{ old('reply', $steps->reply ?? '') }}</textarea>
+        <p class="field__hint" id="reply-hint">@t('macros.reply_hint')</p>
+        @include('partials/field-error', ['field' => 'reply'])
+      </div>
+      <div class="field">
+        <label class="field__label" for="locked">@t('macros.step_lock')</label>
+        @php($locked = (string) old('locked', $steps === null || $steps->locked === null ? '' : ($steps->locked ? '1' : '0')))
+        <select class="select" id="locked" name="locked">
+          <option value="">@t('macros.keep')</option>
+          <option value="1" @selected($locked === '1')>@t('moderation.lock')</option>
+          <option value="0" @selected($locked === '0')>@t('moderation.unlock')</option>
+        </select>
+      </div>
+    </div>
+  </fieldset>
+
+  <fieldset class="field">
+    <legend class="field__label">@t('macros.forums')</legend>
+    <p class="field__hint">@t('macros.forums_hint')</p>
+    @php($selected = array_map(intval(...), (array) old('node_ids', $macro->nodeIds ?? [])))
+    <div class="stack stack--tight">
+      @foreach ($forums as $entry)
+      @if ($entry['node']->type->value === 'forum')
+      <label class="check node-indent node-indent--{{ min($entry['depth'], 5) }}"><input type="checkbox" name="node_ids[]" value="{{ $entry['node']->id }}" @checked(in_array($entry['node']->id, $selected, true))><span class="check__text" dir="auto">{{ $entry['node']->title }}</span></label>
+      @else
+      <p class="node-indent node-indent--{{ min($entry['depth'], 5) }} subtle">@icon('folder') {{ $entry['node']->title }}</p>
+      @endif
+      @endforeach
+    </div>
+  </fieldset>
+  <div class="form-actions"><a class="btn btn--ghost" href="{{ route('admin.macros') }}">@t('common.cancel')</a><button class="btn btn--primary" type="submit">@t('common.save')</button></div>
+</form>
+@endsection

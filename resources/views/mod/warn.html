@@ -1,0 +1,111 @@
+@extends('layouts/app')
+@section('title', t('warnings.give'))
+@section('page_class', 'page--narrow')
+@section('content')
+<div class="page-header">
+  <div class="page-header__main">
+    <span class="pill pill--accent">@icon('shield') @t('common.moderation')</span>
+    <h1>@t('warnings.give')</h1>
+    <p class="page-header__description">@t('warnings.lead', ['name' => $member->username, 'points' => $member->warningPoints])</p>
+  </div>
+</div>
+<div class="card card__body stack">
+  @if ($refusal !== null)
+  <div class="notice notice--warning">@icon('alert-circle')<div class="notice__body">{{ $refusal }}</div></div>
+  @else
+  <form class="form" method="post" action="{{ route('mod.warn', ['id' => $member->id]) }}" novalidate data-warn-form data-points-now="{{ $member->warningPoints }}">
+    @csrf
+    <input type="hidden" name="post" value="{{ $postId }}">
+    @if ($contentTitle !== '')<p class="subtle">@t('warnings.about', ['title' => $contentTitle])</p>@endif
+    @php($choice = (string) old('preset', $presets === [] ? 'other' : ''))
+    @if ($presets !== [])
+    <fieldset class="field">
+      <legend class="field__label">@t('warnings.reason')</legend>
+      <div class="warn-choices">
+        @foreach ($presets as $preset)
+        <label class="check warn-choice"><input type="radio" name="preset" value="{{ $preset->id }}" data-points="{{ $preset->points }}" required @checked($choice === (string) $preset->id) @if ($__env->hasError('preset'))aria-describedby="preset-error"@endif><span class="check__text"><strong dir="auto">{{ $preset->title }}</strong><small>@t('warnings.preset_summary', ['points' => $preset->points, 'days' => $preset->expiryDays])</small>@if ($preset->memberMessage !== '')<small class="warn-preset__message">@t('warnings.preset_message', ['message' => $preset->memberMessage])</small>@endif</span></label>
+        @endforeach
+        <label class="check warn-choice"><input type="radio" name="preset" value="other" required @checked($choice === 'other') data-warn-other @if ($__env->hasError('preset'))aria-describedby="preset-error"@endif><span class="check__text"><strong>@t('warnings.other_reason')</strong><small>@t('warnings.other_reason_hint')</small></span></label>
+      </div>
+      @include('partials/field-error', ['field' => 'preset'])
+    </fieldset>
+    @else
+    <input type="hidden" name="preset" value="other">
+    @endif
+    <div class="stack" data-warn-own>
+      <div class="field">
+        <label class="field__label" for="reason">@t('warnings.reason')</label>
+        <input class="input" id="reason" name="reason" maxlength="255" value="{{ old('reason', '') }}" aria-describedby="reason-hint" @if ($__env->hasError('reason'))aria-invalid="true"@endif>
+        <p class="field__hint" id="reason-hint">@t('warnings.reason_hint')</p>
+        @include('partials/field-error', ['field' => 'reason'])
+      </div>
+      <div class="form-row">
+        <div class="field"><label class="field__label" for="points">@t('warnings.points')</label><input class="input input--short" id="points" name="points" type="number" min="0" max="{{ $maxPoints }}" value="{{ old('points', '1') }}" data-warn-points></div>
+        <div class="field"><label class="field__label" for="days">@t('warnings.expires_days')</label><input class="input input--short" id="days" name="days" type="number" min="0" max="{{ $maxDays }}" value="{{ old('days', '30') }}" aria-describedby="days-hint"><p class="field__hint" id="days-hint">@t('warnings.expires_hint')</p></div>
+      </div>
+    </div>
+    <div class="field">
+      <label class="field__label" for="member-message">@t('warnings.member_message')</label>
+      <textarea class="textarea" id="member-message" name="member_message" rows="4" maxlength="{{ $maxNote }}" aria-describedby="member-message-hint @if ($__env->hasError('member_message'))member_message-error@endif" @if ($__env->hasError('member_message'))aria-invalid="true"@endif>{{ old('member_message') }}</textarea>
+      <p class="field__hint" id="member-message-hint">@t('warnings.member_message_hint')</p>
+      @include('partials/field-error', ['field' => 'member_message'])
+    </div>
+    <div class="field">
+      <label class="field__label" for="staff-note">@t('warnings.staff_note')</label>
+      <textarea class="textarea" id="staff-note" name="staff_note" rows="3" maxlength="{{ $maxNote }}" aria-describedby="staff-note-hint @if ($__env->hasError('staff_note'))staff_note-error@endif" @if ($__env->hasError('staff_note'))aria-invalid="true"@endif>{{ old('staff_note') }}</textarea>
+      <p class="field__hint" id="staff-note-hint">@t('warnings.staff_note_hint')</p>
+      @include('partials/field-error', ['field' => 'staff_note'])
+    </div>
+    @if ($postId !== 0)
+    <div class="field">
+      <label class="field__label" for="public-note">@t('warnings.public_note')</label>
+      <input class="input" id="public-note" name="public_note" maxlength="{{ $maxPublicNote }}" value="{{ old('public_note', '') }}" aria-describedby="public-note-hint @if ($__env->hasError('public_note'))public_note-error@endif" @if ($__env->hasError('public_note'))aria-invalid="true"@endif>
+      <p class="field__hint" id="public-note-hint">@t('warnings.public_note_hint')</p>
+      @include('partials/field-error', ['field' => 'public_note'])
+    </div>
+    @endif
+    <section class="warn-steps" aria-labelledby="warn-steps-title">
+      <h2 class="warn-steps__title" id="warn-steps-title">@icon('list-checks') @t('warnings.steps_heading')</h2>
+      @if ($steps === [])
+      <p class="subtle small">@t('warnings.steps_none')</p>
+      @else
+      <p class="warn-steps__total" data-warn-total data-template="@t('warnings.steps_total', ['points' => '__POINTS__'])" aria-live="polite" hidden></p>
+      <ul class="warn-steps__list" role="list">
+        @foreach ($steps as $step)
+        <li @class(['warn-step', 'is-past' => $step->points <= $member->warningPoints]) data-step-points="{{ $step->points }}">
+          <span class="warn-step__at">@t('warnings.step_at', ['points' => $step->points])</span>
+          <span>{{ t($step->summaryKey(), ['days' => $step->days]) }}</span>
+          @if ($step->points <= $member->warningPoints)<span class="pill">@t('warnings.step_reached_before')</span>@endif
+          <span class="pill pill--danger" data-step-now hidden>@t('warnings.step_reached_now')</span>
+        </li>
+        @endforeach
+      </ul>
+      @endif
+    </section>
+    <div class="form-actions"><a class="btn btn--ghost" href="{{ member_url($member) }}">@t('common.cancel')</a><button class="btn btn--danger-solid" type="submit">@icon('gavel') @t('warnings.submit')</button></div>
+  </form>
+  @endif
+</div>
+@if ($history !== [])
+<section class="card mt-6" aria-labelledby="warning-history">
+  <div class="card__header"><h2 class="card__title" id="warning-history">@icon('history') @t('warnings.history')</h2></div>
+  <ul class="warning-list" role="list">
+    @foreach ($history as $warning)
+    <li @class(['warning-list__item', 'is-expired' => $warning->expired || $warning->isWithdrawn()]) data-warning="{{ $warning->id }}">
+      <div class="warning-list__body">
+        <strong dir="auto">{{ $warning->reason }}</strong> <span class="pill">@t('warnings.points_short', ['points' => $warning->points])</span>@if ($warning->isWithdrawn()) <span class="pill">@t('warnings.withdrawn_pill')</span>@elseif ($warning->expired) <span class="pill">@t('warnings.expired')</span>@endif
+        <div class="subtle small">@t('warnings.given_by', ['name' => $warning->warnedByUsername, 'time' => datetime($warning->createdAt)])@if ($warning->contentTitle !== '') · @t('warnings.about', ['title' => $warning->contentTitle])@endif</div>
+        @if ($warning->isWithdrawn())<div class="subtle small">@t('warnings.withdrawn_by', ['name' => $warning->withdrawnByUsername, 'time' => datetime($warning->withdrawnAt)])</div>@endif
+        @if ($warning->memberMessage !== '')<p class="warning-list__text" dir="auto">{{ $warning->memberMessage }}</p>@endif
+        @if ($warning->staffNote !== '')<p class="warning-list__note">@t('warnings.staff_note_label', ['note' => $warning->staffNote])</p>@endif
+        @if ($warning->publicNote !== '')<p class="subtle small">@t('warnings.public_note_label', ['note' => $warning->publicNote])</p>@endif
+      </div>
+      @if (!$warning->isWithdrawn())
+      <form method="post" action="{{ route('mod.warnings.withdraw', ['id' => $warning->id]) }}" data-confirm="@t('warnings.withdraw_confirm')">@csrf<button class="btn btn--small btn--ghost" type="submit" aria-label="@t('warnings.withdraw_named', ['title' => $warning->reason])">@icon('refresh') @t('warnings.withdraw')</button></form>
+      @endif
+    </li>
+    @endforeach
+  </ul>
+</section>
+@endif
+@endsection

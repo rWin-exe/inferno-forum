@@ -1,0 +1,8 @@
+<li class="trophy">
+  <span class="trophy__badge prefix--{{ $trophy->style->value }}">{{ icon($trophy->icon) }}</span>
+  <div class="trophy__body">
+    <h3 class="trophy__title">{{ $trophy->title }}</h3>
+    @if ($trophy->description !== '')<p class="trophy__description" dir="auto">{{ $trophy->description }}</p>@endif
+    <p class="trophy__meta">@if ($trophy->points > 0)<span>@t('trophies.points_count', ['count' => $trophy->points])</span>@endif<span>{{ $meta }}</span></p>
+  </div>
+</li>

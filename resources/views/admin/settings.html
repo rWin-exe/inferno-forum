@@ -1,0 +1,41 @@
+@extends('admin/_layout')
+@section('title', t('admin.nav_settings'))
+@section('heading', t('admin.nav_settings'))
+@section('admin')
+<form method="post" action="{{ route('admin.settings') }}" class="stack">
+  @csrf
+  @foreach ($groups as $group => $items)
+  <section class="card settings-section form">
+    <div><h2 class="settings-section__title">@t('admin.settings_' . $group)</h2></div>
+    @foreach ($items as $item)
+      @php($s = $item['setting'])
+      @if ($s->type()->name === 'Boolean')
+      <div class="field" id="field-{{ $s->value }}"><label class="switch"><input type="checkbox" name="{{ $s->value }}" value="1" @checked($item['value'])><span class="check__text">@t('admin.setting_' . $s->value)<small>@t('admin.setting_' . $s->value . '_hint')</small></span></label>@include('partials/field-error', ['field' => $s->value])</div>
+      @elseif ($s->type()->name === 'Choices')
+      <fieldset class="field" id="field-{{ $s->value }}" aria-describedby="hint-{{ $s->value }}">
+        <legend class="field__label">@t('admin.setting_' . $s->value)</legend>
+        <div class="cluster">@foreach ($item['choices'] ?? [] as $choice => $label)<label class="check"><input type="checkbox" name="{{ $s->value }}[]" value="{{ $choice }}" @checked(in_array($choice, explode("\n", $item['value']), true))><span class="check__text">{{ $label }}</span></label>@endforeach</div>
+        <p class="field__hint" id="hint-{{ $s->value }}">@t('admin.setting_' . $s->value . '_hint')</p>
+      </fieldset>
+      @else
+      <div class="field">
+        <label class="field__label" for="setting-{{ $s->value }}">@t('admin.setting_' . $s->value)</label>
+        @if ($item['choices'] !== null)
+          <select class="select" id="setting-{{ $s->value }}" name="{{ $s->value }}">@foreach ($item['choices'] as $choice => $label)<option value="{{ $choice }}" @selected($item['value'] === $choice)>{{ $label }}</option>@endforeach</select>
+        @elseif ($s->type()->name === 'Text')
+          <textarea class="textarea" id="setting-{{ $s->value }}" name="{{ $s->value }}">{{ $item['value'] }}</textarea>
+        @elseif ($s->type()->name === 'Integer')
+          <input class="input" id="setting-{{ $s->value }}" name="{{ $s->value }}" type="number" value="{{ $item['value'] }}" @if ($s->range())min="{{ $s->range()[0] }}" max="{{ $s->range()[1] }}"@endif>
+        @else
+          <input class="input" id="setting-{{ $s->value }}" name="{{ $s->value }}" value="{{ $item['value'] }}">
+        @endif
+        <p class="field__hint">@t('admin.setting_' . $s->value . '_hint')</p>
+        @include('partials/field-error', ['field' => $s->value])
+      </div>
+      @endif
+    @endforeach
+  </section>
+  @endforeach
+  <div class="form-actions"><button class="btn btn--primary btn--large" type="submit">@t('common.save_changes')</button></div>
+</form>
+@endsection

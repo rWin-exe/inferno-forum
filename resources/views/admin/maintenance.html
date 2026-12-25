@@ -1,0 +1,41 @@
+@extends('admin/_layout')
+@section('title', t('maintenance.title'))
+@section('heading', t('maintenance.title'))
+@section('admin')
+<section class="card settings-section stack">
+  @if ($closed)
+  <div class="notice notice--warning" role="status">@icon('lock')<div class="notice__body"><strong>@t('maintenance.state_closed')</strong>
+    @if ($reopensAt !== null && $reopensAt > $now) @t('maintenance.state_expected') {{ until($reopensAt) }}@elseif ($reopensAt !== null) @t('maintenance.state_overdue') {{ ago($reopensAt) }}@endif</div></div>
+  @else
+  <div class="notice notice--success" role="status">@icon('check-circle')<div class="notice__body">@t('maintenance.state_open')</div></div>
+  @endif
+  <p class="muted">@t('maintenance.lead')</p>
+</section>
+
+<form method="post" action="{{ route('admin.maintenance.save') }}" class="card settings-section form">
+  @csrf
+  <label class="switch"><input type="checkbox" name="closed" value="1" @checked($closed)><span class="check__text">@t('maintenance.close')<small>@t('maintenance.close_hint')</small></span></label>
+  <div class="field">
+    <label class="field__label" for="maintenance-message">@t('maintenance.message')</label>
+    <textarea class="textarea" id="maintenance-message" name="message" rows="4" maxlength="{{ $maxMessage }}" aria-describedby="maintenance-message-hint">{{ old('message', $message) }}</textarea>
+    <p class="field__hint" id="maintenance-message-hint">@t('maintenance.message_hint')</p>
+    @include('partials/field-error', ['field' => 'message'])
+  </div>
+  <div class="field">
+    <label class="field__label" for="maintenance-duration">@t('maintenance.duration')</label>
+    @php($keep = $closed && $reopensAt !== null)
+    <select class="select" id="maintenance-duration" name="duration" aria-describedby="maintenance-duration-hint">
+      @if ($keep)<option value="keep" selected>@t('maintenance.duration_keep', ['time' => datetime($reopensAt)])</option>@endif
+      <option value="none" @selected(!$keep)>@t('maintenance.duration_none')</option>
+      @foreach ($durations as $minutes)
+      <option value="{{ $minutes }}">{{ $minutes < 60 ? t('maintenance.duration_minutes', ['count' => $minutes]) : ($minutes < 1440 ? t('maintenance.duration_hours', ['count' => intdiv($minutes, 60)]) : t('maintenance.duration_day')) }}</option>
+      @endforeach
+    </select>
+    <p class="field__hint" id="maintenance-duration-hint">@t('maintenance.duration_hint')</p>
+  </div>
+  <div class="form-actions">
+    <button class="btn btn--primary" type="submit">@t('common.save_changes')</button>
+    <a class="btn" href="{{ route('admin.maintenance.preview') }}">@icon('eye') @t('maintenance.preview')</a>
+  </div>
+</form>
+@endsection

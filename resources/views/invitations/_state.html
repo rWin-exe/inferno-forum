@@ -1,0 +1,7 @@
+{{-- How an invitation stands: whether it works, how many people used it, until when. $listed: ListedInvitation --}}
+@php($invitation = $listed->invitation)
+<span @class(['pill', 'pill--success' => $listed->state === \Inferno\Invitation\InvitationState::Open, 'pill--deleted' => $listed->state === \Inferno\Invitation\InvitationState::Revoked])>@t('invitations.state_' . $listed->state->value)</span>
+<span>{{ $invitation->maxUses === 0 ? t('invitations.used_any', ['used' => $invitation->uses]) : t('invitations.used_of', ['used' => $invitation->uses, 'max' => $invitation->maxUses]) }}</span>
+@if ($listed->state === \Inferno\Invitation\InvitationState::Open)
+<span>{{ $invitation->expiresAt === 0 ? t('invitations.no_end') : t('invitations.until', ['date' => datetime($invitation->expiresAt)]) }}</span>
+@endif

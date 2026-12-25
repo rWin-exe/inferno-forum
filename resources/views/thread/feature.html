@@ -1,0 +1,29 @@
+@extends('layouts/app')
+@section('title', t('featured.feature_title'))
+@section('page_class', 'page--narrow')
+@section('content')
+@include('partials/breadcrumbs', ['crumbs' => $crumbs])
+<div class="page-header">
+  <div class="page-header__main">
+    <span class="pill pill--accent">@icon('shield') @t('common.moderation')</span>
+    <h1>@t('featured.feature_title')</h1>
+    <p class="page-header__description">@t('featured.feature_lead')</p>
+  </div>
+</div>
+@if ($current !== null)
+<div class="notice">@icon('star')<div class="notice__body">
+  {{ t('featured.featured_since', ['date' => datetime($current['featured_at'])]) }}
+  <form class="inline-form" method="post" action="{{ route('thread.feature.remove', ['id' => $thread->id]) }}">@csrf<button class="btn btn--small" type="submit">@t('featured.remove')</button></form>
+</div></div>
+@endif
+<form class="card card__body form mt-4" method="post" action="{{ route('thread.feature', ['id' => $thread->id]) }}" novalidate>
+  @csrf
+  <div class="field">
+    <label class="field__label" for="excerpt">@t('featured.excerpt') <small>@t('common.optional')</small></label>
+    <textarea class="textarea" id="excerpt" name="excerpt" rows="4" maxlength="{{ $maxLength }}" aria-describedby="excerpt-hint @if ($__env->hasError('excerpt'))excerpt-error@endif" @if ($__env->hasError('excerpt'))aria-invalid="true"@endif>{{ old('excerpt', $current['excerpt'] ?? '') }}</textarea>
+    <p class="field__hint" id="excerpt-hint">@t('featured.excerpt_hint')</p>
+    @include('partials/field-error', ['field' => 'excerpt'])
+  </div>
+  <div class="form-actions"><a class="btn btn--ghost" href="{{ route('thread', ['id' => $thread->id, 'slug' => $thread->slug()]) }}">@t('common.cancel')</a><button class="btn btn--primary" type="submit">@icon('star') {{ $current !== null ? t('featured.save') : t('featured.feature') }}</button></div>
+</form>
+@endsection

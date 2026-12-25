@@ -1,0 +1,44 @@
+@extends('layouts/app')
+@section('title', $group ? t('members.group_members', ['group' => $group->title]) : t('common.members'))
+@section('content')
+<div class="page-header">
+  <div class="page-header__main"><h1>{{ $group ? t('members.group_members', ['group' => $group->title]) : t('common.members') }}</h1><p class="page-header__description">@t('common.members_count', ['count' => $total])@if ($group && $group->mentionName !== '') · <span title="@t('members.group_mention_title')">{{ '@' . $group->mentionName }}</span>@endif</p></div>
+  <div class="page-header__actions">
+    @if ($group)<a class="btn" href="{{ route('members') }}">@icon('users') @t('members.all_members')</a>@endif
+    @if ($groupsPage)<a class="btn" href="{{ $group && $group->access->value !== 'internal' ? route('group', ['id' => $group->id, 'slug' => $group->slug()]) : route('groups') }}">@icon('layers') {{ $group && $group->access->value !== 'internal' ? t('groups.about') : t('groups.title') }}</a>@endif
+    @can(Permission::ViewProfiles)<a class="btn" href="{{ route('staff') }}">@icon('shield') @t('members.staff_nav')</a>@endcan
+    @can(Permission::ViewOnline)<a class="btn" href="{{ route('online') }}">@icon('activity') @t('common.online_now')</a>@endcan
+  </div>
+</div>
+<form class="member-search" method="get" action="{{ route('members') }}" role="search" aria-label="@t('members.search_label')">
+  @if ($group)<input type="hidden" name="group" value="{{ $group->id }}">@endif
+  @if ($sort !== 'messages')<input type="hidden" name="sort" value="{{ $sort }}">@endif
+  <label class="visually-hidden" for="member-search">@t('members.search_label')</label>
+  <input class="input" id="member-search" type="search" name="q" value="{{ $search }}" maxlength="50" placeholder="@t('members.search_placeholder')" autocomplete="off">
+  <button class="btn" type="submit">@icon('search') @t('common.search')</button>
+  @if ($search !== '')<a class="btn btn--ghost" href="{{ route('members', [], ['group' => $group?->id, 'sort' => $sort === 'messages' ? null : $sort]) }}">@t('members.search_clear')</a>@endif
+</form>
+<nav class="tabs" aria-label="@t('common.sort_by')">
+  @foreach (['messages' => 'message', 'reactions' => 'heart', 'joined' => 'calendar', 'name' => 'user'] as $option => $optionIcon)
+  <a class="tabs__link" href="{{ route('members', [], ['group' => $group?->id, 'sort' => $option === 'messages' ? null : $option, 'q' => $search !== '' ? $search : null]) }}" @if ($sort === $option)aria-current="page"@endif>@icon($optionIcon) @t('members.sort_' . $option)</a>
+  @endforeach
+</nav>
+@if ($members === [] && $search !== '')
+<div class="card"><div class="empty"><span class="empty__icon">@icon('user-x')</span><strong>@t('members.search_none', ['name' => $search])</strong></div></div>
+@endif
+<div class="member-grid">
+  @foreach ($members as $row)
+  @php($member = \Inferno\User\UserSummary::fromRow($row))
+  <div class="card member-card">
+    {{ avatar($member, 'l', link: true) }}
+    <div class="member-card__info">
+      {{ user_link($member) }}
+      <span class="user-title" dir="auto">{{ member_title($row['custom_title'], $row['user_title']) }}</span>
+      <span class="member-card__meta">@t('members.card_stats', ['messages' => $row['message_count'], 'reactions' => $row['reaction_score']])</span>
+      <span class="member-card__meta">@t('common.joined') {{ date_only((int) $row['created_at']) }}</span>
+    </div>
+  </div>
+  @endforeach
+</div>
+<div class="pager-bar">@include('partials/pagination', ['page' => $page, 'pages' => $pages, 'route' => 'members', 'params' => [], 'query' => ['group' => $group?->id, 'sort' => $sort === 'messages' ? null : $sort, 'q' => $search !== '' ? $search : null]])</div>
+@endsection

@@ -1,0 +1,51 @@
+@extends('layouts/app')
+@section('title', t('spam.title'))
+@section('page_class', 'page--narrow')
+@section('content')
+<div class="page-header">
+  <div class="page-header__main">
+    <span class="pill pill--accent">@icon('shield') @t('common.moderation')</span>
+    <h1>@t('spam.title')</h1>
+    <p class="page-header__description">@t('spam.lead', ['name' => $member->username])</p>
+  </div>
+</div>
+<div class="card card__body stack">
+  <div class="cluster">{{ avatar($member, 'm') }} <div><strong>{{ user_link($member) }}</strong><div class="subtle small">@t('spam.summary', ['messages' => $member->messageCount, 'joined' => date_only($member->createdAt)])</div></div></div>
+  @if ($refusal !== null)
+  <div class="notice notice--warning">@icon('alert-circle')<div class="notice__body">{{ $refusal }}</div></div>
+  @else
+  <form class="stack" method="post" action="{{ route('mod.spam', ['id' => $member->id]) }}" data-confirm="@t('spam.confirm', ['name' => $member->username])">
+    @csrf
+    <label class="check"><input type="checkbox" name="ban" value="1" checked><span class="check__text">@t('spam.ban')</span></label>
+    <label class="check"><input type="checkbox" name="remove_content" value="1" checked><span class="check__text">@t('spam.remove_content', ['threads' => $preview['threads'], 'posts' => $preview['posts'], 'profile_posts' => $preview['profile_posts']])<small>@t('spam.remove_content_hint')</small></span></label>
+    @if ($preview['conversations'] > 0)
+    <label class="check"><input type="checkbox" name="remove_conversations" value="1" checked><span class="check__text">@t('spam.remove_conversations', ['count' => $preview['conversations']])<small>@t('spam.remove_conversations_hint')</small></span></label>
+    @endif
+    <label class="check"><input type="checkbox" name="clear_profile" value="1" checked><span class="check__text">@t('spam.clear_profile')</span></label>
+    @if ($preview['domain'] !== '' && !$preview['domainBlocked'])
+    <label class="check"><input type="checkbox" name="block_domain" value="1"><span class="check__text">@t('spam.block_domain', ['domain' => $preview['domain']])<small>@t('spam.block_domain_hint')</small></span></label>
+    @endif
+    @if ($preview['addresses']['block'] !== [])
+    <div class="stack stack--tight">
+      <label class="check"><input type="checkbox" name="block_addresses" value="1"><span class="check__text">@t('spam.block_addresses', ['count' => count($preview['addresses']['block'])])<small>@t('spam.block_addresses_hint')</small></span></label>
+      <div class="field"><label class="field__label" for="block_days">@t('spam.block_days')</label><input class="input input--short" id="block_days" name="block_days" type="number" min="1" max="{{ $maxBlockDays }}" value="{{ $blockDays }}" aria-describedby="block-days-hint"><p class="field__hint" id="block-days-hint">@t('spam.block_days_hint', ['max' => $maxBlockDays])</p></div>
+    </div>
+    @endif
+    @if ($preview['addresses']['shared'] !== [])
+    <p class="subtle small">@t('spam.addresses_shared', ['count' => count($preview['addresses']['shared'])])</p>
+    @endif
+    @if ($showIps && $preview['addresses']['block'] !== [])
+    <p class="subtle small">@t('spam.ips') <code>{{ implode(', ', $preview['addresses']['block']) }}</code></p>
+    @endif
+    @if ($showIps && $preview['addresses']['shared'] !== [])
+    <p class="subtle small">@t('spam.ips_shared') <code>{{ implode(', ', $preview['addresses']['shared']) }}</code></p>
+    @endif
+    @if ($newcomers !== [])
+    <div class="notice" data-newcomers>@icon('users')<div class="notice__body">@t('spam.newcomers')
+      <div class="cluster">@foreach ($newcomers as $account)<a class="pill" href="{{ route('mod.member', ['id' => $account['member']->id]) }}">{{ $account['member']->username }}</a>@endforeach</div></div></div>
+    @endif
+    <div class="form-actions"><a class="btn btn--ghost" href="{{ member_url($member) }}">@t('common.cancel')</a><button class="btn btn--danger-solid" type="submit">@icon('ban') @t('spam.submit')</button></div>
+  </form>
+  @endif
+</div>
+@endsection

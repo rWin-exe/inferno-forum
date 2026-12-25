@@ -1,0 +1,132 @@
+@extends('admin/_layout')
+@section('title', t('batch.threads_title'))
+@section('heading', t('batch.threads_title'))
+@section('admin')
+<p class="muted">@t('batch.threads_lead')</p>
+<form class="card settings-section form" id="batch-find" method="get" action="{{ route('admin.batch.threads') }}" novalidate>
+  <h2 class="card__title">@t('batch.find')</h2>
+  <input type="hidden" name="preview" value="1">
+  @php($chosenForums = array_map(intval(...), (array) ($query['node_ids'] ?? [])))
+  <fieldset class="field">
+    <legend class="field__label">@t('batch.forums')</legend>
+    <p class="field__hint">@t('batch.forums_hint')</p>
+    <div class="stack stack--tight batch-forums">
+      @foreach ($forums as $entry)
+      @if ($entry['node']->type->value === 'forum')
+      <label class="check node-indent node-indent--{{ min($entry['depth'], 5) }}"><input type="checkbox" name="node_ids[]" value="{{ $entry['node']->id }}" @checked(in_array($entry['node']->id, $chosenForums, true))><span class="check__text" dir="auto">{{ $entry['node']->title }}</span></label>
+      @else
+      <p class="node-indent node-indent--{{ min($entry['depth'], 5) }} subtle">@icon('folder') {{ $entry['node']->title }}</p>
+      @endif
+      @endforeach
+    </div>
+  </fieldset>
+  <div class="form-row">
+    <div class="field">
+      <label class="field__label" for="state">@t('batch.thread_state')</label>
+      @php($state = (string) ($query['state'] ?? 'visible'))
+      <select class="select" id="state" name="state">
+        @foreach (['visible', 'moderated', 'deleted'] as $value)<option value="{{ $value }}" @selected($state === $value)>@t('batch.state_threads_' . $value)</option>@endforeach
+      </select>
+    </div>
+    <div class="field">
+      <label class="field__label" for="prefix">@t('batch.prefix')</label>
+      @php($prefix = (string) ($query['prefix'] ?? ''))
+      <select class="select" id="prefix" name="prefix">
+        <option value="">@t('batch.any')</option>
+        <option value="none" @selected($prefix === 'none')>@t('batch.no_prefix')</option>
+        @foreach ($prefixes as $p)<option value="{{ $p->id }}" @selected($prefix === (string) $p->id)>{{ $p->title }}</option>@endforeach
+      </select>
+    </div>
+  </div>
+  <div class="form-row">
+    <div class="field"><label class="field__label" for="created_from">@t('batch.created_from')</label><input class="input" type="date" id="created_from" name="created_from" value="{{ (string) ($query['created_from'] ?? '') }}"></div>
+    <div class="field"><label class="field__label" for="created_to">@t('batch.created_to')</label><input class="input" type="date" id="created_to" name="created_to" value="{{ (string) ($query['created_to'] ?? '') }}"></div>
+    <div class="field"><label class="field__label" for="last_post_before">@t('batch.last_post_before')</label><input class="input" type="date" id="last_post_before" name="last_post_before" value="{{ (string) ($query['last_post_before'] ?? '') }}"></div>
+  </div>
+  <div class="form-row">
+    <div class="field"><label class="field__label" for="max_replies">@t('batch.max_replies')</label><input class="input" type="number" min="0" id="max_replies" name="max_replies" value="{{ (string) ($query['max_replies'] ?? '') }}"></div>
+    <div class="field"><label class="field__label" for="author">@t('batch.author')</label><input class="input" id="author" name="author" maxlength="50" value="{{ (string) ($query['author'] ?? '') }}" autocomplete="off">@include('partials/field-error', ['field' => 'author'])</div>
+  </div>
+  <div class="form-row">
+    @foreach (['sticky' => 'batch.sticky', 'locked' => 'batch.locked', 'sunk' => 'batch.sunk'] as $name => $label)
+    @php($current = (string) ($query[$name] ?? ''))
+    <div class="field">
+      <label class="field__label" for="{{ $name }}">@t($label)</label>
+      <select class="select" id="{{ $name }}" name="{{ $name }}"><option value="">@t('batch.either')</option><option value="1" @selected($current === '1')>@t('common.yes')</option><option value="0" @selected($current === '0')>@t('common.no')</option></select>
+    </div>
+    @endforeach
+  </div>
+  <div class="form-row">
+    <div class="field">
+      <label class="field__label" for="type">@t('batch.type')</label>
+      <select class="select" id="type" name="type"><option value="">@t('batch.any')</option>@foreach ($types as $kind)<option value="{{ $kind->value }}" @selected(($query['type'] ?? '') === $kind->value)>@t('thread_types.' . $kind->value)</option>@endforeach</select>
+    </div>
+    <div class="field">
+      <label class="field__label" for="suggestion_status">@t('batch.suggestion_status')</label>
+      <select class="select" id="suggestion_status" name="suggestion_status"><option value="">@t('batch.any')</option>@foreach ($statuses as $status)<option value="{{ $status->value }}" @selected(($query['suggestion_status'] ?? '') === $status->value)>@t('suggestions.status_' . $status->value)</option>@endforeach</select>
+    </div>
+  </div>
+  <label class="check"><input type="checkbox" name="unsolved" value="1" @checked(($query['unsolved'] ?? '') === '1')><span class="check__text">@t('batch.unsolved')</span></label>
+  <div class="form-actions"><button class="btn btn--primary" type="submit">@icon('search') @t('batch.preview')</button></div>
+</form>
+
+@if ($preview !== null)
+<section class="card" aria-labelledby="batch-found">
+  <div class="card__header"><h2 class="card__title" id="batch-found">{{ t('batch.found_threads', ['count' => $preview['count']]) }}</h2></div>
+  @if ($preview['samples'] !== [])
+  <ul class="result-list" role="list">
+    @foreach ($preview['samples'] as $thread)
+    <li class="result"><div class="result__body"><a class="result__title" href="{{ route('thread', ['id' => $thread->id, 'slug' => $thread->slug()]) }}">{{ $thread->title }}</a><div class="result__meta"><span>{{ $forumTitles[$thread->nodeId] ?? '' }}</span><span>{{ $thread->username }}</span><span>{{ datetime($thread->createdAt) }}</span></div></div></li>
+    @endforeach
+  </ul>
+  @if ($preview['count'] > count($preview['samples']))<p class="card__body subtle">{{ t('batch.and_more', ['count' => $preview['count'] - count($preview['samples'])]) }}</p>@endif
+  <form class="card__body form" id="batch-start" method="post" action="{{ route('admin.batch.threads') }}" novalidate>
+    @csrf
+    @foreach ($hidden as [$name, $value])<input type="hidden" name="{{ $name }}" value="{{ $value }}">@endforeach
+    <div class="form-row">
+      <div class="field">
+        <label class="field__label" for="action">@t('batch.action')</label>
+        <select class="select" id="action" name="action" required>
+          @foreach (\Inferno\Admin\Batch\BatchAction::THREAD_TYPES as $type)<option value="{{ $type }}" @selected(old('action') === $type)>@t('batch.action_' . $type)</option>@endforeach
+        </select>
+        @include('partials/field-error', ['field' => 'action'])
+      </div>
+      <div class="field">
+        <label class="field__label" for="node_id">@t('batch.move_to')</label>
+        <select class="select" id="node_id" name="node_id"><option value="0">—</option>
+          @foreach ($forums as $entry)@if ($entry['node']->type->value === 'forum')<option value="{{ $entry['node']->id }}">{{ str_repeat('– ', min($entry['depth'], 4)) }}{{ $entry['node']->title }}</option>@endif @endforeach
+        </select>
+        @include('partials/field-error', ['field' => 'node_id'])
+      </div>
+      <div class="field">
+        <label class="field__label" for="prefix_id">@t('batch.set_prefix')</label>
+        <select class="select" id="prefix_id" name="prefix_id"><option value="0">@t('batch.no_prefix')</option>@foreach ($prefixes as $p)<option value="{{ $p->id }}">{{ $p->title }}</option>@endforeach</select>
+        @include('partials/field-error', ['field' => 'prefix_id'])
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="field">
+        <label class="field__label" for="set_type">@t('batch.set_type')</label>
+        <select class="select" id="set_type" name="set_type" @if ($__env->hasError('set_type'))aria-invalid="true" aria-describedby="set_type-error"@endif><option value="">—</option>@foreach ($types as $kind)<option value="{{ $kind->value }}" @selected(old('set_type') === $kind->value)>@t('thread_types.' . $kind->value)</option>@endforeach</select>
+        @include('partials/field-error', ['field' => 'set_type'])
+      </div>
+      <div class="field">
+        <label class="field__label" for="set_status">@t('batch.set_status')</label>
+        <select class="select" id="set_status" name="set_status" aria-describedby="set_status-hint @if ($__env->hasError('set_status'))set_status-error@endif" @if ($__env->hasError('set_status'))aria-invalid="true"@endif><option value="">—</option>@foreach ($settableStatuses as $status)<option value="{{ $status->value }}" @selected(old('set_status') === $status->value)>@t('suggestions.status_' . $status->value)</option>@endforeach</select>
+        <p class="field__hint" id="set_status-hint">@t('batch.set_status_hint')</p>
+        @include('partials/field-error', ['field' => 'set_status'])
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="field"><label class="field__label" for="tag">@t('batch.tag')</label><input class="input" id="tag" name="tag" maxlength="100" value="{{ old('tag') }}">@include('partials/field-error', ['field' => 'tag'])</div>
+      <div class="field"><label class="field__label" for="reason">@t('batch.reason')</label><input class="input" id="reason" name="reason" maxlength="255" value="{{ old('reason') }}"></div>
+    </div>
+    <label class="check"><input type="checkbox" name="confirm" value="1"><span class="check__text">{{ t('batch.confirm_threads', ['count' => $preview['count']]) }}<small>@t('batch.confirm_hint')</small></span></label>
+    @include('partials/field-error', ['field' => 'confirm'])
+    <div class="form-actions"><button class="btn btn--primary" type="submit">@icon('layers') @t('batch.start')</button></div>
+  </form>
+  @endif
+</section>
+@endif
+@include('admin/batch/_recent', ['recent' => $recent])
+@endsection

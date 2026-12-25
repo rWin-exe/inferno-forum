@@ -1,0 +1,356 @@
+@extends('layouts/app')
+@section('title', $thread->title . ($page > 1 ? ' · ' . t('common.page_x', ['page' => $page]) : ''))
+@section('canonical', absolute_route('thread', ['id' => $thread->id, 'slug' => $thread->slug()], ['page' => $page > 1 && $order === 'oldest' ? $page : null]))
+@section('description', $summary)
+@push('head')
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="{{ $board['title'] }}">
+<meta property="og:title" content="{{ $thread->title }}">
+<meta property="og:description" content="{{ $summary }}">
+<meta property="og:url" content="{{ absolute_route('thread', ['id' => $thread->id, 'slug' => $thread->slug()]) }}">
+@if (($article['article'] ?? null)?->cover !== null)
+<meta property="og:image" content="{{ absolute_route('attachment', ['id' => $article['article']->cover->id]) }}">
+@if ($article['article']->coverAlt !== '')<meta property="og:image:alt" content="{{ $article['article']->coverAlt }}">
+@endif
+<meta name="twitter:card" content="summary_large_image">
+@else
+<meta name="twitter:card" content="summary">
+@endif
+@if ($feedUrl !== null)<link rel="alternate" type="application/atom+xml" title="@t('feeds.subscribe')" href="{{ $feedUrl }}">
+@endif
+@if ($structuredData !== null){{ json_ld($structuredData) }}
+@endif
+@endpush
+@section('content')
+@include('partials/breadcrumbs', ['crumbs' => $crumbs])
+<div class="page-header">
+  <div class="page-header__main">
+    <h1 data-thread-title>
+      @if ($isFeatured)<span class="pill pill--accent">@icon('star') @t('featured.badge')</span> @endif
+      @if ($thread->isSticky)<span class="pill pill--sticky">@icon('pin') @t('forum.sticky')</span> @endif
+      @if ($thread->isLocked)<span class="pill pill--locked">@icon('lock') @t('forum.locked')</span> @endif
+      @if ($thread->isSunk)<span class="pill">@icon('chevrons-down') @t('forum.sunk')</span> @endif
+      @if ($thread->isSolved())<span class="pill pill--success">@icon('check-circle') @t('questions.solved')</span> @elseif ($thread->isQuestion())<span class="pill pill--question">@icon('question') @t('questions.question')</span> @elseif ($thread->isSuggestion())<span class="pill pill--question">@icon('lightbulb') @t('thread_types.suggestion')</span> @endif
+      {{ prefix_label($thread->prefixId, 'prefix--large') }}
+      {{ in_forum_language($thread->title, $thread->nodeId) }}
+    </h1>
+    <div class="page-header__meta">
+      <span>@icon('user') {{ user_link($thread->starter ?? \Inferno\User\UserSummary::guest($thread->username)) }}</span>
+      <span>@icon('clock') {{ ago($thread->createdAt) }}</span>
+      @if ($article !== null)
+      <span>@icon('book') @t('articles.reading_time', ['minutes' => $article['article']->minutes()])</span>
+      @if ($page > 1)<a href="{{ route('thread', ['id' => $thread->id, 'slug' => $thread->slug()]) }}">@icon('arrow-left') @t('articles.to_article')</a>@endif
+      <a class="no-print" href="{{ $page === 1 && $thread->replyCount > 0 ? '' : route('thread', ['id' => $thread->id, 'slug' => $thread->slug()]) }}#comments">@icon('message') @t('articles.comments_count', ['count' => $thread->replyCount])</a>
+      @else
+      <span>@icon('message') @t('forum.replies_count', ['count' => $thread->replyCount])</span>
+      @endif
+      @if ($thread->replyCount > 0)<a class="no-print" href="{{ route('thread.posters', ['id' => $thread->id]) }}">@icon('users') @t('forum.who_posted')</a>@endif
+      <span>@icon('eye') @t('forum.views_count', ['count' => $thread->viewCount])</span>
+      @if ($commentedPage !== null)<a class="no-print" href="{{ safe_url($commentedPage['url']) }}" title="{{ $commentedPage['title'] }}" rel="noopener">@icon('globe') @t('websites.comments_on', ['host' => $commentedPage['host']])</a>@endif
+    </div>
+    @if ($tags !== [] || $canEditTags)
+    <div class="thread-tags">
+      @if ($tags !== [])
+      <ul class="tag-list" aria-label="@t('tags.thread_tags')">
+        @foreach ($tags as $tag)<li><a class="tag" href="{{ route('tag', ['id' => $tag->id, 'slug' => $tag->slug()]) }}">@icon('tag'){{ $tag->name }}</a></li>@endforeach
+      </ul>
+      @endif
+      @if ($canEditTags)
+      <button type="button" class="btn btn--small btn--ghost" data-dialog-open="tags-dialog">@icon($tags === [] ? 'plus' : 'edit') {{ $tags === [] ? t('tags.add') : t('tags.edit') }}</button>
+      @endif
+    </div>
+    @include('partials/field-error', ['field' => 'tags'])
+    @endif
+  </div>
+  <div class="page-header__actions">
+    @if ($firstNewPostId !== 0 && $firstNewPostId !== $posts[0]->id)
+    <a class="btn" href="#new-posts">@icon('arrow-down') @t('forum.jump_to_new')</a>
+    @elseif ($hasNewLater)
+    <a class="btn" href="{{ route('thread.unread', ['id' => $thread->id]) }}">@icon('arrow-right') @t('forum.jump_to_new')</a>
+    @endif
+    @if ($pages > 1 && $visitor->can(Permission::Search))
+    <button type="button" class="btn" popovertarget="thread-search" aria-label="@t('search.this_thread')" title="@t('search.this_thread')">@icon('search')</button>
+    <form id="thread-search" class="menu thread-search" popover data-anchored method="get" action="{{ route('search') }}" role="search" aria-label="@t('search.this_thread')">
+      <input type="hidden" name="thread" value="{{ $thread->id }}">
+      <label class="visually-hidden" for="thread-search-q">@t('search.keywords')</label>
+      <input class="input" id="thread-search-q" type="search" name="q" maxlength="200" required autofocus placeholder="@t('search.this_thread_placeholder')">
+      <button class="btn btn--primary" type="submit">@t('common.search')</button>
+    </form>
+    @endif
+    @auth
+    <form method="post" action="{{ route('thread.watch', ['id' => $thread->id]) }}" data-watch-form>
+      @csrf
+      <button type="submit" @class(['btn', 'is-active' => $isWatching]) aria-pressed="{{ $isWatching ? 'true' : 'false' }}" data-label-on="@t('forum.watching')" data-label-off="@t('forum.watch')">@icon('eye') <span data-watch-label>{{ $isWatching ? t('forum.watching') : t('forum.watch') }}</span></button>
+    </form>
+    @endauth
+    @if ($canModerate || $canAddPoll || $canManageReplyBans || $canSchedule || $policy->canEditTitle($visitor, $thread) || $policy->canChangeThreadType($visitor, $thread) || $policy->canSetSuggestionStatus($visitor, $thread) || $canDescribeArticle)
+    <button type="button" class="btn" popovertarget="thread-tools">@icon('shield') @t('moderation.tools') @icon('chevron-down')</button>
+    <div id="thread-tools" class="menu" popover data-anchored>
+      @if ($policy->canEditTitle($visitor, $thread))
+      <button type="button" class="menu__item" data-dialog-open="rename-dialog">@icon('edit') @t('moderation.rename')</button>
+      @endif
+      @if ($canChangeFacts)
+      <a class="menu__item" href="{{ route('thread.fields', ['id' => $thread->id]) }}">@icon('list') @t('thread_fields.change')</a>
+      @endif
+      @if ($canAddPoll)
+      <a class="menu__item" href="{{ route('poll.create', ['id' => $thread->id]) }}">@icon('poll') @t('polls.add')</a>
+      @endif
+      @if ($policy->canSetSuggestionStatus($visitor, $thread))
+      <a class="menu__item" href="{{ route('thread.suggestion', ['id' => $thread->id]) }}">@icon('list-checks') @t('suggestions.set_status')</a>
+      @endif
+      @if ($canDescribeArticle)
+      <a class="menu__item" href="{{ route('thread.article', ['id' => $thread->id]) }}">@icon('image') @t('articles.about')</a>
+      @endif
+      @if ($policy->canChangeThreadType($visitor, $thread))
+      <a class="menu__item" href="{{ route('thread.type', ['id' => $thread->id]) }}">{{ icon($thread->type->icon()) }} @t('thread_types.change')</a>
+      @endif
+      @can(Permission::ModLockThreads, $thread->nodeId)
+      <form method="post" action="{{ route('thread.moderate', ['id' => $thread->id]) }}">@csrf<input type="hidden" name="action" value="{{ $thread->isLocked ? 'unlock' : 'lock' }}"><button class="menu__item" type="submit">@icon($thread->isLocked ? 'unlock' : 'lock') {{ $thread->isLocked ? t('moderation.unlock') : t('moderation.lock') }}</button></form>
+      @endcan
+      @if ($canSchedule)
+      <a class="menu__item" href="{{ route('thread.schedule', ['id' => $thread->id]) }}">@icon('clock') @t('moderation.schedule_title')@if ($scheduleCount > 0) <span class="count-pill">{{ $scheduleCount }}</span>@endif</a>
+      @endif
+      @if ($canManageReplyBans)
+      <a class="menu__item" href="{{ route('thread.reply_bans', ['id' => $thread->id]) }}">@icon('user-x') @t('moderation.reply_bans')@if ($replyBanCount > 0) <span class="count-pill">{{ $replyBanCount }}</span>@endif</a>
+      @endif
+      @can(Permission::ModStickThreads, $thread->nodeId)
+      <form method="post" action="{{ route('thread.moderate', ['id' => $thread->id]) }}">@csrf<input type="hidden" name="action" value="{{ $thread->isSticky ? 'unstick' : 'stick' }}"><button class="menu__item" type="submit">@icon('pin') {{ $thread->isSticky ? t('moderation.unstick') : t('moderation.stick') }}</button></form>
+      @if ($thread->isVisible())<a class="menu__item" href="{{ route('thread.announce', ['id' => $thread->id]) }}">@icon('megaphone') @t('announcements.menu')</a>@endif
+      @endcan
+      @can(Permission::ModSinkThreads, $thread->nodeId)
+      <form method="post" action="{{ route('thread.moderate', ['id' => $thread->id]) }}">@csrf<input type="hidden" name="action" value="{{ $thread->isSunk ? 'unsink' : 'sink' }}"><button class="menu__item" type="submit">@icon($thread->isSunk ? 'chevrons-up' : 'chevrons-down') {{ $thread->isSunk ? t('moderation.unsink') : t('moderation.sink') }}</button></form>
+      @endcan
+      @can(Permission::ModFeatureThreads, $thread->nodeId)
+      @if ($thread->isVisible())<a class="menu__item" href="{{ route('thread.feature', ['id' => $thread->id]) }}">@icon('star') {{ $isFeatured ? t('featured.menu_edit') : t('featured.menu') }}</a>@endif
+      @endcan
+      @if ($hasMacros)<a class="menu__item" href="{{ route('thread.macros', ['id' => $thread->id]) }}">@icon('zap') @t('macros.run_menu')</a>@endif
+      @if ($moveTargets !== [])
+      <button type="button" class="menu__item" data-dialog-open="move-dialog">@icon('move') @t('moderation.move')</button>
+      @endif
+      @if ($canMerge)
+      <a class="menu__item" href="{{ route('mod.threads.confirm', ['action' => 'merge'], ['ids' => $thread->id, 'return' => $returnUrl]) }}">@icon('git-merge') @t('moderation.merge_thread')</a>
+      @endif
+      @if ($thread->state->value === 'moderated' && $policy->canApprove($visitor, $thread->nodeId))
+      <form method="post" action="{{ route('thread.moderate', ['id' => $thread->id]) }}">@csrf<input type="hidden" name="action" value="approve"><button class="menu__item" type="submit">@icon('check') @t('posting.approve')</button></form>
+      <a class="menu__item" href="{{ route('mod.approvals.reject', [], ['ids' => $thread->firstPostId, 'return' => route('forum', ['id' => $node->id, 'slug' => $node->slug])]) }}">@icon('x') @t('moderation.bulk_reject')</a>
+      @endif
+      @if ($thread->state->value === 'deleted' && $policy->canRestore($visitor, $thread->nodeId))
+      <form method="post" action="{{ route('thread.moderate', ['id' => $thread->id]) }}">@csrf<input type="hidden" name="action" value="restore"><button class="menu__item" type="submit">@icon('refresh') @t('posting.restore')</button></form>
+      @endif
+      @if (($thread->state->value !== 'deleted' && $visitor->can(Permission::ModDeleteAny, $thread->nodeId)) || $policy->canHardDelete($visitor, $thread->nodeId))
+      <div class="menu__separator"></div>
+      <button type="button" class="menu__item menu__item--danger" data-dialog-open="delete-dialog" data-action="{{ route('post.delete', ['id' => $thread->firstPostId]) }}" data-title="@t('posting.delete_thread')" @if ($thread->userId === 0 || $thread->userId === $visitor->id)data-own@endif>@icon('trash') @t('posting.delete_thread')</button>
+      @endif
+    </div>
+    @endif
+  </div>
+</div>
+
+@if ($thread->state->value === 'moderated')
+@php($waitingFor = $posts !== [] && $posts[0]->isFirstPost($thread) && $policy->canApprove($visitor, $thread->nodeId) ? hold_reason($posts[0]->holdReason) : null)
+<div class="notice notice--warning">@icon('clock')<div class="notice__body"><p>@t('forum.thread_moderated_notice')</p>@if ($waitingFor !== null)<p class="notice__more" data-hold-reason>{{ $waitingFor }}</p>@endif</div></div>
+@elseif ($thread->state->value === 'deleted')
+<div class="notice notice--danger">@icon('trash')<div class="notice__body">@t('forum.thread_deleted_notice')@if ($deletion && $deletion['username'] !== '') — @t('forum.deleted_by', ['name' => $deletion['username']])@endif @if ($deletion && $deletion['reason'] !== '') · @t('forum.deleted_reason', ['reason' => $deletion['reason']])@endif</div></div>
+@endif
+@if ($thread->isLocked)
+<div class="notice">@icon('lock')<div class="notice__body">@t('forum.thread_locked_notice')</div></div>
+@endif
+@if ($lockChange !== null)
+<div class="notice">@icon('clock')<div class="notice__body">{{ t_html($lockChange->action === 'lock' ? 'moderation.schedule_notice_lock' : 'moderation.schedule_notice_unlock', ['date' => moment($lockChange->runAt)]) }}</div></div>
+@endif
+
+@if ($facts !== [])
+@include('thread/_facts', ['facts' => $facts, 'canChange' => $canChangeFacts, 'thread' => $thread, 'node' => $node])
+@endif
+
+@if ($suggestion !== null)
+@include('thread/_suggestion', ['suggestion' => $suggestion, 'thread' => $thread, 'node' => $node, 'policy' => $policy, 'returnUrl' => $returnUrl])
+@endif
+
+@if ($pollView !== null)
+@include('thread/_poll', ['pollView' => $pollView, 'thread' => $thread])
+@endif
+
+@if ($solution !== null)
+<aside class="card solution-box" aria-labelledby="solution-title">
+  <div class="solution-box__head">
+    <span class="solution-box__badge">@icon('check-circle')</span>
+    <h2 class="solution-box__title" id="solution-title">@t('questions.solution_by', ['name' => $solution->username])</h2>
+    <a class="btn btn--small" href="{{ route('post', ['id' => $solution->id]) }}">@icon('arrow-down') @t('questions.jump_to_solution')</a>
+  </div>
+  <p class="solution-box__excerpt" dir="auto">{{ message_excerpt($solution->messageHtml, 280) }}</p>
+</aside>
+@endif
+
+@hook('thread.top', ['thread' => $thread, 'node' => $node])
+
+@if ($thread->isQuestion() && $thread->replyCount > 0)
+<nav class="tabs tabs--compact" aria-label="@t('questions.order')">
+  <a class="tabs__link" href="{{ route('thread', ['id' => $thread->id, 'slug' => $thread->slug()]) }}" @if ($order === 'oldest')aria-current="page"@endif>@t('questions.order_oldest')</a>
+  <a class="tabs__link" href="{{ route('thread', ['id' => $thread->id, 'slug' => $thread->slug()], ['order' => 'helpful']) }}" @if ($order === 'helpful')aria-current="page"@endif>@icon('thumbs-up') @t('questions.order_helpful')</a>
+</nav>
+@endif
+
+@if ($pages > 1)
+<div class="pager-bar">@include('partials/pagination', ['page' => $page, 'pages' => $pages, 'route' => 'thread', 'params' => ['id' => $thread->id, 'slug' => $thread->slug()], 'query' => ['order' => $order === 'helpful' ? 'helpful' : null]])</div>
+@endif
+
+<div class="post-list" data-post-list data-thread="{{ $thread->id }}" data-last-post="{{ $lastPostId }}" @if ($liveUpdates)data-live-updates="{{ route('thread.updates', ['id' => $thread->id]) }}"@endif>
+  @foreach ($posts as $post)
+    @if ($origin !== null && $post->id === $thread->firstPostId)
+    @include('thread/_event', ['event' => $origin])
+    @endif
+    @foreach ($eventsBefore[$post->id] ?? [] as $event)
+    @include('thread/_event', ['event' => $event])
+    @endforeach
+    @if ($post->id === $firstNewPostId && $post->id !== $posts[0]->id)
+    <h2 class="new-posts-divider" id="new-posts"><span>@t('forum.new_since_last_visit')</span></h2>
+    @endif
+    @include('thread/_post', ['post' => $post, 'thread' => $thread, 'policy' => $policy, 'reactions' => $reactions, 'allReactions' => $allReactions, 'myReactions' => $myReactions, 'reactedBy' => $reactedBy, 'attachments' => $attachments, 'deletions' => $deletions, 'showIps' => $showIps, 'canReply' => $canReply, 'canBranch' => $canBranch, 'bookmarked' => $bookmarked, 'ignored' => $ignored, 'authorFields' => $authorFields, 'showSignatures' => $showSignatures, 'myVotes' => $myVotes, 'experts' => $experts, 'article' => $article, 'isNew' => false, 'isUnread' => isset($newPostIds[$post->id])])
+    @if ($highlights !== [] && $post->id === $thread->firstPostId)
+    @include('thread/_highlights', ['highlights' => $highlights])
+    @endif
+    @if ($article !== null && $post->id === $thread->firstPostId)
+    <h2 class="article-comments" id="comments">@icon('message') @t('articles.comments')@if ($thread->replyCount > 0) <span class="count-pill">{{ compact_number($thread->replyCount) }}</span>@endif</h2>
+    @endif
+  @endforeach
+  @foreach ($eventsAfter as $event)
+  @include('thread/_event', ['event' => $event])
+  @endforeach
+</div>
+{{-- Bars that follow the reader down the thread: new replies, collected quotes and the posts a moderator selected. --}}
+<div class="thread-dock">
+<div class="live-bar" data-live-bar hidden><button type="button" class="btn btn--primary" data-live-load>@icon('arrow-down') <span data-live-label>@t('forum.show_new_replies')</span></button></div>
+{{-- Screen readers hear about new replies here; the bar itself appears silently. --}}
+<p class="visually-hidden" role="status" data-live-status></p>
+@if ($canReply)
+<div class="multi-quote" data-multi-quote data-thread="{{ $thread->id }}" data-url="{{ route('post.quotes') }}" hidden>
+  <span class="multi-quote__count">@icon('quote') <span data-multi-quote-count></span></span>
+  <button class="btn btn--primary btn--small" type="button" data-multi-quote-insert>@t('posting.insert_quotes')</button>
+  <button class="btn btn--ghost btn--small btn--icon" type="button" data-multi-quote-clear title="@t('posting.clear_quotes')">@icon('x')<span class="visually-hidden">@t('posting.clear_quotes')</span></button>
+</div>
+@endif
+@if ($postBulkActions !== [])
+@include('partials/bulk-bar', ['formId' => 'bulk-posts', 'action' => route('mod.posts'), 'actions' => $postBulkActions, 'return' => $returnUrl, 'threadId' => $thread->id, 'label' => t('moderation.selected_posts')])
+@endif
+</div>
+@if ($canReply)
+<p class="visually-hidden" role="status" data-multi-quote-status></p>
+@endif
+
+@if ($pages > 1)
+<div class="pager-bar">@include('partials/pagination', ['position' => 'bottom', 'page' => $page, 'pages' => $pages, 'route' => 'thread', 'params' => ['id' => $thread->id, 'slug' => $thread->slug()], 'query' => ['order' => $order === 'helpful' ? 'helpful' : null]])</div>
+@endif
+
+@if ($canReply)
+<section class="quick-reply" aria-label="@t($article !== null ? 'articles.write_comment' : 'posting.post_reply')" id="reply">
+  <div class="quick-reply__avatar">{{ avatar($visitor->user, 'm') }}</div>
+  <form class="quick-reply__inner" method="post" action="{{ route('thread.reply', ['id' => $thread->id]) }}" data-quick-reply novalidate>
+    @csrf
+    @if ($thread->isSunk)<p class="quick-reply__note">@icon('chevrons-down') @t('forum.sunk_hint')</p>@endif
+    @include('partials/editor', ['value' => old('message', $draft['message'] ?? ''), 'placeholder' => t($article !== null ? 'articles.comment_placeholder' : 'posting.reply_placeholder'), 'draftKey' => 'thread:' . $thread->id, 'forumId' => $thread->nodeId, 'files' => $files, 'compact' => true, 'editorId' => 'reply-editor', 'groupMentions' => true])
+    @if ($savedReplies !== [])
+    <details class="saved-replies" data-saved-replies>
+      <summary>@icon('reply') @t('saved_replies.insert')</summary>
+      <ul class="saved-replies__list" role="list">
+        @foreach ($savedReplies as $saved)
+        <li><a href="{{ route('thread', ['id' => $thread->id, 'slug' => $thread->slug()], ['saved_reply' => $saved->id]) }}#reply" data-saved-reply="{{ route('thread.saved-reply', ['id' => $thread->id, 'reply' => $saved->id]) }}">{{ $saved->title }}</a>@if ($saved->isShared) <span class="pill">@t('saved_replies.shared')</span>@endif</li>
+        @endforeach
+      </ul>
+      <a class="small" href="{{ route('mod.saved-replies') }}">@t('saved_replies.manage')</a>
+    </details>
+    @endif
+    @if ($mustAcceptRules)
+    @include('forum/_rules', ['node' => $node, 'open' => true])
+    @include('forum/_rules-consent', ['node' => $node, 'mustAcceptRules' => true])
+    @endif
+    <div class="form-actions form-actions--end">
+      <button class="btn btn--primary" type="submit">@icon('send') @t($article !== null ? 'articles.post_comment' : 'posting.post_reply')</button>
+    </div>
+  </form>
+</section>
+@elseif ($replyBan !== null)
+<div class="notice notice--warning mt-6" id="reply">@icon('user-x')<div class="notice__body">
+  <p>{{ $replyBan->expiresAt === 0 ? t('moderation.reply_banned_notice') : t('moderation.reply_banned_until', ['date' => datetime($replyBan->expiresAt)]) }}</p>
+  @if ($replyBan->reason !== '')<p class="notice__more">@t('moderation.reply_banned_reason', ['reason' => $replyBan->reason])</p>@endif
+</div></div>
+@elseif ($offersEarlyReply)
+@include('early/_reply', ['thread' => $thread, 'node' => $node, 'message' => $earlyReply?->message ?? '', 'mustAcceptRules' => $mustAcceptRules])
+@elseif ($visitor->isGuest && !$thread->isLocked)
+<div class="card card__body center mt-6"><p class="muted">@t($article !== null ? 'articles.login_to_comment' : 'posting.login_to_reply')</p><div class="cluster cluster--center mt-4"><a class="btn btn--primary" href="{{ $loginUrl ?? route('login') }}">@t('common.log_in')</a>@if ($registrationOffered)<a class="btn" href="{{ $registerUrl ?? route('register') }}">@t('common.register')</a>@endif</div></div>
+@endif
+@include('thread/_similar', ['similarThreads' => $similarThreads, 'nodeTitles' => $nodeTitles])
+@include('partials/readers', ['readers' => $readers, 'title' => t('forum.readers_thread')])
+
+<dialog class="dialog" id="delete-dialog" aria-labelledby="delete-dialog-title">
+  <form method="post" action="" data-dialog-form>
+    @csrf
+    <div class="dialog__header"><h2 class="dialog__title" id="delete-dialog-title" data-dialog-title>@t('posting.delete_post')</h2><button type="button" class="icon-button" data-dialog-close aria-label="@t('common.close')">@icon('x')</button></div>
+    <div class="dialog__body">
+      <div class="field"><label class="field__label" for="delete-reason">@t('common.optional_reason')</label><input class="input" id="delete-reason" name="reason" maxlength="255"></div>
+      @if ($canModerate)
+      <label class="check" data-dialog-others><input type="checkbox" name="tell_author" value="1" checked><span class="check__text">@t('moderation.tell_author')</span></label>
+      @endif
+      @if ($policy->canHardDelete($visitor, $thread->nodeId))
+      <label class="check"><input type="checkbox" name="hard" value="1"><span class="check__text">@t('posting.hard_delete')</span></label>
+      @endif
+    </div>
+    <div class="dialog__footer"><button type="button" class="btn" data-dialog-close>@t('common.cancel')</button><button type="submit" class="btn btn--danger-solid">@icon('trash') @t('common.delete')</button></div>
+  </form>
+</dialog>
+@if ($policy->canEditTitle($visitor, $thread))
+<dialog class="dialog" id="rename-dialog" aria-labelledby="rename-dialog-title">
+  <form method="post" action="{{ route('thread.moderate', ['id' => $thread->id]) }}">
+    @csrf
+    <input type="hidden" name="action" value="rename">
+    <div class="dialog__header"><h2 class="dialog__title" id="rename-dialog-title">@t('moderation.rename')</h2><button type="button" class="icon-button" data-dialog-close aria-label="@t('common.close')">@icon('x')</button></div>
+    <div class="dialog__body">
+      @if ($prefixChoices !== [])
+      <div class="field"><label class="field__label" for="rename-prefix">@t('prefixes.prefix')</label>
+        <select class="select" id="rename-prefix" name="prefix_id">
+          @if (!$node->requirePrefix)<option value="0">@t('prefixes.none')</option>@endif
+          @foreach ($prefixChoices as $prefix)<option value="{{ $prefix->id }}" @selected($thread->prefixId === $prefix->id)>{{ $prefix->title }}</option>@endforeach
+        </select></div>
+      @endif
+      <div class="field"><label class="field__label" for="rename-title">@t('posting.title')</label><input class="input" id="rename-title" name="title" value="{{ old('title', $thread->title) }}" minlength="3" maxlength="150" required>@include('partials/field-error', ['field' => 'title'])</div>
+    </div>
+    <div class="dialog__footer"><button type="button" class="btn" data-dialog-close>@t('common.cancel')</button><button type="submit" class="btn btn--primary">@t('common.save')</button></div>
+  </form>
+</dialog>
+@endif
+@if ($canEditTags)
+<dialog class="dialog" id="tags-dialog" aria-labelledby="tags-dialog-title">
+  <form method="post" action="{{ route('thread.tags', ['id' => $thread->id]) }}">
+    @csrf
+    <div class="dialog__header"><h2 class="dialog__title" id="tags-dialog-title">@t('tags.edit')</h2><button type="button" class="icon-button" data-dialog-close aria-label="@t('common.close')">@icon('x')</button></div>
+    <div class="dialog__body">
+      <div class="field">
+        <label class="field__label" for="thread-tags">@t('tags.field')</label>
+        <input class="input" id="thread-tags" name="tags" maxlength="400" autocomplete="off" spellcheck="false" placeholder="@t('tags.placeholder')" value="{{ old('tags', implode(', ', array_column($tags, 'name'))) }}" data-tag-names aria-describedby="thread-tags-hint">
+        <p class="field__hint" id="thread-tags-hint">@t('tags.field_hint', ['max' => $maxTags]) @t('tags.edit_hint')</p>
+      </div>
+    </div>
+    <div class="dialog__footer"><button type="button" class="btn" data-dialog-close>@t('common.cancel')</button><button type="submit" class="btn btn--primary">@t('common.save')</button></div>
+  </form>
+</dialog>
+@endif
+@if ($moveTargets !== [])
+<dialog class="dialog" id="move-dialog" aria-labelledby="move-dialog-title">
+  <form method="post" action="{{ route('thread.moderate', ['id' => $thread->id]) }}">
+    @csrf
+    <input type="hidden" name="action" value="move">
+    <div class="dialog__header"><h2 class="dialog__title" id="move-dialog-title">@t('moderation.move')</h2><button type="button" class="icon-button" data-dialog-close aria-label="@t('common.close')">@icon('x')</button></div>
+    <div class="dialog__body">
+      <div class="field"><label class="field__label" for="move-target">@t('moderation.move_to')</label>
+        <select class="select" id="move-target" name="node_id" required>
+          @foreach ($moveTargets as $entry)
+          <option value="{{ $entry['node']->id }}" @disabled(!$entry['allowed'])>{{ str_repeat('— ', $entry['depth']) }}{{ $entry['node']->title }}</option>
+          @endforeach
+        </select>
+      </div>
+    </div>
+    <div class="dialog__footer"><button type="button" class="btn" data-dialog-close>@t('common.cancel')</button><button type="submit" class="btn btn--primary">@icon('move') @t('moderation.move')</button></div>
+  </form>
+</dialog>
+@endif
+@endsection

@@ -1,0 +1,39 @@
+@extends('admin/_layout')
+@section('title', $preset ? $preset->title : t('warnings.preset_new'))
+@section('heading', $preset ? t('warnings.preset_edit', ['title' => $preset->title]) : t('warnings.preset_new'))
+@section('admin')
+<form class="card settings-section form" method="post" action="{{ $preset ? route('admin.warnings.preset.edit', ['id' => $preset->id]) : route('admin.warnings.preset.create') }}" novalidate>
+  @csrf
+  <div class="field">
+    <label class="field__label" for="title">@t('warnings.reason')</label>
+    <input class="input" id="title" name="title" required maxlength="{{ $maxTitle }}" value="{{ old('title', $preset?->title ?? '') }}" aria-describedby="title-hint @if ($__env->hasError('title'))title-error@endif" @if ($__env->hasError('title'))aria-invalid="true"@endif>
+    <p class="field__hint" id="title-hint">@t('warnings.preset_title_hint')</p>
+    @include('partials/field-error', ['field' => 'title'])
+  </div>
+  <div class="form-row">
+    <div class="field">
+      <label class="field__label" for="points">@t('warnings.points')</label>
+      <input class="input input--short" id="points" name="points" type="number" min="0" max="{{ $maxPoints }}" value="{{ old('points', (string) ($preset?->points ?? 1)) }}" @if ($__env->hasError('points'))aria-invalid="true" aria-describedby="points-error"@endif>
+      @include('partials/field-error', ['field' => 'points'])
+    </div>
+    <div class="field">
+      <label class="field__label" for="expiry-days">@t('warnings.expires_days')</label>
+      <input class="input input--short" id="expiry-days" name="expiry_days" type="number" min="0" max="{{ $maxDays }}" value="{{ old('expiry_days', (string) ($preset?->expiryDays ?? 30)) }}" aria-describedby="expiry-days-hint @if ($__env->hasError('expiry_days'))expiry_days-error@endif" @if ($__env->hasError('expiry_days'))aria-invalid="true"@endif>
+      <p class="field__hint" id="expiry-days-hint">@t('warnings.expires_hint')</p>
+      @include('partials/field-error', ['field' => 'expiry_days'])
+    </div>
+  </div>
+  <div class="field">
+    <label class="field__label" for="member-message">@t('warnings.member_message')</label>
+    <textarea class="textarea" id="member-message" name="member_message" rows="5" maxlength="{{ $maxMessage }}" aria-describedby="member-message-hint @if ($__env->hasError('member_message'))member_message-error@endif" @if ($__env->hasError('member_message'))aria-invalid="true"@endif>{{ old('member_message', $preset?->memberMessage ?? '') }}</textarea>
+    <p class="field__hint" id="member-message-hint">@t('warnings.preset_message_hint')</p>
+    @include('partials/field-error', ['field' => 'member_message'])
+  </div>
+  <div class="field">
+    <label class="field__label" for="display-order">@t('admin.display_order')</label>
+    <input class="input input--short" id="display-order" name="display_order" type="number" min="0" value="{{ old('display_order', (string) ($preset?->displayOrder ?? 10)) }}" aria-describedby="display-order-hint">
+    <p class="field__hint" id="display-order-hint">@t('warnings.preset_order_hint')</p>
+  </div>
+  <div class="form-actions"><a class="btn btn--ghost" href="{{ route('admin.warnings') }}">@t('common.cancel')</a><button class="btn btn--primary" type="submit">@t('common.save')</button></div>
+</form>
+@endsection

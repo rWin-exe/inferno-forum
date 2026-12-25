@@ -1,0 +1,56 @@
+@extends('admin/_layout')
+@section('title', t('extensions.title'))
+@section('heading', t('extensions.title'))
+@section('admin')
+@if ($safeMode)
+<div class="notice notice--warning" role="status">@icon('alert-circle')<div class="notice__body">@t('extensions.safe_mode', ['file' => $settingsFile])</div></div>
+@endif
+<p class="muted">@t('extensions.lead', ['path' => $directory])</p>
+@if ($extensions === [])
+<div class="card card__body center"><p class="muted">@t('extensions.none', ['path' => $directory])</p></div>
+@else
+<ul class="extension-list" role="list">
+  @foreach ($extensions as $extension)
+  @php($state = $extension->state->value)
+  @php($manifest = $extension->manifest)
+  @php([$vendor, $slug] = explode('/', $extension->id, 2) + [1 => ''])
+  <li class="card extension" id="extension-{{ $vendor }}-{{ $slug }}">
+    <div class="extension__header">
+      <h2 class="extension__name">{{ $extension->name() }}</h2>
+      <span @class(['pill', 'pill--success' => $state === 'enabled', 'pill--moderated' => $state === 'update', 'pill--deleted' => in_array($state, ['incompatible', 'invalid', 'missing'], true)])>@t('extensions.state.' . $state)</span>
+    </div>
+    <p class="extension__meta subtle small">
+      <code>{{ $extension->id }}</code>
+      @if ($manifest !== null)<span>@t('extensions.version') {{ $manifest->version }}</span>@endif
+      @if ($extension->installedVersion !== null && $manifest?->version !== $extension->installedVersion)<span>@t('extensions.installed_version', ['version' => $extension->installedVersion])</span>@endif
+      @if ($manifest !== null && $manifest->author !== '')<span>@t('extensions.by', ['author' => $manifest->author])</span>@endif
+      @if ($manifest !== null && $manifest->url !== '')<a href="{{ $manifest->url }}" rel="noopener noreferrer external">@t('extensions.website') @icon('external-link')</a>@endif
+    </p>
+    @if ($manifest !== null && $manifest->description !== '')<p dir="auto">{{ $manifest->description }}</p>@endif
+    @if ($extension->problem !== null)
+    <div @class(['notice', 'notice--danger' => $state === 'enabled' || in_array($state, ['invalid', 'missing'], true), 'notice--warning' => !($state === 'enabled' || in_array($state, ['invalid', 'missing'], true))])>@icon('alert-circle')<div class="notice__body">{{ $problem($extension->problem) }}</div></div>
+    @endif
+    @if ($extension->canInstall() || $extension->canUpdate() || $extension->canEnable() || $extension->canDisable() || $extension->canUninstall())
+    <div class="cluster">
+      @if ($extension->canInstall())
+      <form method="post" action="{{ route('admin.extensions.action', ['vendor' => $vendor, 'name' => $slug, 'action' => 'install']) }}">@csrf<button class="btn btn--small btn--primary" type="submit">@icon('download') @t('extensions.install')</button></form>
+      @endif
+      @if ($extension->canUpdate())
+      <form method="post" action="{{ route('admin.extensions.action', ['vendor' => $vendor, 'name' => $slug, 'action' => 'update']) }}">@csrf<button class="btn btn--small btn--primary" type="submit">@icon('refresh') @t('extensions.update')</button></form>
+      @endif
+      @if ($extension->canEnable())
+      <form method="post" action="{{ route('admin.extensions.action', ['vendor' => $vendor, 'name' => $slug, 'action' => 'enable']) }}">@csrf<button class="btn btn--small" type="submit">@icon('check') @t('extensions.enable')</button></form>
+      @endif
+      @if ($extension->canDisable())
+      <form method="post" action="{{ route('admin.extensions.action', ['vendor' => $vendor, 'name' => $slug, 'action' => 'disable']) }}">@csrf<button class="btn btn--small" type="submit">@icon('ban') @t('extensions.disable')</button></form>
+      @endif
+      @if ($extension->canUninstall())
+      <form method="post" action="{{ route('admin.extensions.action', ['vendor' => $vendor, 'name' => $slug, 'action' => 'uninstall']) }}" data-confirm="{{ t($manifest !== null ? 'extensions.uninstall_confirm' : 'extensions.uninstall_records_confirm', ['name' => $extension->name()]) }}">@csrf<button class="btn btn--small btn--danger" type="submit">@icon('trash') @t('extensions.uninstall')</button></form>
+      @endif
+    </div>
+    @endif
+  </li>
+  @endforeach
+</ul>
+@endif
+@endsection

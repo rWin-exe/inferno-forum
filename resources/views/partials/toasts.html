@@ -1,0 +1,6 @@
+@isset($toast)
+<div @class(['toast', 'toast--error' => ($toast['type'] ?? '') === 'error']) role="status" data-toast>
+  @icon(($toast['type'] ?? '') === 'error' ? 'alert-circle' : 'check-circle')
+  <span>{{ $toast['message'] }}</span>
+</div>
+@endisset

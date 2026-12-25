@@ -1,0 +1,42 @@
+@extends('admin/_layout')
+@section('title', $trophy ? $trophy->title : t('admin.add_trophy'))
+@section('heading', $trophy ? t('admin.edit_trophy', ['trophy' => $trophy->title]) : t('admin.add_trophy'))
+@section('actions')@if ($trophy !== null)@include('admin/_translate', ['kind' => 'trophy', 'id' => $trophy->id])@endif @endsection
+@section('admin')
+<form class="card settings-section form" method="post" action="{{ $trophy ? route('admin.trophies.edit', ['id' => $trophy->id]) : route('admin.trophies.create') }}">
+  @csrf
+  <div class="form-row">
+    <div class="field"><label class="field__label" for="title">@t('admin.trophy_title')</label><input class="input" id="title" name="title" required maxlength="100" value="{{ old('title', $trophy?->title ?? '') }}">@include('partials/field-error', ['field' => 'title'])</div>
+    <div class="field"><label class="field__label" for="points">@t('trophies.points')</label><input class="input" id="points" name="points" type="number" min="0" max="100000" value="{{ old('points', $trophy?->points ?? 10) }}" aria-describedby="points-hint"><p class="field__hint" id="points-hint">@t('admin.trophy_points_hint')</p></div>
+  </div>
+  <div class="field"><label class="field__label" for="description">@t('admin.trophy_description') <small>@t('common.optional')</small></label><input class="input" id="description" name="description" maxlength="255" value="{{ old('description', $trophy?->description ?? '') }}"></div>
+  <fieldset class="field">
+    <legend class="field__label">@t('admin.trophy_icon')</legend>
+    @php($currentIcon = old('icon', $trophy?->icon ?? 'trophy'))
+    <div class="icon-choices">
+      @foreach ($icons as $icon)
+      <label class="icon-choice"><input type="radio" name="icon" value="{{ $icon }}" @checked($currentIcon === $icon)><span class="icon-choice__box">{{ icon($icon, '', $icon) }}</span></label>
+      @endforeach
+    </div>
+  </fieldset>
+  <fieldset class="field">
+    <legend class="field__label">@t('admin.trophy_colour')</legend>
+    @php($currentStyle = old('style', $trophy?->style->value ?? 'orange'))
+    <div class="style-choices">
+      @foreach ($styles as $style)
+      <label class="style-choice"><input type="radio" name="style" value="{{ $style->value }}" @checked($currentStyle === $style->value)><span class="prefix prefix--{{ $style->value }}">@t('admin.prefix_style_' . $style->value)</span></label>
+      @endforeach
+    </div>
+  </fieldset>
+  <fieldset class="field">
+    <legend class="field__label">@t('admin.trophy_requirements')</legend>
+    <p class="field__hint">@t('admin.criteria_hint')</p>
+    @include('admin/_criteria', ['criteria' => $trophy?->criteria, 'withTrophyPoints' => false])
+  </fieldset>
+  <div class="form-row">
+    <div class="field"><label class="field__label" for="display_order">@t('admin.display_order')</label><input class="input" id="display_order" name="display_order" type="number" min="0" value="{{ old('display_order', $trophy?->displayOrder ?? 10) }}"></div>
+    <label class="check"><input type="checkbox" name="is_active" value="1" @checked(old('is_active', $trophy?->isActive ?? true))><span class="check__text">@t('admin.trophy_active')<small>@t('admin.trophy_active_hint')</small></span></label>
+  </div>
+  <div class="form-actions"><a class="btn btn--ghost" href="{{ route('admin.trophies') }}">@t('common.cancel')</a><button class="btn btn--primary" type="submit">@t('common.save')</button></div>
+</form>
+@endsection

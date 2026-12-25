@@ -1,0 +1,8 @@
+<div class="table-scroll"><table class="data-table">
+  <thead><tr><th>@t('moderation.action')</th><th>@t('admin.target')</th><th>@t('admin.administrator')</th><th>IP</th><th>@t('account.when')</th></tr></thead>
+  <tbody>
+  @foreach ($entries as $entry)
+  <tr><td><span class="pill">{{ log_action((string) $entry['action']) }}</span></td><td class="subtle">{{ log_target((string) $entry['target_type']) }}@if ((string) $entry['target_label'] !== '') {{ $entry['target_label'] }}@elseif ((int) $entry['target_id'] > 0) #{{ $entry['target_id'] }}@elseif ((string) $entry['target_type'] === 'extension') {{ (string) ($entry['details']['id'] ?? '') }}@endif</td><td>{{ $entry['username'] ?? '—' }}</td><td class="subtle">{{ $entry['ip'] }}</td><td>{{ ago((int) $entry['created_at']) }}</td></tr>
+  @endforeach
+  </tbody>
+</table></div>

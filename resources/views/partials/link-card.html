@@ -1,0 +1,11 @@
+{{-- What a link on a line of its own leads to (LinkCards). The title is the link; it covers the whole card. --}}
+<div class="link-card@if ($card->image !== '') link-card--picture@endif">
+  @if ($card->image !== '')<img class="link-card__picture" src="{{ $card->image }}" alt="" width="120" height="120" loading="lazy" decoding="async">@endif
+  @if ($card->member !== null){{ avatar($card->member, 'm') }}@endif
+  <div class="link-card__body">
+    <span class="link-card__place">@icon($card->icon) {{ $card->place }}</span>
+    <a class="link-card__title" {{ $attributes }}>{{ $card->title }}</a>
+    @if ($card->text !== '')<span class="link-card__text" dir="auto">{{ $card->text }}</span>@endif
+    @if ($card->author !== '' || $card->count !== '')<span class="link-card__meta">@if ($card->author !== '')<span>{{ $card->author }}</span>@endif @if ($card->count !== '')<span>{{ $card->count }}</span>@endif @if ($card->time > 0)<span>{{ ago($card->time) }}</span>@endif</span>@endif
+  </div>
+</div>

@@ -1,0 +1,48 @@
+@extends('layouts/app')
+@section('title', t('help.api_title'))
+@section('page_class', 'page--narrow')
+@section('content')
+<div class="page-header">
+  <div class="page-header__main">
+    <h1>@t('help.api_title')</h1>
+    <p class="page-header__description">@t('help.api_intro')</p>
+  </div>
+  <div class="page-header__actions"><a class="btn" href="{{ route('api.v1.description') }}">@icon('code') @t('help.api_document')</a></div>
+</div>
+<nav class="help-toc" aria-label="@t('help.contents')">
+  <ul>
+    @foreach (array_keys($tags) as $i => $tag)<li><a href="#calls-{{ $i }}" lang="en">{{ $tag }}</a></li>
+    @endforeach
+    <li><a href="#objects">@t('help.api_objects')</a></li>
+  </ul>
+</nav>
+@foreach (array_keys($tags) as $i => $tag)
+<section class="card help-section" aria-labelledby="calls-{{ $i }}">
+  <h2 class="help-section__title" id="calls-{{ $i }}" lang="en">{{ $tag }}</h2>
+  <p class="help-section__note" lang="en">{{ $tags[$tag] }}</p>
+  @foreach ($calls[$tag] ?? [] as $call)
+  <details class="api-call" id="{{ $call['id'] }}">
+    <summary><span class="api-call__method">{{ $call['method'] }}</span> <code>{{ $call['path'] }}</code> <span class="api-call__summary" lang="en">{{ $call['summary'] }}</span></summary>
+    <div class="api-call__body">
+      @if ($call['description'] !== '')<p lang="en">{{ $call['description'] }}</p>@endif
+      <p class="muted">@if ($call['scopes'] === [])@t('help.api_no_key')@else{{ t('help.api_scope', ['scopes' => listed($call['scopes'], true)]) }}@endif {{ t('help.api_statuses', ['statuses' => implode(', ', $call['statuses'])]) }}</p>
+      @if ($call['query'] !== [])<h3>@t('help.api_query')</h3>@include('help/_api-names', ['rows' => $call['query'], 'marks' => true])@endif
+      @if ($call['body'] !== [])<h3>@t('help.api_body')</h3>@include('help/_api-names', ['rows' => $call['body'], 'marks' => true])@endif
+      <h3>@t('help.api_answer')</h3>
+      @if ($call['data'] === null)<p>@t('help.api_no_body')</p>@else @include('help/_api-names', ['rows' => [$call['data'], ...$call['meta']], 'marks' => false])@endif
+    </div>
+  </details>
+  @endforeach
+</section>
+@endforeach
+<section class="card help-section" aria-labelledby="objects">
+  <h2 class="help-section__title" id="objects">@t('help.api_objects')</h2>
+  <p class="help-section__note">@t('help.api_objects_note')</p>
+  @foreach ($objects as $name => $object)
+  <details class="api-call" id="object-{{ $name }}">
+    <summary><code>{{ $name }}</code> <span class="api-call__summary" lang="en">{{ $object['description'] }}</span></summary>
+    <div class="api-call__body">@include('help/_api-names', ['rows' => $object['rows'], 'marks' => false])</div>
+  </details>
+  @endforeach
+</section>
+@endsection

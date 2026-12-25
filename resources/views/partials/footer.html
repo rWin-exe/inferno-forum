@@ -1,0 +1,23 @@
+<footer class="app-footer">
+  <div class="app-footer__inner">
+    <div class="app-footer__links">
+      <strong dir="auto">{{ $board['title'] }}</strong>
+      @foreach ($menus['footer'] ?? [] as $link)<a href="{{ $link->url }}"@if ($link->isExternal) rel="noopener"@endif>{{ $link->title }}</a>@endforeach
+      @hook('layout.footer')
+    </div>
+    <div class="app-footer__links">
+      @if (count($languages ?? []) > 1)
+      <form class="language-switch" method="post" action="{{ route('language.set') }}" data-autosubmit>
+        @csrf
+        <label for="footer-language">@icon('globe')<span class="visually-hidden">@t('common.language')</span></label>
+        <select class="select select--compact" id="footer-language" name="locale">
+          @foreach ($languages as $code => $name)<option value="{{ $code }}" lang="{{ lang_tag($code) }}" @selected($locale === $code)>{{ $name }}</option>@endforeach
+        </select>
+        <noscript><button class="btn btn--small" type="submit">@t('common.go')</button></noscript>
+      </form>
+      @endif
+      <span>@t('common.powered_by')</span>
+      @if ($debug ?? false)<span class="debug-bar">@t('common.page_generated', ['ms' => render_time_ms(), 'queries' => query_count()])</span>@endif
+    </div>
+  </div>
+</footer>

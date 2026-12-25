@@ -1,0 +1,7 @@
+{{-- Names with their type and what they mean; expects $rows, and $marks to say what is required. --}}
+<dl class="api-names">
+  @foreach ($rows as $row)
+  <div><dt><code>{{ $row['name'] }}</code> @if ($row['object'] !== null)<a class="api-names__type" href="#object-{{ $row['object'] }}" lang="en">{{ $row['type'] }}</a>@else<span class="api-names__type" lang="en">{{ $row['type'] }}</span>@endif @if ($marks && $row['required'])<span class="pill">@t('help.api_required')</span>@endif</dt>
+    <dd>@if ($row['description'] !== '')<span lang="en">{{ $row['description'] }}</span>@endif @if ($row['values'] !== [])<span class="api-names__values">@foreach ($row['values'] as $value)<code>{{ $value }}</code> @endforeach</span>@endif</dd></div>
+  @endforeach
+</dl>

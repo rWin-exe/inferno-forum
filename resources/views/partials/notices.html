@@ -1,0 +1,39 @@
+@if ($notice ?? null)
+<div class="notice">@icon('info')<div class="notice__body">{{ $notice }}</div></div>
+@endif
+@if (($earlyWaiting ?? 0) > 0 && $visitor->isGuest && !in_array($routeName ?? '', ['login', 'login.two-factor', 'register', 'oidc.signup', 'password.reset'], true))
+<div class="notice" data-early-waiting>@icon('send')<div class="notice__body">@t('early.notice_guest', ['count' => $earlyWaiting]) <a href="{{ $loginUrl }}">@t('common.log_in')</a>@if ($registrationOffered) · <a href="{{ $registerUrl }}">@t('common.register')</a>@endif</div></div>
+@endif
+@auth
+  @if ($visitor->user->state->value === 'email_pending')
+  <div class="notice notice--warning">@icon('mail')<div class="notice__body">@t('common.notice_email_pending') @if (($earlyWaiting ?? 0) > 0)<a href="{{ route('early-posts') }}" data-early-waiting>@t('early.notice_member', ['count' => $earlyWaiting])</a>@endif
+    <form method="post" action="{{ route('account.resend-verification') }}">@csrf <button class="btn btn--small" type="submit">@t('common.resend')</button></form></div></div>
+  @elseif ($visitor->user->state->value === 'moderated')
+  <div class="notice notice--warning">@icon('clock')<div class="notice__body">@t('common.notice_moderated')@if (($earlyWaiting ?? 0) > 0) <a href="{{ route('early-posts') }}" data-early-waiting>@t('early.notice_member', ['count' => $earlyWaiting])</a>@endif</div></div>
+  @endif
+  @if ($visitor->user->deletionRequestedAt > 0)
+  <div class="notice notice--warning">@icon('trash')<div class="notice__body">@t('privacy.pending_banner') <a href="{{ route('account.privacy') }}">@t('privacy.cancel_button')</a></div></div>
+  @endif
+  @if ($visitor->user->emailUnreachableAt > 0)
+  <div class="notice notice--warning" data-unreachable>@icon('mail')<div class="notice__body">@t('mail.unreachable_notice', ['reason' => t('mail.reason_' . ($visitor->user->emailBounce->value ?? 'refused'))]) <a href="{{ route('account.security') }}#email-title">@t('mail.unreachable_check')</a></div></div>
+  @endif
+  @if ($visitor->staffRightsWaiting)
+  <div class="notice notice--warning" data-staff-rights-waiting>@icon('shield-alert')<div class="notice__body">@t('account.staff_rights_waiting') <a href="{{ route('account.two-factor') }}">@t('account.two_factor_setup')</a></div></div>
+  @endif
+  @if ($visitor->user->isBanned)
+  <div class="notice notice--danger" data-ban-notice>@icon('ban')<div class="notice__body">@if (($ownBan['expires_at'] ?? 0) > 0)@t('common.notice_banned_until', ['date' => datetime($ownBan['expires_at'])])@else @t('common.notice_banned')@endif @if (($ownBan['reason'] ?? '') !== '')<span>@t('common.notice_ban_reason', ['reason' => $ownBan['reason']])</span>@endif</div></div>
+  @endif
+@endauth
+@foreach ($boardNotices ?? [] as $boardNotice)
+<div class="notice notice--{{ $boardNotice->style->value }} board-notice" role="region" aria-label="{{ $boardNotice->title !== '' ? $boardNotice->title : t('admin.notice') }}" data-board-notice>
+  {{ icon($boardNotice->style->icon()) }}
+  <div class="notice__body">@if ($boardNotice->title !== '')<strong class="board-notice__title" dir="auto">{{ $boardNotice->title }}</strong> @endif{{ message_html($boardNotice->messageHtml) }}</div>
+  @if ($boardNotice->dismissible)
+  <form method="post" action="{{ route('notice.dismiss', ['id' => $boardNotice->id]) }}" data-notice-dismiss>@csrf<button class="icon-button" type="submit" aria-label="@t('common.dismiss')">@icon('x')</button></form>
+  @endif
+</div>
+@endforeach
+@if ($board['closed'] ?? false)
+<div class="notice notice--warning">@icon('lock')<div class="notice__body">@t('maintenance.notice_closed')@if (($board['reopens_at'] ?? null) !== null) @t('maintenance.state_expected') {{ until($board['reopens_at']) }}@endif
+  @can(Permission::AdminSettings) <a href="{{ route('admin.maintenance') }}">@t('maintenance.notice_manage')</a>@endcan</div></div>
+@endif

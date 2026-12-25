@@ -1,0 +1,20 @@
+{{-- The reply box for guests: they write first, then sign up or in, and the reply is posted. --}}
+<section class="card card__body early-reply" aria-labelledby="reply-title" id="reply" data-early-reply>
+  <form class="form" method="post" action="{{ route('thread.reply', ['id' => $thread->id]) }}" novalidate>
+    @csrf
+    <input type="hidden" name="early" value="1">
+    <div class="early-reply__lead">
+      <h2 id="reply-title">@t('early.reply_title')</h2>
+      <p class="muted">@t('early.form_lead')</p>
+    </div>
+    @if ($thread->isSunk)<p class="quick-reply__note">@icon('chevrons-down') @t('forum.sunk_hint')</p>@endif
+    <div class="field">
+      @include('partials/editor', ['value' => old('message', $message), 'placeholder' => t('posting.reply_placeholder'), 'compact' => true, 'editorId' => 'reply-editor', 'forumId' => $thread->nodeId])
+    </div>
+    @if ($mustAcceptRules)
+    @include('forum/_rules', ['node' => $node, 'open' => true])
+    @include('forum/_rules-consent', ['node' => $node, 'mustAcceptRules' => true])
+    @endif
+    @include('early/_send')
+  </form>
+</section>

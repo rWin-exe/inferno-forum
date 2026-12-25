@@ -1,0 +1,15 @@
+<section class="card highlights" aria-labelledby="highlights-title">
+  <h2 class="highlights__title" id="highlights-title">@icon('sparkles') @t('forum.highlights_title')</h2>
+  <p class="subtle small">@t('forum.highlights_lead')</p>
+  <ol class="highlights__list" role="list">
+    @foreach ($highlights as $highlight)
+    <li class="highlights__item">
+      {{ avatar($highlight->author, 's') }}
+      <a class="highlights__link" href="{{ route('post', ['id' => $highlight->id]) }}">
+        <span class="highlights__meta"><strong>{{ $highlight->username }}</strong> · @t('posting.post_number', ['number' => $highlight->position + 1])@if ($highlight->reactionScore !== 0) · <span class="highlights__stat">@icon('heart')<span class="visually-hidden">@t('common.reaction_score'):</span> {{ number($highlight->reactionScore) }}</span>@endif @if ($highlight->voteCount > 0) · <span class="highlights__stat">@icon('thumbs-up')<span class="visually-hidden">@t('forum.highlights_votes'):</span> {{ number($highlight->voteCount) }}</span>@endif</span>
+        <span class="highlights__excerpt" dir="auto">{{ message_excerpt($highlight->messageHtml, 220) }}</span>
+      </a>
+    </li>
+    @endforeach
+  </ol>
+</section>

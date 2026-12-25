@@ -1,0 +1,13 @@
+@php($poll = $pollView->poll)
+<ol class="poll__results">
+  @foreach ($poll->options as $option)
+  @php($share = $poll->percentage($option))
+  <li @class(['poll__result', 'is-chosen' => $pollView->chose($option)])>
+    <div class="poll__result-line">
+      <span class="poll__result-label">@if ($pollView->chose($option)){{ icon('check-circle', 'poll__mine', t('polls.your_choice')) }} @endif{{ $option->label }}</span>
+      <span class="poll__result-count">@t('polls.option_votes', ['count' => $option->voteCount, 'share' => $share / 100])</span>
+    </div>
+    <meter class="poll__bar" min="0" max="100" value="{{ $share }}" aria-hidden="true"></meter>
+  </li>
+  @endforeach
+</ol>

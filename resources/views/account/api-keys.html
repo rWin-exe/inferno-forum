@@ -1,0 +1,66 @@
+@extends('account/_layout')
+@section('title', t('api.member_title'))
+@section('settings')
+<section class="settings-section" aria-labelledby="api-keys-title">
+  <h2 class="settings-section__title" id="api-keys-title">@t('api.member_title')</h2>
+  <p class="settings-section__lead">@t('api.member_lead') <a href="{{ route('help.api') }}">@t('help.api_title')</a></p>
+  @if ($newKey !== null)
+  <div class="notice notice--success mt-4" role="status">
+    @icon('key')
+    <div class="notice__body stack-s">
+      <strong>@t('api.admin_created')</strong>
+      @include('partials/copy-value', ['id' => 'new-api-key', 'value' => $newKey])
+      <span>@t('api.admin_copy_now')</span>
+    </div>
+  </div>
+  @endif
+  @if ($keys !== [])
+  <ul class="passkey-list mt-4" role="list">
+    @foreach ($keys as $key)
+    <li class="passkey-list__item">
+      <span class="passkey-list__icon">@icon('key')</span>
+      <div class="passkey-list__main">
+        <strong>{{ $key->name }}</strong> <code class="subtle">{{ $key->prefix }}…</code>
+        @if (!$key->selfService) <span class="pill">@t('api.member_made_by_team')</span>@endif
+        @if ($key->hasExpired($now)) <span class="pill pill--warning">@t('api.admin_expired')</span>@endif
+        <span class="subtle small">{{ implode(', ', array_map(static fn ($scope) => t('api.scope_' . $scope->value), $key->scopes)) }} · @t('passkeys.added_on', ['date' => date_only($key->createdAt)]) · @if ($key->lastUsedAt > 0)@t('passkeys.last_used') {{ ago($key->lastUsedAt) }}@else@t('passkeys.never_used')@endif@if ($key->expiresAt > 0 && !$key->hasExpired($now)) · @t('api.member_until', ['date' => date_only($key->expiresAt)])@endif</span>
+      </div>
+      <form method="post" action="{{ route('account.api-keys.revoke', ['id' => $key->id]) }}" data-confirm="@t('api.admin_revoke_confirm')">@csrf<button class="btn btn--small btn--danger" type="submit">@t('api.admin_revoke')</button></form>
+    </li>
+    @endforeach
+  </ul>
+  @endif
+</section>
+
+@if ($canCreate)
+<section class="settings-section" aria-labelledby="api-key-new-title">
+  <h2 class="settings-section__title" id="api-key-new-title">@t('api.admin_new')</h2>
+  @if ($atLimit)
+  <p class="subtle small">@t('api.member_too_many', ['max' => $maxKeys])</p>
+  @else
+  <form class="form" method="post" action="{{ route('account.api-keys.create') }}">
+    @csrf
+    <div class="form-row">
+      <div class="field"><label class="field__label" for="name">@t('api.admin_name')</label><input class="input" id="name" name="name" required maxlength="100" value="{{ old('name', '') }}" placeholder="@t('api.member_name_placeholder')" @if ($__env->hasError('name'))aria-invalid="true" aria-describedby="name-error"@endif>@include('partials/field-error', ['field' => 'name'])</div>
+      <div class="field">
+        <label class="field__label" for="expires_days">@t('api.member_expires')</label>
+        <select class="select" id="expires_days" name="expires_days">
+          @foreach ($expiryDays as $days)
+          <option value="{{ $days }}" @selected((string) old('expires_days', '90') === $days)>{{ $days === '0' ? t('api.member_expires_never') : t('api.member_expires_days', ['days' => (int) $days]) }}</option>
+          @endforeach
+        </select>
+      </div>
+    </div>
+    <fieldset class="field">
+      <legend class="field__label">@t('api.admin_scopes')</legend>
+      @foreach ($scopes as $scope)
+      <label class="check"><input type="checkbox" name="scopes[]" value="{{ $scope->value }}" @checked($scope->value === 'read')><span class="check__text">@t('api.scope_' . $scope->value)<small>@t('api.member_scope_' . $scope->value . '_hint')</small></span></label>
+      @endforeach
+      @include('partials/field-error', ['field' => 'scopes'])
+    </fieldset>
+    <div class="form-actions"><button class="btn btn--primary" type="submit">@icon('key') @t('api.admin_create')</button></div>
+  </form>
+  @endif
+</section>
+@endif
+@endsection

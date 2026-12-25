@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="{{ lang_tag($locale) }}" dir="{{ text_direction($locale) }}" data-theme="auto">
+<head>
+@include('install/_head')
+<title>@t('install.done_title')</title>
+</head>
+<body>
+<main id="main" class="page page--narrow install">
+  <header class="install__header">
+    <span class="brand__mark">@include('partials/flame')</span>
+    <div><h1>@t('install.done_title')</h1><p class="muted">@t('install.done_lead')</p></div>
+  </header>
+  <section class="card settings-section stack">
+    <div class="notice notice--success" role="status">@icon('check-circle')<div class="notice__body">@t('install.done_admin', ['name' => $admin])</div></div>
+    <h2 class="settings-section__title">@t('install.next_steps')</h2>
+    <ol class="install-next">
+      <li>@if ($cronMinutes !== null)@t('install.next_cron_container', ['minutes' => $cronMinutes])@else@t('install.next_cron')@endif</li>
+      @if (!$mailIsSetUp)<li>@t('install.next_mail', ['file' => $settingsFile])</li>@endif
+      <li>@if ($keyFromEnvironment)@t('install.next_key_environment')@else@t('install.next_config', ['file' => $settingsFile])@endif@if ($settingsDirectory !== null) @t('install.next_config_directory', ['directory' => $settingsDirectory])@endif</li>
+    </ol>
+    <p class="muted">@t('install.next_checklist')</p>
+    <div class="form-actions"><a class="btn btn--primary btn--large" href="{{ $url }}/login">@icon('log-in') @t('install.sign_in')</a></div>
+  </section>
+</main>
+</body>
+</html>

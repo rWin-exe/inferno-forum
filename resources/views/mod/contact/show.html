@@ -1,0 +1,103 @@
+@extends('layouts/app')
+@section('title', t('contact.inbox') . ': ' . $message->subject)
+@section('page_class', 'page--narrow')
+@section('content')
+<div class="page-header">
+  <div class="page-header__main">
+    <h1>{{ $message->subject }}</h1>
+    <div class="page-header__meta"><span class="pill">@t($message->isOpen ? 'contact.state_open' : 'contact.state_closed')</span><span>{{ datetime($message->createdAt) }}</span></div>
+  </div>
+  <div class="page-header__actions"><a class="btn" href="{{ route('mod.contact.index') }}">@icon('inbox') @t('contact.inbox')</a></div>
+</div>
+<section class="card" aria-labelledby="contact-sender">
+  <div class="card__header"><h2 class="card__title" id="contact-sender">@icon('mail') @t('contact.from')</h2></div>
+  <div class="card__body">
+    <dl class="key-list">
+      <div><dt>@t('contact.sender_name')</dt><dd>@if ($sender !== null){{ user_link($sender->summary()) }}@else{{ $message->name }} <span class="subtle">(@t('contact.guest'))</span>@endif</dd></div>
+      <div><dt>@t('contact.sender_email')</dt><dd data-contact-email>{{ $message->email }}</dd></div>
+      @if ($showIp)<div><dt>@t('contact.ip')</dt><dd>{{ $message->ip }}</dd></div>@endif
+    </dl>
+    <div class="contact-message contact-message--original" data-contact-message dir="auto">{{ $message->message }}</div>
+  </div>
+</section>
+<section class="card card__body report-assignment" aria-labelledby="assignment-title">
+  <h2 class="card__title" id="assignment-title">@icon('user') @t('moderation.assignment')</h2>
+  <p data-assignment>@if ($assignee === null)@t('contact.assigned_to_nobody')@elseif ($assignee->id === $visitor->id)@t('moderation.assigned_to_you')@else @t('moderation.assigned_to', ['name' => $assignee->username])@endif @if ($assignee !== null && $message->assignedAt > 0)<span class="subtle">· {{ ago($message->assignedAt) }}</span>@endif</p>
+  @if ($message->isOpen)
+  <div class="cluster">
+    @if ($assignee === null || $assignee->id !== $visitor->id)
+    <form method="post" action="{{ route('mod.contact.assign', ['id' => $message->id]) }}">@csrf<input type="hidden" name="from" value="{{ $message->assignedUserId }}"><input type="hidden" name="assignee" value="me"><button class="btn btn--small btn--primary" type="submit">@icon('check') @t('contact.take')</button></form>
+    @endif
+    @if ($handlers !== [])
+    <form class="cluster" method="post" action="{{ route('mod.contact.assign', ['id' => $message->id]) }}">
+      @csrf
+      <input type="hidden" name="from" value="{{ $message->assignedUserId }}">
+      <label class="visually-hidden" for="assignee">@t('moderation.assign_to')</label>
+      <select class="select select--compact" id="assignee" name="assignee" @if ($__env->hasError('assignee'))aria-invalid="true" aria-describedby="assignee-error"@endif>
+        @foreach ($handlers as $handler)<option value="{{ $handler->id }}" @selected($assignee !== null && $assignee->id === $handler->id)>{{ $handler->username }}</option>@endforeach
+      </select>
+      <button class="btn btn--small" type="submit">@t('moderation.assign')</button>
+      @include('partials/field-error', ['field' => 'assignee'])
+    </form>
+    @endif
+    @if ($assignee !== null)
+    <form method="post" action="{{ route('mod.contact.assign', ['id' => $message->id]) }}">@csrf<input type="hidden" name="from" value="{{ $message->assignedUserId }}"><input type="hidden" name="assignee" value="0"><button class="btn btn--small btn--ghost" type="submit">@icon('x') @t('moderation.unassign')</button></form>
+    @endif
+  </div>
+  @endif
+</section>
+@if ($entries !== [])
+<section class="card" aria-labelledby="contact-history">
+  <div class="card__header"><h2 class="card__title" id="contact-history">@icon('history') @t('contact.history')</h2></div>
+  <ul class="alert-list" role="list">
+    @foreach ($entries as $entry)
+    <li class="alert-item" data-entry="{{ $entry->kind }}">
+      {{ avatar($entry->author, 'm') }}
+      <div class="alert-item__body">
+        <strong>{{ $entry->author->username }}</strong>
+        <span class="pill">@if ($entry->kind === 'assigned')@t('moderation.comment_assigned', ['name' => $entry->assignedUsername])@else @t('contact.entry_' . $entry->kind)@endif</span>
+        @if ($entry->body !== '')<div class="contact-message" dir="auto">{{ $entry->body }}</div>@endif
+        <span class="alert-item__time">{{ ago($entry->createdAt) }}</span>
+      </div>
+    </li>
+    @endforeach
+  </ul>
+</section>
+@endif
+<form class="card card__body form" method="post" action="{{ route('mod.contact.reply', ['id' => $message->id]) }}">
+  @csrf
+  <h2 class="card__title">@icon('reply') @t('contact.reply')</h2>
+  <div class="field">
+    <label class="field__label" for="reply">@t('contact.reply_label', ['email' => $message->email])</label>
+    <textarea class="textarea" id="reply" name="reply" rows="6" required maxlength="{{ $replyMax }}" aria-describedby="reply-hint" @if ($__env->hasError('reply'))aria-invalid="true"@endif>{{ old('reply') }}</textarea>
+    <p class="field__hint" id="reply-hint">@t('contact.reply_hint')</p>
+    @include('partials/field-error', ['field' => 'reply'])
+  </div>
+  @if ($message->isOpen)<label class="check"><input type="checkbox" name="close" value="1" checked> @t('contact.close_after_reply')</label>@endif
+  <div class="form-actions"><button class="btn btn--primary" type="submit">@icon('send') @t('contact.send_reply')</button></div>
+</form>
+<form class="card card__body form" method="post" action="{{ route('mod.contact.note', ['id' => $message->id]) }}">
+  @csrf
+  <div class="field">
+    <label class="field__label" for="note">@t('contact.note')</label>
+    <textarea class="textarea" id="note" name="note" rows="3" required maxlength="{{ $replyMax }}" aria-describedby="note-hint" @if ($__env->hasError('note'))aria-invalid="true"@endif>{{ old('note') }}</textarea>
+    <p class="field__hint" id="note-hint">@t('contact.note_hint')</p>
+    @include('partials/field-error', ['field' => 'note'])
+  </div>
+  <div class="form-actions"><button class="btn" type="submit">@icon('edit') @t('contact.add_note')</button></div>
+</form>
+<div class="card card__body cluster">
+  <form method="post" action="{{ route('mod.contact.state', ['id' => $message->id]) }}">@csrf<input type="hidden" name="state" value="{{ $message->isOpen ? 'closed' : 'open' }}"><button class="btn" type="submit">@if ($message->isOpen)@icon('check') @t('contact.close')@else @icon('refresh') @t('contact.reopen')@endif</button></form>
+  <form method="post" action="{{ route('mod.contact.delete', ['id' => $message->id]) }}" data-confirm="@t('contact.delete_confirm')">@csrf<button class="btn btn--ghost btn--danger" type="submit">@icon('trash') @t('common.delete')</button></form>
+</div>
+@if ($others !== [])
+<section class="card" aria-labelledby="contact-others">
+  <div class="card__header"><h2 class="card__title" id="contact-others">@t('contact.others')</h2></div>
+  <ul class="result-list" role="list">
+    @foreach ($others as $other)
+    <li class="result"><div class="result__body"><a class="result__title" href="{{ route('mod.contact.show', ['id' => $other->id]) }}">{{ $other->subject }}</a><div class="result__meta"><span>{{ datetime($other->createdAt) }}</span>@if (!$other->isOpen)<span class="pill">@t('contact.state_closed')</span>@endif</div></div></li>
+    @endforeach
+  </ul>
+</section>
+@endif
+@endsection

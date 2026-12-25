@@ -1,0 +1,67 @@
+@extends('layouts/app')
+@section('title', t('saved_replies.title'))
+@section('page_class', 'page--narrow')
+@section('content')
+<div class="page-header">
+  <div class="page-header__main">
+    <span class="pill pill--accent">@icon('shield') @t('common.moderation')</span>
+    <h1>@t('saved_replies.title')</h1>
+    <p class="page-header__description">@t('saved_replies.lead')</p>
+  </div>
+</div>
+@foreach (['own' => $own, 'shared' => $shared] as $kind => $list)
+<section class="card" aria-labelledby="saved-{{ $kind }}">
+  <div class="card__header"><h2 class="card__title" id="saved-{{ $kind }}">@t('saved_replies.list_' . $kind)</h2></div>
+  @if ($list === [])
+  <p class="card__body muted">@t('saved_replies.none_' . $kind)</p>
+  @else
+  <ul class="result-list" role="list">
+    @foreach ($list as $reply)
+    <li class="result">
+      <div class="result__body">
+        <span class="result__title" dir="auto">{{ $reply->title }}</span>
+        <p class="result__snippet" dir="auto">{{ excerpt($reply->message, 200) }}</p>
+        <div class="result__meta"><span>{{ $reply->nodeIds === [] ? t('macros.all_forums') : implode(', ', array_map(static fn (int $id): string => $forumTitles[$id] ?? '#' . $id, $reply->nodeIds)) }}</span></div>
+      </div>
+      @if (!$reply->isShared || $canShare)
+      <div class="cluster">
+        <a class="btn btn--small" href="{{ route('mod.saved-replies.edit', ['id' => $reply->id]) }}">@icon('edit') @t('common.edit')</a>
+        <form method="post" action="{{ route('mod.saved-replies.delete', ['id' => $reply->id]) }}" data-confirm="@t('saved_replies.delete_confirm')">@csrf<button class="btn btn--small btn--danger" type="submit" aria-label="@t('saved_replies.delete_named', ['title' => $reply->title])">@icon('trash')</button></form>
+      </div>
+      @endif
+    </li>
+    @endforeach
+  </ul>
+  @endif
+</section>
+@endforeach
+<form class="card card__body form" method="post" action="{{ $editing ? route('mod.saved-replies.edit', ['id' => $editing->id]) : route('mod.saved-replies') }}" id="saved-reply-form" novalidate>
+  @csrf
+  <h2 class="card__title">{{ $editing ? t('saved_replies.edit', ['title' => $editing->title]) : t('saved_replies.add') }}</h2>
+  <div class="field"><label class="field__label" for="title">@t('saved_replies.reply_title')</label><input class="input" id="title" name="title" required maxlength="100" value="{{ old('title', $editing->title ?? '') }}" @if ($__env->hasError('title'))aria-invalid="true" aria-describedby="title-error"@endif>@include('partials/field-error', ['field' => 'title'])</div>
+  <div class="field">
+    <label class="field__label" for="message">@t('saved_replies.message')</label>
+    <textarea class="textarea" id="message" name="message" rows="6" required maxlength="{{ $maxLength }}" aria-describedby="message-hint @if ($__env->hasError('message'))message-error@endif" @if ($__env->hasError('message'))aria-invalid="true"@endif>{{ old('message', $editing->message ?? '') }}</textarea>
+    <p class="field__hint" id="message-hint">@t('macros.reply_hint')</p>
+    @include('partials/field-error', ['field' => 'message'])
+  </div>
+  @if ($canShare)
+  <label class="check"><input type="checkbox" name="shared" value="1" @checked((bool) old('shared', $editing->isShared ?? false))><span class="check__text">@t('saved_replies.share')<small>@t('saved_replies.share_hint')</small></span></label>
+  @endif
+  <fieldset class="field">
+    <legend class="field__label">@t('macros.forums')</legend>
+    <p class="field__hint">@t('saved_replies.forums_hint')</p>
+    @php($selected = array_map(intval(...), (array) old('node_ids', $editing->nodeIds ?? [])))
+    <div class="stack stack--tight">
+      @foreach ($forums as $entry)
+      @if ($entry['node']->type->value === 'forum')
+      <label class="check node-indent node-indent--{{ min($entry['depth'], 5) }}"><input type="checkbox" name="node_ids[]" value="{{ $entry['node']->id }}" @checked(in_array($entry['node']->id, $selected, true))><span class="check__text" dir="auto">{{ $entry['node']->title }}</span></label>
+      @else
+      <p class="node-indent node-indent--{{ min($entry['depth'], 5) }} subtle">@icon('folder') {{ $entry['node']->title }}</p>
+      @endif
+      @endforeach
+    </div>
+  </fieldset>
+  <div class="form-actions">@if ($editing)<a class="btn btn--ghost" href="{{ route('mod.saved-replies') }}">@t('common.cancel')</a>@endif<button class="btn btn--primary" type="submit">@t('common.save')</button></div>
+</form>
+@endsection

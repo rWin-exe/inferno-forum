@@ -1,0 +1,32 @@
+@extends('admin/_layout')
+@section('title', t('admin.nav_members'))
+@section('heading', t('admin.nav_members'))
+@section('admin')
+<form class="card card__body cluster" method="get" action="{{ route('admin.members') }}" role="search">
+  <label class="visually-hidden" for="q">@t('common.search')</label>
+  <input class="input select--auto" id="q" name="q" value="{{ $search }}" placeholder="@t('admin.member_search')">
+  <label class="visually-hidden" for="state">@t('admin.state')</label>
+  <select class="select select--auto" id="state" name="state"><option value="">@t('common.all')</option>@foreach (['valid', 'email_pending', 'moderated', 'disabled', 'banned', 'unreachable'] as $st)<option value="{{ $st }}" @selected($state === $st)>@t('admin.state_' . $st)</option>@endforeach</select>
+  <button class="btn" type="submit">@icon('search') @t('common.search')</button>
+  <span class="muted small">@t('common.members_count', ['count' => $total])</span>
+</form>
+<div class="card table-scroll">
+  <table class="data-table">
+    <thead><tr><th>@t('auth.username')</th><th>@t('auth.email')</th><th>@t('admin.group')</th><th>@t('admin.state')</th><th class="num">@t('common.messages')</th><th>@t('common.joined')</th></tr></thead>
+    <tbody>
+    @foreach ($members as $row)
+    @php($m = \Inferno\User\UserSummary::fromRow($row))
+    <tr>
+      <td><a class="cluster" href="{{ route('admin.members.edit', ['id' => $m->id]) }}">{{ avatar($m, 's') }} <strong>{{ $m->username }}</strong></a></td>
+      <td class="subtle">{{ $row['email'] }}</td>
+      <td dir="auto">{{ $row['group_title'] }}</td>
+      <td><span class="pill">@t('admin.state_' . $row['state'])</span>@if ($row['is_banned']) <span class="pill pill--deleted">@t('common.banned')</span>@endif@if ((int) $row['email_unreachable_at'] > 0) <span class="pill pill--warning">@t('admin.state_unreachable')</span>@endif</td>
+      <td class="num">{{ number((int) $row['message_count']) }}</td>
+      <td>{{ date_only((int) $row['created_at']) }}</td>
+    </tr>
+    @endforeach
+    </tbody>
+  </table>
+</div>
+<div class="pager-bar">@include('partials/pagination', ['page' => $page, 'pages' => $pages, 'route' => 'admin.members', 'params' => [], 'query' => array_filter(['q' => $search, 'state' => $state])])</div>
+@endsection

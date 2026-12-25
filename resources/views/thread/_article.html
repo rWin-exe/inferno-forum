@@ -1,0 +1,16 @@
+{{-- An article's text with what stands around it: teaser, cover and contents. --}}
+<div class="article">
+  @if ($article['article']->teaser !== '')<p class="article__teaser" dir="auto">{{ $article['article']->teaser }}</p>@endif
+  @if ($article['cover'] !== null)
+  <img class="article__cover" src="{{ route($article['still'] ? 'attachment.thumbnail' : 'attachment', ['id' => $article['cover']->id]) }}" alt="{{ $article['article']->coverAlt }}" width="{{ max(1, $article['cover']->width) }}" height="{{ max(1, $article['cover']->height) }}" decoding="async">
+  @endif
+  @if ($article['contents'] !== [])
+  <nav class="article__contents" aria-labelledby="article-contents-title">
+    <h2 class="article__contents-title" id="article-contents-title">@icon('list') @t('articles.contents')</h2>
+    <ol role="list">
+      @foreach ($article['contents'] as $heading)<li @class(['is-nested' => $heading['depth'] > 1])><a href="#{{ $heading['id'] }}">{{ $heading['text'] }}</a></li>@endforeach
+    </ol>
+  </nav>
+  @endif
+  <div class="post__body message-body" data-post-body dir="auto"{{ content_lang($thread->nodeId) }}>{{ $article['html'] }}</div>
+</div>

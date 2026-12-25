@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="{{ lang_tag($locale) }}" dir="{{ text_direction($locale) }}" data-theme="auto">
+<head>
+@include('install/_head')
+<title>@t('install.upgrade_title')</title>
+</head>
+<body>
+<main id="main" class="page page--narrow install">
+  <header class="install__header">
+    <span class="brand__mark">@include('partials/flame')</span>
+    <div><h1>@t('install.upgrade_title')</h1><p class="muted">@t('install.upgrade_lead')</p></div>
+  </header>
+
+  <section class="card settings-section">
+    <details class="install-operator" @if ($errors !== [])open @endif>
+      <summary>@icon('key') @t('install.upgrade_operator')</summary>
+      <form class="form stack install-operator__form" method="post" action="" novalidate>
+        <input type="hidden" name="_token" value="{{ $csrf }}">
+        @if (isset($errors['form']))
+        <div class="notice notice--danger" role="alert">@icon('alert-circle')<div class="notice__body">{{ $errors['form'] }}</div></div>
+        @endif
+        <p>@t('install.upgrade_pending', ['count' => $pending])</p>
+        @if ($tokenAvailable)
+        @include('install/_field', ['name' => 'token', 'label' => t('install.upgrade_token'), 'hint' => t('install.upgrade_token_hint', ['file' => $tokenFile]), 'errors' => $errors, 'autocomplete' => 'off'])
+        @else
+        <div class="notice notice--danger">@icon('alert-circle')<div class="notice__body">@t('install.token_unwritable', ['file' => $tokenFile])</div></div>
+        @endif
+        <p class="field__hint">@t('install.upgrade_backup')</p>
+        <div class="form-actions"><button class="btn btn--primary" type="submit">@icon('refresh') @t('install.upgrade_submit')</button></div>
+      </form>
+    </details>
+  </section>
+</main>
+</body>
+</html>

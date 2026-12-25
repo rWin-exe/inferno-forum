@@ -1,0 +1,34 @@
+{{-- What a report was about, as it was when the report was made, next to how it is now: a member's name, avatar, signature or profile, or the text of a post or message ($currentMessage, null once it is gone). Custom profile fields are field_<id>: $fieldTitles and $fieldValues give their titles and the member's values now. --}}
+<details class="report-snapshot" data-report-snapshot>
+  <summary>@t('members.reported_then')</summary>
+  <dl class="profile-fields">
+    @foreach ($snapshot as $key => $value)
+    @if ($key === 'avatar')
+    <div class="profile-fields__row"><dt>@t('members.profile_part_avatar')</dt><dd>@if ($avatarNow === null)@t('members.reported_avatar_unknown')@elseif ($avatarNow === $value)@t('members.reported_avatar_same')@else @t('members.reported_avatar_changed')@endif</dd></div>
+    @else
+    @php
+      $fieldId = str_starts_with((string) $key, 'field_') ? (int) substr((string) $key, 6) : 0;
+      $label = match (true) {
+          $fieldId > 0 => $fieldTitles[$fieldId] ?? t('members.profile_part_field'),
+          $key === 'username' => t('members.subject_name'),
+          $key === 'message' => t('moderation.report_snapshot_message'),
+          default => t('members.profile_part_' . $key),
+      };
+      $now = match (true) {
+          $member === null && $key !== 'message' => null,
+          $fieldId > 0 => $fieldValues[$fieldId] ?? '',
+          $key === 'username' => $member->username,
+          $key === 'signature' => $member->signature,
+          $key === 'custom_title' => $member->customTitle,
+          $key === 'location' => $member->location,
+          $key === 'website' => $member->website,
+          $key === 'about' => $member->about,
+          $key === 'message' => $currentMessage ?? null,
+          default => null,
+      };
+    @endphp
+    <div class="profile-fields__row"><dt>{{ $label }}</dt><dd><span class="report-snapshot__text" dir="auto">{{ (string) $value }}</span>@if ($now === (string) $value)<span class="subtle">@t('members.reported_unchanged')</span>@endif</dd></div>
+    @endif
+    @endforeach
+  </dl>
+</details>

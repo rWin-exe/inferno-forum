@@ -1,0 +1,34 @@
+@extends('admin/_layout')
+@section('title', t('admin.nav_nodes'))
+@section('heading', t('admin.nav_nodes'))
+@section('actions')
+<a class="btn" href="{{ route('admin.nodes.create', [], ['type' => 'category']) }}">@icon('plus') @t('admin.add_category')</a>
+<a class="btn btn--primary" href="{{ route('admin.nodes.create') }}">@icon('plus') @t('admin.add_forum')</a>
+@endsection
+@section('admin')
+<div class="card table-scroll">
+  <table class="data-table">
+    <thead><tr><th>@t('admin.node')</th><th>@t('admin.type')</th><th class="num">@t('common.threads')</th><th class="num">@t('common.messages')</th><th><span class="visually-hidden">@t('common.actions')</span></th></tr></thead>
+    <tbody>
+    @foreach ($entries as $entry)
+    @php($n = $entry['node'])
+    <tr>
+      <td><span class="node-indent node-indent--{{ min($entry['depth'], 5) }}">@icon($n->type->value === 'category' ? 'folder' : ($n->type->value === 'link' ? 'external-link' : ($n->icon !== '' ? $n->icon : 'messages'))) <strong dir="auto">{{ $n->title }}</strong>@if (isset($languageNames[$n->language])) <span class="pill" lang="{{ lang_tag($n->language) }}">{{ $languageNames[$n->language] }}</span>@endif</span></td>
+      <td><span class="pill">@t('forum.' . ($n->type->value === 'link' ? 'link_forum' : $n->type->value))</span></td>
+      <td class="num">{{ number($n->threadCount) }}</td>
+      <td class="num">{{ number($n->postCount) }}</td>
+      <td>
+        <div class="cluster cluster--row">
+          <form method="post" action="{{ route('admin.nodes.move', ['id' => $n->id]) }}">@csrf<input type="hidden" name="direction" value="up"><button class="btn btn--small btn--ghost" type="submit" aria-label="@t('admin.move_up')">@icon('arrow-up')</button></form>
+          <form method="post" action="{{ route('admin.nodes.move', ['id' => $n->id]) }}">@csrf<input type="hidden" name="direction" value="down"><button class="btn btn--small btn--ghost" type="submit" aria-label="@t('admin.move_down')">@icon('arrow-down')</button></form>
+          <a class="btn btn--small" href="{{ route('admin.nodes.edit', ['id' => $n->id]) }}">@icon('edit') @t('common.edit')</a>
+          <a class="btn btn--small" href="{{ route('admin.nodes.permissions', ['id' => $n->id]) }}">@icon('shield') @t('admin.permissions')</a>
+          <form method="post" action="{{ route('admin.nodes.delete', ['id' => $n->id]) }}" data-confirm="@t('admin.node_delete_confirm')">@csrf<button class="btn btn--small btn--danger" type="submit" aria-label="@t('common.delete')">@icon('trash')</button></form>
+        </div>
+      </td>
+    </tr>
+    @endforeach
+    </tbody>
+  </table>
+</div>
+@endsection

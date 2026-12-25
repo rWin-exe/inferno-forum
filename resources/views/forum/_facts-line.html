@@ -1,0 +1,6 @@
+{{-- What a thread in a list says to the fields of its forum, in one line. --}}
+<dl class="facts-line" data-facts>
+  @foreach ($facts as $fact)
+  <div class="facts-line__item"><dt>{{ $fact->field->title }}</dt><dd dir="auto">{{ \Inferno\Support\Str::limit($fact->field->type->value === 'url' ? $fact->shortAddress() : $fact->text(), 60) }}</dd></div>
+  @endforeach
+</dl>

@@ -1,0 +1,9 @@
+{{-- An invitation's link with the ways to pass it on. $listed: ListedInvitation, $qrUrl: the page with the QR code. --}}
+@php($shareText = trim($listed->invitation->note . "\n\n" . t('invitations.share_text', ['board' => $board['title']])))
+<div class="copy-value"><code class="api-key-value" id="link-{{ $listed->invitation->id }}">{{ $listed->url }}</code></div>
+<div class="cluster">
+  <button class="btn btn--small" type="button" data-copy="#link-{{ $listed->invitation->id }}" hidden>@icon('copy') @t('common.copy')</button>
+  <button class="btn btn--small" type="button" data-share="{{ $listed->url }}" data-share-title="{{ t('invitations.share_title', ['board' => $board['title']]) }}" data-share-text="{{ $shareText }}" hidden>@icon('share') @t('invitations.share')</button>
+  <a class="btn btn--small" href="mailto:?subject={{ rawurlencode(t('invitations.share_title', ['board' => $board['title']])) }}&amp;body={{ rawurlencode($shareText . "\n" . $listed->url) }}">@icon('mail') @t('invitations.by_mail')</a>
+  <a class="btn btn--small" href="{{ $qrUrl }}">@icon('smartphone') @t('invitations.qr')</a>
+</div>

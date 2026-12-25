@@ -1,0 +1,22 @@
+@if ($similarThreads !== [])
+@php($writing = $whileWriting ?? false)
+<section @class(['card similar', 'similar--writing' => $writing]) aria-labelledby="similar-title" @if ($writing)data-similar-found="@t('forum.similar_found', ['count' => count($similarThreads)])"@endif>
+  <div class="similar__head">
+    <h2 class="similar__title" id="similar-title">@icon($writing ? 'lightbulb' : 'layers') {{ $writing ? t('forum.similar_while_writing') : t('forum.similar_title') }}</h2>
+    @if ($writing)<button type="button" class="icon-button" data-similar-hide aria-label="@t('forum.similar_hide')">@icon('x')</button>@endif
+  </div>
+  <ul class="similar__list" role="list">
+    @foreach ($similarThreads as $similarThread)
+    <li class="similar__item">
+      <span class="similar__name">{{ prefix_label($similarThread->prefixId) }} <a class="similar__link" href="{{ route('thread', ['id' => $similarThread->id, 'slug' => $similarThread->slug()]) }}" @if ($writing)target="_blank" rel="noopener"@endif>{{ $similarThread->title }}@if ($writing)<span class="visually-hidden"> @t('common.opens_in_new_tab')</span>@endif</a></span>
+      <span class="similar__meta">
+        @if (isset($nodeTitles[$similarThread->nodeId]))<span>@icon('folder'){{ $nodeTitles[$similarThread->nodeId] }}</span>@endif
+        <span>@t('forum.replies_count', ['count' => $similarThread->replyCount])</span>
+        <span>{{ ago($similarThread->lastPostAt) }}</span>
+        @if ($similarThread->isSolved())<span class="pill pill--success">@icon('check-circle') @t('questions.solved')</span>@endif
+      </span>
+    </li>
+    @endforeach
+  </ul>
+</section>
+@endif

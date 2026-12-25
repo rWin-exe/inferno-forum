@@ -1,0 +1,9 @@
+@extends('layouts/embed')
+@section('title', t('websites.comments'))
+@section('content')
+<header class="comments-frame__header">
+  <h1 class="comments-frame__title">@t('websites.comments')</h1>
+  @if (($link ?? null) !== null)<a class="btn" href="{{ $link }}">@icon('external-link') @t('websites.to_board')</a>@endif
+</header>
+<p class="comments-frame__empty">{{ $message }}</p>
+@endsection

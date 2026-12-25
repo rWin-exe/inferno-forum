@@ -1,0 +1,51 @@
+@extends('layouts/app')
+@section('title', t('forum.catch_up_title'))
+@section('content')
+<div class="page-header"><div class="page-header__main"><h1>@t('forum.whats_new_title')</h1></div></div>
+@include('whats-new/_tabs', ['tab' => $tab])
+@if ($threads === [])
+<div class="card thread-list-container">
+  <div class="empty"><span class="empty__icon">@icon('check-check')</span><strong>@t('forum.catch_up_empty')</strong><span>@t('forum.catch_up_empty_lead')</span><a href="{{ route('account.watched') }}">@t('common.watched_threads')</a></div>
+</div>
+@else
+<div class="catch-up-bar">
+  <p class="muted">@t('forum.catch_up_lead')</p>
+  <form method="post" action="{{ route('whats-new.catch-up.read') }}">
+    @csrf
+    @foreach ($threads as $entry)<input type="hidden" name="read[]" value="{{ $entry->thread->id }}:{{ $entry->readUpTo }}">@endforeach
+    <input type="hidden" name="page" value="{{ $page }}">
+    <button class="btn" type="submit">@icon('check-check') @t('forum.catch_up_mark_page')</button>
+  </form>
+</div>
+@foreach ($threads as $entry)
+@php($thread = $entry->thread)
+<section class="card catch-up" aria-labelledby="catch-up-{{ $thread->id }}">
+  <header class="catch-up__head">
+    <h2 class="catch-up__title" id="catch-up-{{ $thread->id }}">{{ prefix_label($thread->prefixId) }} <a href="{{ route('thread.unread', ['id' => $thread->id]) }}"{{ content_lang($thread->nodeId) }}>{{ $thread->title }}</a></h2>
+    <p class="catch-up__meta"><span>@icon('folder'){{ $nodeTitles[$thread->nodeId] ?? '' }}</span><span>@t('forum.catch_up_unread', ['count' => $entry->unreadCount])</span></p>
+  </header>
+  <ol class="catch-up__posts" role="list">
+    @foreach ($entry->posts as $post)
+    <li class="catch-up__post">
+      <div class="catch-up__author">{{ avatar($post->author, 's') }}<span>{{ user_link($post->author) }} · <a class="subtle" href="{{ route('post', ['id' => $post->id]) }}">{{ ago($post->createdAt) }}</a></span></div>
+      <div class="catch-up__body message-body" dir="auto"{{ content_lang($thread->nodeId) }}>{{ $post->html() }}</div>
+    </li>
+    @endforeach
+  </ol>
+  <footer class="catch-up__actions">
+    @if ($entry->nextPostId !== null)<a href="{{ route('post', ['id' => $entry->nextPostId]) }}">@icon('arrow-right') @t('forum.catch_up_more', ['count' => $entry->unreadCount - count($entry->posts)])</a>@else<span></span>@endif
+    <form method="post" action="{{ route('whats-new.catch-up.read') }}">
+      @csrf
+      <input type="hidden" name="read[]" value="{{ $thread->id }}:{{ $entry->readUpTo }}">
+      <input type="hidden" name="page" value="{{ $page }}">
+      <button class="btn btn--small" type="submit" aria-describedby="catch-up-{{ $thread->id }}">@icon('check') @t('forum.catch_up_mark_thread')</button>
+    </form>
+  </footer>
+</section>
+@endforeach
+<div class="pager-bar">
+  @if ($page > 1)<a class="btn" href="{{ route('whats-new.catch-up', [], ['page' => $page - 1 > 1 ? $page - 1 : null]) }}">@icon('chevron-left') @t('common.previous')</a>@else<span></span>@endif
+  @if ($hasMore)<a class="btn" href="{{ route('whats-new.catch-up', [], ['page' => $page + 1]) }}">@t('common.next') @icon('chevron-right')</a>@endif
+</div>
+@endif
+@endsection

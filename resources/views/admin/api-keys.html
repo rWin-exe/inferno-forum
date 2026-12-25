@@ -1,0 +1,60 @@
+@extends('admin/_layout')
+@section('title', t('api.admin_title'))
+@section('heading', t('api.admin_title'))
+@section('admin')
+<p class="muted">@t('api.admin_lead') <a href="{{ route('help.api') }}">@t('help.api_title')</a></p>
+@if ($newKey !== null)
+<div class="notice notice--success" role="status">
+  @icon('key')
+  <div class="notice__body stack-s">
+    <strong>@t('api.admin_created')</strong>
+    @include('partials/copy-value', ['id' => 'new-api-key', 'value' => $newKey])
+    <span>@t('api.admin_copy_now')</span>
+  </div>
+</div>
+@endif
+
+<form class="card settings-section form" method="post" action="{{ route('admin.api-keys.create') }}">
+  @csrf
+  <div><h2 class="settings-section__title">@t('api.admin_new')</h2></div>
+  <div class="form-row">
+    <div class="field"><label class="field__label" for="name">@t('api.admin_name')</label><input class="input" id="name" name="name" required maxlength="100" value="{{ old('name', '') }}" placeholder="@t('api.admin_name_placeholder')">@include('partials/field-error', ['field' => 'name'])</div>
+    <div class="field"><label class="field__label" for="username">@t('api.admin_member')</label><input class="input" id="username" name="username" required maxlength="50" autocomplete="off" value="{{ old('username', '') }}" aria-describedby="username-hint"><p class="field__hint" id="username-hint">@t('api.admin_member_hint')</p>@include('partials/field-error', ['field' => 'username'])</div>
+  </div>
+  <fieldset class="field">
+    <legend class="field__label">@t('api.admin_scopes')</legend>
+    @foreach ($scopes as $scope)
+    <label class="check"><input type="checkbox" name="scopes[]" value="{{ $scope->value }}" @checked($scope->value === 'read')><span class="check__text">@t('api.scope_' . $scope->value)<small>@t('api.scope_' . $scope->value . '_hint')</small></span></label>
+    @endforeach
+    @include('partials/field-error', ['field' => 'scopes'])
+  </fieldset>
+  <div class="field"><label class="field__label" for="expires_days">@t('api.admin_expires')</label><input class="input input--short" id="expires_days" name="expires_days" type="number" min="0" max="3650" value="{{ old('expires_days', 365) }}" aria-describedby="expires-hint"><p class="field__hint" id="expires-hint">@t('api.admin_expires_hint')</p></div>
+  <div class="form-actions"><button class="btn btn--primary" type="submit">@icon('key') @t('api.admin_create')</button></div>
+</form>
+
+@if ($keys !== [])
+<div class="card table-scroll">
+  <table class="data-table">
+    <thead><tr><th>@t('api.admin_name')</th><th>@t('api.admin_member')</th><th>@t('api.admin_scopes')</th><th>@t('api.admin_last_used')</th><th>@t('api.admin_status')</th><th><span class="visually-hidden">@t('common.actions')</span></th></tr></thead>
+    <tbody>
+    @foreach ($keys as $entry)
+    @php($key = $entry['key'])
+    <tr>
+      <td><strong>{{ $key->name }}</strong>@if ($key->selfService) <span class="pill">@t('api.admin_made_by_member')</span>@endif<br><code class="subtle">{{ $key->prefix }}…</code></td>
+      <td>{{ $entry['username'] !== '' ? $entry['username'] : '—' }}</td>
+      <td>{{ implode(', ', array_map(static fn ($s) => $s->value, $key->scopes)) }}</td>
+      <td>{{ $key->lastUsedAt > 0 ? ago($key->lastUsedAt) : t('api.admin_never') }}</td>
+      <td>
+        @if ($key->revokedAt > 0)<span class="pill pill--deleted">@t('api.admin_revoked_status')</span>
+        @elseif ($key->expiresAt > 0 && $key->expiresAt <= $now)<span class="pill">@t('api.admin_expired')</span>
+        @else<span class="pill pill--success">@t('api.admin_active')</span>@if ($key->expiresAt > 0) <span class="subtle small">@t('api.admin_until', ['date' => date_only($key->expiresAt)])</span>@endif
+        @endif
+      </td>
+      <td>@if ($key->revokedAt === 0)<form method="post" action="{{ route('admin.api-keys.revoke', ['id' => $key->id]) }}" data-confirm="@t('api.admin_revoke_confirm')">@csrf<button class="btn btn--small btn--danger" type="submit">@t('api.admin_revoke')</button></form>@endif</td>
+    </tr>
+    @endforeach
+    </tbody>
+  </table>
+</div>
+@endif
+@endsection

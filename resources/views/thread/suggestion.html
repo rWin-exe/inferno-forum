@@ -1,0 +1,40 @@
+@extends('layouts/app')
+@section('title', t('suggestions.set_status'))
+@section('page_class', 'page--narrow')
+@section('robots', 'noindex')
+@section('content')
+@include('partials/breadcrumbs', ['crumbs' => $crumbs])
+<div class="page-header">
+  <div class="page-header__main">
+    <span class="pill pill--accent">@icon('shield') @t('common.moderation')</span>
+    <h1>@t('suggestions.set_status')</h1>
+    <p class="page-header__description">@t('suggestions.set_status_lead')</p>
+  </div>
+</div>
+@php($chosen = old('status', $thread->suggestionStatus->value))
+<form class="card card__body form" method="post" action="{{ route('thread.suggestion', ['id' => $thread->id]) }}" novalidate>
+  @csrf
+  <fieldset class="field">
+    <legend class="field__label">@t('suggestions.status')</legend>
+    <div class="stack stack--tight">
+      @foreach ($statuses as $status)
+      <label class="check"><input type="radio" name="status" value="{{ $status->value }}" @checked($chosen === $status->value)><span class="check__text">@include('thread/_suggestion-status', ['status' => $status])<small>@t('suggestions.about_' . $status->value)</small></span></label>
+      @endforeach
+    </div>
+    @include('partials/field-error', ['field' => 'status'])
+  </fieldset>
+  <div class="field">
+    <label class="field__label" for="original">@t('suggestions.original') <small>@t('suggestions.original_when')</small></label>
+    <input class="input" id="original" name="original" maxlength="500" inputmode="url" autocomplete="off" value="{{ old('original', $original) }}" placeholder="{{ absolute_route('thread', ['id' => 123]) }}" aria-describedby="original-hint @if ($__env->hasError('original'))original-error@endif" @if ($__env->hasError('original'))aria-invalid="true"@endif>
+    <p class="field__hint" id="original-hint">@t('suggestions.original_hint')</p>
+    @include('partials/field-error', ['field' => 'original'])
+  </div>
+  <div class="field">
+    <label class="field__label" for="note">@t('suggestions.note') <small>@t('common.optional')</small></label>
+    <textarea class="textarea" id="note" name="note" rows="5" maxlength="{{ $maxNote }}" aria-describedby="note-hint @if ($__env->hasError('note'))note-error@endif" @if ($__env->hasError('note'))aria-invalid="true"@endif>{{ old('note', $note) }}</textarea>
+    <p class="field__hint" id="note-hint">@t('suggestions.note_hint')</p>
+    @include('partials/field-error', ['field' => 'note'])
+  </div>
+  <div class="form-actions"><a class="btn btn--ghost" href="{{ route('thread', ['id' => $thread->id, 'slug' => $thread->slug()]) }}">@t('common.cancel')</a><button class="btn btn--primary" type="submit">@t('common.save')</button></div>
+</form>
+@endsection

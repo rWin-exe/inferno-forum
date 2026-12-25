@@ -1,0 +1,41 @@
+@extends('admin/_layout')
+@section('title', $block !== null ? t('layout.edit_block') : t('layout.add_block'))
+@section('heading', ($block !== null ? t('layout.edit_block') : t('layout.add_block')) . ' · ' . t('layout.kind_' . $kind->value))
+@section('actions')@if ($block !== null && ($block->title !== '' || $block->body !== ''))@include('admin/_translate', ['kind' => 'block', 'id' => $block->id])@endif @endsection
+@section('admin')
+<form class="card settings-section form" method="post" action="{{ $block !== null ? route('admin.blocks.edit', ['id' => $block->id]) : route('admin.blocks.create', ['kind' => str_replace('_', '-', $kind->value)]) }}">
+  @csrf
+  <p class="settings-section__lead">@t('layout.kind_' . $kind->value . '_hint')</p>
+  <div class="field">
+    <label class="field__label" for="title">@t('posting.title') <small>@t('common.optional')</small></label>
+    <input class="input" id="title" name="title" maxlength="100" value="{{ old('title', $block->title ?? '') }}" placeholder="{{ $kind->phrase() !== '' ? t($kind->phrase()) : '' }}">
+    @include('partials/field-error', ['field' => 'title'])
+  </div>
+  @if ($kind->value === 'text')
+  <div class="field">
+    <span class="field__label">@t('layout.text')</span>
+    @include('partials/editor', ['editorId' => 'block-body', 'value' => old('message', $block->body ?? ''), 'placeholder' => t('layout.text_placeholder'), 'maxLength' => $maxLength])
+    @include('partials/field-error', ['field' => 'message'])
+  </div>
+  @endif
+  @if ($kind->isList())
+  <div class="field">
+    <label class="field__label" for="items">@t('layout.items')</label>
+    <input class="input input--short" id="items" name="items" type="number" min="1" max="{{ $maxItems }}" value="{{ old('items', $block->items ?? 5) }}">
+    @include('partials/field-error', ['field' => 'items'])
+  </div>
+  @elseif ($kind->value === 'featured')
+  <p class="field__hint">@t('layout.featured_count') <a href="{{ route('admin.settings') }}">@t('admin.nav_settings')</a></p>
+  @endif
+  @if (count($kind->places()) > 1)
+  <div class="field">
+    <label class="field__label" for="place">@t('layout.place')</label>
+    <select class="select" id="place" name="place">@foreach ($kind->places() as $place)<option value="{{ $place->value }}" @selected(old('place', $block?->place->value ?? '') === $place->value)>@t('layout.place_' . $place->value)</option>@endforeach</select>
+  </div>
+  @else
+  <input type="hidden" name="place" value="{{ $kind->places()[0]->value }}">
+  @endif
+  @include('admin/_audience', ['audiences' => $audiences, 'current' => $block?->audience->value ?? 'everyone', 'active' => $block->isActive ?? true])
+  <div class="form-actions"><a class="btn btn--ghost" href="{{ route('admin.blocks') }}">@t('common.cancel')</a><button class="btn btn--primary" type="submit">@t('common.save')</button></div>
+</form>
+@endsection

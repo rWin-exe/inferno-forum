@@ -1,0 +1,57 @@
+{{-- A new thread's form: its type, prefix, title, the forum's own fields, message, tags and poll (new threads and scheduled ones). --}}
+@if ($node->mode->value === 'mixed')
+@php($chosenType = old('thread_type', 'discussion'))
+<fieldset class="field">
+  <legend class="field__label">@t('thread_types.label')</legend>
+  <div class="cluster">
+    <label class="check"><input type="radio" name="thread_type" value="discussion" @checked($chosenType !== 'question')><span class="check__text">@t('thread_types.discussion')</span></label>
+    <label class="check"><input type="radio" name="thread_type" value="question" @checked($chosenType === 'question')><span class="check__text">@t('thread_types.question')<small>@t('thread_types.question_hint')</small></span></label>
+  </div>
+</fieldset>
+@elseif ($node->mode->value === 'questions')
+<div class="notice">@icon('question')<div class="notice__body">@t('questions.always_notice')</div></div>
+@elseif ($node->mode->value === 'suggestions')
+<div class="notice">@icon('lightbulb')<div class="notice__body">@t('suggestions.always_notice')</div></div>
+@elseif ($node->mode->value === 'articles')
+<div class="notice">@icon('book')<div class="notice__body">@t('articles.always_notice')</div></div>
+@endif
+@if ($prefixes !== [])
+<div class="field">
+  <label class="field__label" for="prefix_id">@t('prefixes.prefix')@if (!$node->requirePrefix) <small>@t('common.optional')</small>@endif</label>
+  @php($chosenPrefix = (int) old('prefix_id', 0))
+  <select class="select select--auto" id="prefix_id" name="prefix_id" @required($node->requirePrefix) @if ($__env->hasError('prefix_id'))aria-invalid="true" aria-describedby="prefix_id-error"@endif>
+    <option value="{{ $node->requirePrefix ? '' : '0' }}">{{ $node->requirePrefix ? t('prefixes.choose') : t('prefixes.none') }}</option>
+    @foreach ($prefixes as $prefix)<option value="{{ $prefix->id }}" @selected($chosenPrefix === $prefix->id)>{{ $prefix->title }}</option>@endforeach
+  </select>
+  @include('partials/field-error', ['field' => 'prefix_id'])
+</div>
+@endif
+<div class="field">
+  <label class="field__label" for="title">@t('posting.title')</label>
+  <input class="input input--large" id="title" name="title" maxlength="150" required placeholder="@t('posting.title_placeholder')" value="{{ old('title', $titleValue) }}" @if ($autofocusTitle ?? true)autofocus@endif data-draft-title @if ($__env->hasError('title'))aria-invalid="true" aria-describedby="title-error"@endif>
+  @include('partials/field-error', ['field' => 'title'])
+  @if ($similar ?? true)
+  <div class="similar-slot" data-similar data-similar-url="{{ route('thread.similar', [], ['node' => $node->id]) }}" hidden></div>
+  <p class="visually-hidden" role="status" data-similar-status></p>
+  @endif
+</div>
+@if ($fields !== [])
+@include('thread/_field-inputs', ['fields' => $fields])
+@endif
+<div class="field">
+  @include('partials/editor', ['value' => old('message', $messageValue), 'draftKey' => $draftKey, 'files' => $files, 'editorId' => 'thread-editor', 'forumId' => $node->id, 'groupMentions' => true])
+</div>
+@if ($canTag)
+<div class="field">
+  <label class="field__label" for="tags">@t('tags.field') <small>@t('common.optional')</small></label>
+  <input class="input" id="tags" name="tags" maxlength="400" autocomplete="off" spellcheck="false" placeholder="@t('tags.placeholder')" value="{{ old('tags', '') }}" data-tag-names aria-describedby="{{ $__env->hasError('tags') ? 'tags-hint tags-error' : 'tags-hint' }}" @if ($__env->hasError('tags'))aria-invalid="true"@endif>
+  <p class="field__hint" id="tags-hint">@t('tags.field_hint', ['max' => $maxTags])</p>
+  @include('partials/field-error', ['field' => 'tags'])
+</div>
+@endif
+@if ($canCreatePoll)
+<details class="poll-builder" @if (old('poll_question', '') !== '' || $__env->hasError('poll_question') || $__env->hasError('poll_options'))open@endif>
+  <summary>@icon('poll') @t('polls.add')</summary>
+  <div class="poll-builder__body">@include('thread/_poll-fields', ['poll' => null])</div>
+</details>
+@endif

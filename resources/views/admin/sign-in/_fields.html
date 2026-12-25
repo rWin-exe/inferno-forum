@@ -1,0 +1,18 @@
+@php($openId = $kind === \Inferno\Auth\Oidc\ProviderKind::OpenId)
+@php($needsSecret = $provider === null || !$provider->isSetUp())
+<div class="form-row">
+  <div class="field"><label class="field__label" for="name">@t('oidc.admin_name')</label><input class="input" id="name" name="name" type="text" required maxlength="40" value="{{ old('name', $provider?->name ?? $kind->defaultName()) }}" aria-describedby="name-hint"><p class="field__hint" id="name-hint">{{ t('oidc.admin_name_hint', ['provider' => $kind->defaultName() ?: 'Google']) }}</p>@include('partials/field-error', ['field' => 'name'])</div>
+  <div class="field"><label class="field__label" for="display_order">@t('oidc.admin_order')</label><input class="input" id="display_order" name="display_order" type="number" min="0" max="1000" value="{{ old('display_order', $provider?->displayOrder ?? 0) }}" aria-describedby="display_order-hint"><p class="field__hint" id="display_order-hint">@t('oidc.admin_order_hint')</p></div>
+</div>
+@if ($openId)
+<div class="field"><label class="field__label" for="issuer">@t('oidc.admin_issuer')</label><input class="input" id="issuer" name="issuer" type="url" required maxlength="255" spellcheck="false" placeholder="https://accounts.example.com" value="{{ old('issuer', $provider?->issuer ?? '') }}" aria-describedby="issuer-hint"><p class="field__hint" id="issuer-hint">@t('oidc.admin_issuer_hint')</p>@include('partials/field-error', ['field' => 'issuer'])</div>
+@endif
+<div class="form-row">
+  <div class="field"><label class="field__label" for="client_id">@t('oidc.admin_client_id')</label><input class="input" id="client_id" name="client_id" type="text" required maxlength="300" autocomplete="off" spellcheck="false" value="{{ old('client_id', $provider?->clientId ?? '') }}">@include('partials/field-error', ['field' => 'client_id'])</div>
+  <div class="field"><label class="field__label" for="client_secret">@t('oidc.admin_secret')</label><input class="input" id="client_secret" name="client_secret" type="password" @if ($needsSecret)required @endif maxlength="1000" autocomplete="off" spellcheck="false" aria-describedby="client_secret-hint"><p class="field__hint" id="client_secret-hint">{{ match (true) { $needsSecret => t('oidc.admin_secret_hint_new'), $openId => t('oidc.admin_secret_hint'), default => t('oidc.admin_secret_hint_fixed') } }}</p>@include('partials/field-error', ['field' => 'client_secret'])</div>
+</div>
+@if ($openId)
+<div class="field"><label class="field__label" for="scopes">@t('oidc.admin_scopes')</label><input class="input" id="scopes" name="scopes" type="text" maxlength="255" spellcheck="false" value="{{ old('scopes', $provider?->scopes ?? 'openid email profile') }}" aria-describedby="scopes-hint"><p class="field__hint" id="scopes-hint">@t('oidc.admin_scopes_hint')</p></div>
+@endif
+<label class="check"><input type="checkbox" name="is_enabled" value="1" @checked(old('is_enabled', $needsSecret || $provider->enabled))><span class="check__text">@t('oidc.admin_enabled')<small>@t('oidc.admin_enabled_hint')</small></span></label>
+<label class="check"><input type="checkbox" name="allow_registration" value="1" @checked(old('allow_registration', $provider?->allowRegistration ?? false))><span class="check__text">@t('oidc.admin_allow_registration')<small>@t('oidc.admin_allow_registration_hint')</small></span></label>

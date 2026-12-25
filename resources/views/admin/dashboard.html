@@ -1,0 +1,79 @@
+@extends('admin/_layout')
+@section('title', t('admin.nav_dashboard'))
+@section('heading', t('admin.nav_dashboard'))
+@section('admin')
+@if ($staffWithoutTwoStep['count'] > 0)
+<div @class(['notice', 'notice--warning' => !$staffTwoStepRequired, 'notice--info' => $staffTwoStepRequired]) data-staff-two-step>@icon('shield-alert')<div class="notice__body">
+  <strong>@t($staffTwoStepRequired ? 'admin.staff_two_step_waiting' : 'admin.staff_two_step_missing', ['count' => $staffWithoutTwoStep['count']])</strong>
+  @foreach ($staffWithoutTwoStep['members'] as $i => $member)@if ($i > 0), @endif<a href="{{ route('admin.members.edit', ['id' => $member->id]) }}">{{ $member->username }}</a>@endforeach@if ($staffWithoutTwoStep['count'] > count($staffWithoutTwoStep['members'])) …@endif
+  @if (!$staffTwoStepRequired)@can(Permission::AdminSettings)<p class="notice__more"><a href="{{ route('admin.settings') }}#field-staff_two_step">@t('admin.staff_two_step_require')</a></p>@endcan@endif
+</div></div>
+@endif
+@if ($setup !== null)@include('admin/_setup', ['steps' => $setup])@endif
+<div class="admin-stats">
+  <div class="card stat-card"><span class="stat-card__label">@t('common.members')</span><span class="stat-card__value">{{ number($stats['members']) }}</span></div>
+  <div class="card stat-card"><span class="stat-card__label">@t('common.threads')</span><span class="stat-card__value">{{ number($stats['threads']) }}</span></div>
+  <div class="card stat-card"><span class="stat-card__label">@t('common.messages')</span><span class="stat-card__value">{{ number($stats['posts']) }}</span></div>
+  @can(Permission::ModHandleReports)<a class="card stat-card" href="{{ route('mod.reports') }}"><span class="stat-card__label">@t('moderation.open_reports')</span><span @class(['stat-card__value', 'is-alert' => $openReports > 0])>{{ number($openReports) }}</span></a>@endcan
+  @if ($waitingContent !== null)<a class="card stat-card" href="{{ route('mod.approvals') }}"><span class="stat-card__label">@t('admin.posts_to_approve')</span><span @class(['stat-card__value', 'is-alert' => $waitingContent > 0])>{{ number($waitingContent) }}</span></a>@endif
+  <a class="card stat-card" href="{{ $visitor->can(Permission::ModApproveRegistrations) ? route('mod.registrations') : route('admin.members', [], ['state' => 'moderated']) }}"><span class="stat-card__label">@t('admin.pending_members')</span><span @class(['stat-card__value', 'is-alert' => $pendingMembers > 0])>{{ number($pendingMembers) }}</span></a>
+</div>
+@if (array_any($daily, static fn (array $d): bool => $d['posts'] !== null))
+<section class="card">
+  <div class="card__header"><h2 class="card__title">@icon('trending-up') @t('admin.activity_14d')</h2><a class="small" href="{{ route('admin.statistics') }}">@t('statistics.title')</a></div>
+  <div class="card__body">
+    @php($maxPosts = max(1, ...array_map(static fn (array $d): int => (int) $d['posts'], $daily)))
+    <div class="bar-chart" role="img" aria-label="@t('admin.activity_14d')">
+      @foreach ($daily as $day)
+      @php($dayLabel = date_only((int) strtotime($day['stat_date'] . ' 12:00:00 UTC')))
+      @if ($day['posts'] === null)
+      <div class="bar-chart__col is-empty" title="@t('admin.day_no_data', ['date' => $dayLabel])">
+        <span class="bar-chart__gap"></span>
+      @else
+      <div class="bar-chart__col" title="@t('admin.day_posts', ['date' => $dayLabel, 'count' => $day['posts']])">
+        <span class="bar-chart__bar bar-h-{{ (int) round(10 * $day['posts'] / $maxPosts) }}"></span>
+      @endif
+        <span class="bar-chart__label">{{ substr((string) $day['stat_date'], 6, 2) }}</span>
+      </div>
+      @endforeach
+    </div>
+  </div>
+</section>
+@endif
+<div class="form-row">
+  <section class="card">
+    <div class="card__header"><h2 class="card__title">@icon('user-plus') @t('admin.recent_members')</h2><a class="small" href="{{ route('admin.members') }}">@t('forum.view_all')</a></div>
+    <div class="card__body"><ul class="mini-feed" role="list">
+      @foreach ($recentMembers as $row)
+      @php($m = \Inferno\User\UserSummary::fromRow($row))
+      <li>{{ avatar($m, 's') }}<div class="mini-feed__body"><a class="mini-feed__title" href="{{ route('admin.members.edit', ['id' => $m->id]) }}">{{ $m->username }}</a><span>{{ ago((int) $row['created_at']) }} · @t('admin.state_' . $row['state'])</span></div></li>
+      @endforeach
+    </ul></div>
+  </section>
+  <section class="card">
+    <div class="card__header"><h2 class="card__title">@icon('database') @t('admin.system')</h2>@if ($systemSummary !== null)<a class="small" href="{{ route('admin.system') }}">@t('system.title')</a>@endif</div>
+    <div class="card__body stack">
+    <dl class="stat-list">
+      @foreach ($system as $label => $value)
+      <div><dt>{{ $label }}</dt><dd>{{ $value }}</dd></div>
+      @endforeach
+    </dl>
+    @if ($systemSummary !== null)
+      @if ($systemSummary['problem'] > 0)
+      <a class="notice notice--danger" href="{{ route('admin.system') }}">@icon('alert-circle')<span class="notice__body">@t('system.summary_problems', ['problems' => $systemSummary['problem'], 'warnings' => $systemSummary['warning']])</span></a>
+      @elseif ($systemSummary['warning'] > 0)
+      <a class="notice notice--warning" href="{{ route('admin.system') }}">@icon('info')<span class="notice__body">@t('system.summary_warnings', ['warnings' => $systemSummary['warning']])</span></a>
+      @else
+      <p class="notice notice--success">@icon('check-circle')<span class="notice__body">@t('system.summary_ok')</span></p>
+      @endif
+    @endif
+    </div>
+  </section>
+</div>
+@if ($log !== [])
+<section class="card">
+  <div class="card__header"><h2 class="card__title">@icon('scroll') @t('admin.admin_log')</h2><a class="small" href="{{ route('admin.log') }}">@t('forum.view_all')</a></div>
+  @include('admin/_log', ['entries' => $log])
+</section>
+@endif
+@endsection

@@ -1,0 +1,7 @@
+@extends('emails/layout')
+@section('body')
+<p>@t('emails.greeting', ['name' => $name])</p>
+<p>@t('emails.provider_connected_body', ['provider' => $provider])</p>
+<p>@t('emails.provider_connected_if_not')</p>
+<p><a href="{{ $url }}" style="display:inline-block;padding:12px 22px;background:#d4552b;color:#ffffff;border-radius:10px;text-decoration:none;font-weight:600;">@t('emails.provider_connected_button')</a></p>
+@endsection

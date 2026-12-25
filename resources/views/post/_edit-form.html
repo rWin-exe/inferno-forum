@@ -1,0 +1,17 @@
+<form class="form" method="post" action="{{ route('post.update', ['id' => $post->id]) }}" data-edit-form novalidate>
+  @csrf
+  @if ($canEditTitle)
+  <div class="field">
+    <label class="field__label" for="edit-title-{{ $post->id }}">@t('posting.title')</label>
+    <input class="input" id="edit-title-{{ $post->id }}" name="title" maxlength="150" value="{{ old('title', $thread->title) }}">
+  </div>
+  @endif
+  @include('partials/editor', ['value' => old('message', $post->message), 'files' => $files, 'editedPost' => $post->id, 'editorId' => 'edit-' . $post->id, 'forumId' => $thread->nodeId, 'autofocus' => true, 'groupMentions' => true])
+  @if ($thread->isArticle() && $post->isFirstPost($thread))
+  <p class="field__hint">@icon('image') <a href="{{ route('thread.article', ['id' => $thread->id]) }}">@t('articles.about')</a>: @t('articles.about_lead')</p>
+  @endif
+  <div class="form-actions form-actions--end">
+    <a class="btn btn--ghost" href="{{ route('post', ['id' => $post->id]) }}" data-edit-cancel>@t('common.cancel')</a>
+    <button class="btn btn--primary" type="submit">@icon('check') @t('posting.save_edit')</button>
+  </div>
+</form>

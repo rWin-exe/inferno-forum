@@ -1,0 +1,29 @@
+@extends('admin/_layout')
+@section('title', t('websites.title'))
+@section('heading', t('websites.title'))
+@section('actions')
+<a class="btn btn--primary" href="{{ route('admin.websites.new') }}">@icon('plus') @t('websites.new')</a>
+@endsection
+@section('admin')
+<p class="muted">@t('websites.lead')</p>
+@if ($websites === [])
+<div class="card"><div class="empty"><span class="empty__icon">@icon('globe')</span><strong>@t('websites.none')</strong></div></div>
+@else
+<div class="card table-scroll">
+  <table class="data-table">
+    <thead><tr><th>@t('websites.website')</th><th>@t('websites.forum')</th><th class="num">@t('websites.pages')</th><th>@t('websites.last_problem')</th><th><span class="visually-hidden">@t('common.actions')</span></th></tr></thead>
+    <tbody>
+    @foreach ($websites as $site)
+    <tr>
+      <td><strong dir="auto">{{ $site->title }}</strong>@if (!$site->isActive) <span class="pill">@t('admin.inactive')</span>@endif<br><code class="truncate">{{ $site->origins[0] }}</code></td>
+      <td dir="auto">{{ $forums->get($site->nodeId)?->title ?? '—' }}</td>
+      <td class="num">{{ number($counts[$site->id] ?? 0) }}</td>
+      <td class="data-table__text">{{ $problems[$site->id] ?? '—' }}</td>
+      <td><a class="btn btn--small" href="{{ route('admin.websites.edit', ['id' => $site->id]) }}">@icon('edit') @t('common.edit')</a></td>
+    </tr>
+    @endforeach
+    </tbody>
+  </table>
+</div>
+@endif
+@endsection

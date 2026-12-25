@@ -1,0 +1,6 @@
+@php($links = $menus['main'] ?? [])
+@php($current = \Inferno\Layout\Menu::current($links, $routeName, $routeVariant ?? ''))
+@foreach ($links as $link)
+<a @class(['primary-nav__link', 'is-active' => $link === $current]) href="{{ $link->url }}"@if ($link->isExternal) rel="noopener"@endif>@icon($link->icon) {{ $link->title }}</a>
+@endforeach
+@hook('layout.navigation')

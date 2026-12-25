@@ -1,0 +1,8 @@
+<nav class="breadcrumbs" aria-label="@t('common.breadcrumbs')">
+  <ol>
+    <li><a href="{{ forum_list_url() }}">@t('common.forums')</a></li>
+    @foreach ($crumbs as $crumb)
+    <li><a href="{{ $crumb['url'] }}">{{ $crumb['title'] }}</a></li>
+    @endforeach
+  </ol>
+</nav>

@@ -1,0 +1,7 @@
+@extends('layouts/app')
+@section('title', t('posting.report'))
+@section('page_class', 'page--narrow')
+@section('content')
+<div class="page-header"><div class="page-header__main"><h1>@t('posting.report')</h1><p class="page-header__description"><a href="{{ route('post', ['id' => $post->id]) }}">{{ $thread->title }}</a></p></div></div>
+<div class="card card__body">@include('post/_report-form', ['post' => $post])</div>
+@endsection

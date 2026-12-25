@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="{{ lang_tag($locale) }}" dir="{{ text_direction($locale) }}" data-theme="auto">
+<head>
+@include('install/_head')
+<script type="module" src="{{ asset('js/setup.js') }}"></script>
+<title>@t('install.title')</title>
+</head>
+<body>
+<main id="main" class="page page--narrow install">
+  <header class="install__header">
+    <span class="brand__mark">@include('partials/flame')</span>
+    <div><h1>@t('install.title')</h1><p class="muted">@t('install.lead')</p></div>
+  </header>
+
+  <section class="card settings-section" aria-labelledby="requirements-title">
+    <h2 class="settings-section__title" id="requirements-title">@t('install.requirements')</h2>
+    @if ($allPassed)
+    <p class="install-checks__ok">{{ icon('check-circle') }} @t('install.all_passed', ['count' => count($checks)])</p>
+    <details class="install-checks"><summary>@t('install.show_checks')</summary>
+    @endif
+    <ul class="requirement-list" role="list">
+      @foreach ($checks as $check)
+      @php($state = $check['ok'] ? 'ok' : ($check['required'] ? 'missing' : 'warning'))
+      <li class="requirement requirement--{{ $state }}">
+        {{ icon($state === 'ok' ? 'check-circle' : ($state === 'missing' ? 'alert-circle' : 'info')) }}
+        <span>@t('install.check_' . $check['check'], ['subject' => $check['subject']])</span>
+        <span class="requirement__state">@t('install.state_' . $state)</span>
+      </li>
+      @endforeach
+    </ul>
+    @if ($allPassed)</details>@endif
+    @if ($privateAddress !== null)
+    <div @class(['notice', 'notice--danger' => $exposed, 'notice--warning' => !$exposed])>@icon('alert-circle')<div class="notice__body">@if ($exposed)@t('install.private_exposed')@else@t('install.private_unknown', ['file' => $tokenFile]) <a href="{{ $privateAddress }}" target="_blank" rel="noopener">{{ $privateAddress }}</a>@endif</div></div>
+    @endif
+    @if (!$ready)
+    <div class="notice notice--danger">@icon('alert-circle')<div class="notice__body">@t('install.not_ready') <a href="">@t('install.check_again')</a></div></div>
+    @endif
+  </section>
+
+  @if ($ready)
+  <form class="card settings-section form install-form" method="post" action="" novalidate>
+    <input type="hidden" name="_token" value="{{ $csrf }}">
+    @if (isset($errors['form']))
+    <div class="notice notice--danger" role="alert">@icon('alert-circle')<div class="notice__body">{{ $errors['form'] }}</div></div>
+    @elseif ($errors !== [])
+    <div class="notice notice--danger" role="alert">@icon('alert-circle')<div class="notice__body">@t('install.fix_errors')</div></div>
+    @endif
+
+    <fieldset class="install-step">
+      <legend class="settings-section__title">@t('install.step_token')</legend>
+      @if ($tokenAvailable)
+      @include('install/_field', ['name' => 'token', 'label' => t('install.token'), 'hint' => t('install.token_hint', ['file' => $tokenFile]), 'errors' => $errors, 'autocomplete' => 'off'])
+      @else
+      <div class="notice notice--danger">@icon('alert-circle')<div class="notice__body">@t('install.token_unwritable', ['file' => $tokenFile])</div></div>
+      @endif
+    </fieldset>
+
+    <fieldset class="install-step install-db">
+      <legend class="settings-section__title">@t('install.step_database')</legend>
+      @if ($databaseFromEnvironment !== null)
+      <p class="notice">@icon('info')<span class="notice__body">@t('install.db_from_environment', $databaseFromEnvironment)</span></p>
+      @if (isset($errors['db_driver']))<p class="field__error" role="alert">{{ icon('alert-circle') }} {{ $errors['db_driver'] }}</p>@endif
+      @else
+      @php($driver = $input['db_driver'] ?? ($drivers[0] ?? 'sqlite'))
+      <div class="cluster" role="radiogroup" aria-label="@t('install.database_engine')">
+        @foreach ($drivers as $option)
+        <label class="check"><input type="radio" name="db_driver" value="{{ $option }}" @checked($driver === $option)><span class="check__text">@t('install.driver_' . $option)</span></label>
+        @endforeach
+      </div>
+      @if (isset($errors['db_driver']))<p class="field__error" role="alert">{{ icon('alert-circle') }} {{ $errors['db_driver'] }}</p>@endif
+      <div class="install-db__sqlite">
+        @include('install/_field', ['name' => 'db_path', 'label' => t('install.db_path'), 'value' => $input['db_path'] ?? 'storage/inferno.sqlite', 'hint' => t('install.db_path_hint'), 'errors' => $errors, 'required' => false])
+      </div>
+      <div class="install-db__server form-row">
+        @include('install/_field', ['name' => 'db_host', 'label' => t('install.db_host'), 'value' => $input['db_host'] ?? 'localhost', 'hint' => t('install.db_host_hint'), 'errors' => $errors, 'required' => false])
+        @include('install/_field', ['name' => 'db_port', 'label' => t('install.db_port'), 'type' => 'number', 'value' => $input['db_port'] ?? '', 'hint' => t('install.db_port_hint'), 'errors' => $errors, 'required' => false, 'optional' => true])
+        @include('install/_field', ['name' => 'db_name', 'label' => t('install.db_name'), 'value' => $input['db_name'] ?? 'inferno', 'errors' => $errors, 'required' => false])
+        @include('install/_field', ['name' => 'db_user', 'label' => t('install.db_user'), 'value' => $input['db_user'] ?? '', 'errors' => $errors, 'required' => false, 'autocomplete' => 'off'])
+        @include('install/_field', ['name' => 'db_password', 'label' => t('install.db_password'), 'type' => 'password', 'errors' => $errors, 'required' => false, 'autocomplete' => 'off'])
+      </div>
+      @endif
+    </fieldset>
+
+    <fieldset class="install-step">
+      <legend class="settings-section__title">@t('install.step_board')</legend>
+      <div class="form-row">
+        @include('install/_field', ['name' => 'title', 'label' => t('install.board_title'), 'value' => $input['title'] ?? 'Inferno Forum', 'errors' => $errors])
+        @include('install/_field', ['name' => 'url', 'label' => t('install.board_url'), 'type' => 'url', 'value' => $input['url'] ?? $defaultUrl, 'hint' => t('install.board_url_hint'), 'errors' => $errors])
+        <div class="field">
+          <label class="field__label" for="timezone">@t('install.timezone')</label>
+          <select class="select" id="timezone" name="timezone" aria-describedby="timezone-hint" @if (!isset($input['timezone']))data-browser-zone@endif>
+            @foreach ($timezones as $zone => $label)<option value="{{ $zone }}" @selected($zone === ($input['timezone'] ?? 'UTC'))>{{ $label }}</option>@endforeach
+          </select>
+          <p class="field__hint" id="timezone-hint">@t('install.timezone_hint')</p>
+          @if (isset($errors['timezone']))<p class="field__error">{{ icon('alert-circle') }} {{ $errors['timezone'] }}</p>@endif
+        </div>
+      </div>
+    </fieldset>
+
+    @if ($mailTransports !== [])
+    <fieldset class="install-step install-mail">
+      <legend class="settings-section__title">@t('install.step_mail')</legend>
+      @php($transport = $input['mail_transport'] ?? $defaultTransport)
+      <div class="cluster" role="radiogroup" aria-label="@t('install.mail_transport')">
+        @foreach ($mailTransports as $option)
+        <label class="check"><input type="radio" name="mail_transport" value="{{ $option }}" @checked($transport === $option)><span class="check__text">@t('install.mail_' . $option)</span></label>
+        @endforeach
+      </div>
+      @if (isset($errors['mail_transport']))<p class="field__error" role="alert">{{ icon('alert-circle') }} {{ $errors['mail_transport'] }}</p>@endif
+      <div class="install-mail__smtp form-row">
+        @include('install/_field', ['name' => 'mail_host', 'label' => t('install.mail_host'), 'value' => $input['mail_host'] ?? '', 'errors' => $errors, 'required' => false])
+        <div class="field">
+          <label class="field__label" for="mail_encryption">@t('install.mail_encryption')</label>
+          <select class="select" id="mail_encryption" name="mail_encryption">
+            @foreach (['tls', 'ssl', 'none'] as $option)<option value="{{ $option }}" @selected($option === ($input['mail_encryption'] ?? 'tls'))>@t('install.mail_encryption_' . $option)</option>@endforeach
+          </select>
+        </div>
+        @include('install/_field', ['name' => 'mail_port', 'label' => t('install.mail_port'), 'type' => 'number', 'value' => $input['mail_port'] ?? '', 'hint' => t('install.mail_port_hint'), 'errors' => $errors, 'required' => false, 'optional' => true])
+        @include('install/_field', ['name' => 'mail_user', 'label' => t('install.mail_user'), 'value' => $input['mail_user'] ?? '', 'errors' => $errors, 'required' => false, 'autocomplete' => 'off'])
+        @include('install/_field', ['name' => 'mail_password', 'label' => t('install.mail_password'), 'type' => 'password', 'errors' => $errors, 'required' => false, 'autocomplete' => 'off'])
+      </div>
+      <div class="install-mail__from">
+        @include('install/_field', ['name' => 'mail_from', 'label' => t('install.mail_from'), 'type' => 'email', 'value' => $input['mail_from'] ?? $defaultSender, 'hint' => t('install.mail_from_hint'), 'errors' => $errors, 'required' => false, 'autocomplete' => 'off'])
+      </div>
+    </fieldset>
+    @endif
+
+    <fieldset class="install-step">
+      <legend class="settings-section__title">@t('install.step_admin')</legend>
+      <div class="form-row">
+        @include('install/_field', ['name' => 'admin_username', 'label' => t('install.admin_username'), 'value' => $input['admin_username'] ?? 'Admin', 'errors' => $errors, 'autocomplete' => 'username'])
+        @include('install/_field', ['name' => 'admin_email', 'label' => t('install.admin_email'), 'type' => 'email', 'value' => $input['admin_email'] ?? '', 'errors' => $errors, 'autocomplete' => 'email'])
+        @include('install/_field', ['name' => 'admin_password', 'label' => t('install.admin_password'), 'type' => 'password', 'hint' => t('install.admin_password_hint'), 'errors' => $errors, 'autocomplete' => 'new-password'])
+        @include('install/_field', ['name' => 'admin_password_confirmation', 'label' => t('install.admin_password_confirmation'), 'type' => 'password', 'errors' => $errors, 'autocomplete' => 'new-password'])
+      </div>
+    </fieldset>
+
+    <div class="form-actions"><button class="btn btn--primary btn--large" type="submit">@icon('zap') @t('install.submit')</button></div>
+  </form>
+  @endif
+</main>
+</body>
+</html>

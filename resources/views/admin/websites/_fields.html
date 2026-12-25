@@ -1,0 +1,17 @@
+<div class="form-row">
+  <div class="field"><label class="field__label" for="title">@t('websites.name')</label><input class="input" id="title" name="title" type="text" required maxlength="100" value="{{ old('title', $site?->title ?? '') }}" aria-describedby="title-hint"><p class="field__hint" id="title-hint">@t('websites.name_hint')</p>@include('partials/field-error', ['field' => 'title'])</div>
+  <div class="field"><label class="field__label" for="member">@t('websites.member')</label><input class="input" id="member" name="member" type="text" required maxlength="50" autocomplete="off" value="{{ old('member', $member) }}" aria-describedby="member-hint"><p class="field__hint" id="member-hint">@t('websites.member_hint')</p>@include('partials/field-error', ['field' => 'member'])</div>
+</div>
+<div class="field"><label class="field__label" for="origins">@t('websites.origins')</label><textarea class="textarea" id="origins" name="origins" rows="2" required spellcheck="false" autocapitalize="off" placeholder="https://blog.example" aria-describedby="origins-hint">{{ old('origins', implode("\n", $site?->origins ?? [])) }}</textarea><p class="field__hint" id="origins-hint">@t('websites.origins_hint')</p>@include('partials/field-error', ['field' => 'origins'])</div>
+<div class="field">
+  <label class="field__label" for="node_id">@t('websites.forum')</label>
+  @php($chosen = (int) old('node_id', $site?->nodeId ?? 0))
+  <select class="select" id="node_id" name="node_id" required aria-describedby="node_id-hint">
+    <option value="">@t('websites.choose_forum')</option>
+    @foreach ($forums as $entry)@if ($entry['node']->type->value === 'forum')<option value="{{ $entry['node']->id }}" @selected($chosen === $entry['node']->id)>{{ str_repeat('– ', min($entry['depth'], 4)) }}{{ $entry['node']->title }}</option>@endif @endforeach
+  </select>
+  <p class="field__hint" id="node_id-hint">@t('websites.forum_hint')</p>
+  @include('partials/field-error', ['field' => 'node_id'])
+</div>
+<label class="check"><input type="checkbox" name="starts_early" value="1" @checked(old('starts_early', $site?->startsEarly ?? false))><span class="check__text">@t('websites.starts_early')<small>@t('websites.starts_early_hint')</small></span></label>
+<label class="check"><input type="checkbox" name="is_active" value="1" @checked(old('is_active', $site?->isActive ?? true))><span class="check__text">@t('websites.is_active')<small>@t('websites.is_active_hint')</small></span></label>

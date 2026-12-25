@@ -1,0 +1,28 @@
+@extends('layouts/app')
+@section('title', t('legal.title_' . $document->kind->value))
+@section('page_class', 'page--narrow')
+@section('content')
+<div class="page-header">
+  <div class="page-header__main">
+    <h1>{{ t('legal.title_' . $document->kind->value) }}</h1>
+    <p class="page-header__description">@t('legal.version_line', ['version' => $document->version, 'date' => date_only($document->publishedAt)])@if ($acceptedAt > 0) · @t('legal.you_accepted', ['date' => date_only($acceptedAt)])@endif</p>
+  </div>
+</div>
+@if ($document->version !== $current->version)
+<p class="notice">@icon('info')<span class="notice__body">{{ t_html('legal.older_version', ['link' => new \Inferno\View\SafeHtml('<a href="' . e(route($document->kind->route())) . '">' . e(t('legal.current_version', ['version' => $current->version])) . '</a>')]) }}</span></p>
+@endif
+@if ($document->changeNote !== '')
+<p class="notice">@icon('edit')<span class="notice__body"><strong>@t('legal.change_note')</strong> {{ $document->changeNote }}</span></p>
+@endif
+<article class="card card__body message-body legal-document" dir="auto">{{ $document->html() }}</article>
+@if (count($versions) > 1)
+<details class="card card__body legal-versions mt-4">
+  <summary>@t('legal.all_versions')</summary>
+  <ul role="list">
+    @foreach ($versions as $version)
+    <li>@if ($version->version === $document->version)<strong aria-current="page">@t('legal.version_line', ['version' => $version->version, 'date' => date_only($version->publishedAt)])</strong>@else<a href="{{ route($version->kind->route(), [], $version->version === $current->version ? [] : ['version' => $version->version]) }}">@t('legal.version_line', ['version' => $version->version, 'date' => date_only($version->publishedAt)])</a>@endif@if ($version->changeNote !== '') <span class="subtle">– {{ $version->changeNote }}</span>@endif</li>
+    @endforeach
+  </ul>
+</details>
+@endif
+@endsection

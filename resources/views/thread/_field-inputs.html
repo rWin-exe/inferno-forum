@@ -1,0 +1,34 @@
+{{-- What the forum asks about its threads besides their text: an input for each field. --}}
+<div class="field-inputs" data-thread-fields>
+  @foreach ($fields as $field)
+  @php($name = $field->inputName())
+  @php($entered = old_values($name))
+  @php($described = trim(($field->description !== '' ? $name . '-hint ' : '') . ($__env->hasError($name) ? $name . '-error' : '')))
+  @if ($field->type->value === 'choices')
+  <fieldset class="field field-inputs__wide" @if ($described !== '')aria-describedby="{{ $described }}"@endif>
+    <legend class="field__label">{{ $field->title }}@if (!$field->isRequired) <small>@t('common.optional')</small>@endif</legend>
+    <div class="cluster field-inputs__options">
+      @foreach ($field->options as $id => $option)
+      <label class="check"><input type="checkbox" name="{{ $name }}[]" value="{{ $id }}" @checked(in_array((string) $id, $entered, true))><span class="check__text">{{ $option }}</span></label>
+      @endforeach
+    </div>
+    @if ($field->description !== '')<p class="field__hint" id="{{ $name }}-hint" dir="auto">{{ $field->description }}</p>@endif
+    @include('partials/field-error', ['field' => $name])
+  </fieldset>
+  @else
+  <div @class(['field', 'field-inputs__wide' => $field->type->value === 'text' && $field->maxLength > 100])>
+    <label class="field__label" for="{{ $name }}">{{ $field->label() }}@if (!$field->isRequired) <small>@t('common.optional')</small>@endif</label>
+    @if ($field->type->value === 'choice')
+    <select class="select" id="{{ $name }}" name="{{ $name }}" @required($field->isRequired) @if ($described !== '')aria-describedby="{{ $described }}"@endif @if ($__env->hasError($name))aria-invalid="true"@endif>
+      <option value="">{{ $field->isRequired ? t('thread_fields.choose') : t('thread_fields.no_answer') }}</option>
+      @foreach ($field->options as $id => $option)<option value="{{ $id }}" @selected(($entered[0] ?? '') === (string) $id)>{{ $option }}</option>@endforeach
+    </select>
+    @else
+    <input class="input" id="{{ $name }}" name="{{ $name }}" value="{{ $field->inputText($entered[0] ?? '') }}" autocomplete="off" @if ($field->type->value === 'number')type="number" step="{{ $field->step() }}" inputmode="decimal"@elseif ($field->type->value === 'date')type="date"@elseif ($field->type->value === 'url')type="url" placeholder="https://"@else type="text" maxlength="{{ $field->maxLength }}"@endif @required($field->isRequired) @if ($described !== '')aria-describedby="{{ $described }}"@endif @if ($__env->hasError($name))aria-invalid="true"@endif>
+    @endif
+    @if ($field->description !== '')<p class="field__hint" id="{{ $name }}-hint" dir="auto">{{ $field->description }}</p>@endif
+    @include('partials/field-error', ['field' => $name])
+  </div>
+  @endif
+  @endforeach
+</div>

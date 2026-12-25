@@ -1,0 +1,67 @@
+@extends('admin/_layout')
+@section('title', $notice ? t('admin.edit_notice') : t('admin.add_notice'))
+@section('heading', $notice ? t('admin.edit_notice') : t('admin.add_notice'))
+@section('actions')@if ($notice !== null)@include('admin/_translate', ['kind' => 'notice', 'id' => $notice->id])@endif @endsection
+@section('admin')
+<form class="card settings-section form" method="post" action="{{ $notice ? route('admin.notices.edit', ['id' => $notice->id]) : route('admin.notices.create') }}">
+  @csrf
+  <div class="field"><label class="field__label" for="title">@t('admin.notice_title') <small>@t('common.optional')</small></label><input class="input" id="title" name="title" maxlength="150" value="{{ old('title', $notice?->title ?? '') }}"></div>
+  <div class="field">
+    <label class="field__label" for="message">@t('admin.notice_message')</label>
+    <textarea class="textarea" id="message" name="message" maxlength="5000" required aria-describedby="message-hint" @if ($__env->hasError('message'))aria-invalid="true"@endif>{{ old('message', $notice?->message ?? '') }}</textarea>
+    <p class="field__hint" id="message-hint">@t('admin.notice_message_hint')</p>
+    @include('partials/field-error', ['field' => 'message'])
+  </div>
+  <div class="form-row">
+    <fieldset class="field">
+      <legend class="field__label">@t('admin.notice_style')</legend>
+      @php($currentStyle = old('style', $notice?->style->value ?? 'info'))
+      <div class="cluster">
+        @foreach ($styles as $style)
+        <label class="check"><input type="radio" name="style" value="{{ $style->value }}" @checked($currentStyle === $style->value)><span class="check__text">@t('admin.notice_style_' . $style->value)</span></label>
+        @endforeach
+      </div>
+    </fieldset>
+    <div class="field"><label class="field__label" for="display_order">@t('admin.display_order')</label><input class="input input--short" id="display_order" name="display_order" type="number" min="0" value="{{ old('display_order', $notice?->displayOrder ?? 10) }}"></div>
+  </div>
+  <fieldset class="field">
+    <legend class="field__label">@t('admin.notice_audience')</legend>
+    @php($audience = old('audience', $notice?->audience->value ?? 'all'))
+    @foreach (['all', 'guests', 'members', 'staff'] as $choice)
+    <label class="check"><input type="radio" name="audience" value="{{ $choice }}" @checked($audience === $choice)><span class="check__text">@t('admin.notice_audience_' . $choice)</span></label>
+    @endforeach
+    <p class="field__hint">@t('admin.notice_groups_hint')</p>
+    <div class="cluster">
+      @foreach ($groups as $groupId => $groupTitle)
+      <label class="check"><input type="checkbox" name="group_ids[]" value="{{ $groupId }}" @checked(in_array((int) $groupId, $notice?->groupIds ?? [], true))><span class="check__text">{{ $groupTitle }}</span></label>
+      @endforeach
+    </div>
+  </fieldset>
+  <div class="field">
+    <label class="field__label" for="max_messages">@t('admin.notice_max_messages')</label>
+    <input class="input input--short" id="max_messages" name="max_messages" type="number" min="0" max="1000000" inputmode="numeric" aria-describedby="max_messages-hint" value="{{ old('max_messages', $notice?->maxMessages ?? 0) }}">
+    <p class="field__hint" id="max_messages-hint">@t('admin.notice_max_messages_hint')</p>
+    @include('partials/field-error', ['field' => 'max_messages'])
+  </div>
+  <div class="form-row">
+    <div class="field">
+      <label class="field__label" for="starts_at">@t('admin.notice_starts_at') <small>@t('common.optional')</small></label>
+      <input class="input" id="starts_at" name="starts_at" type="datetime-local" aria-describedby="notice-times-hint" @if ($__env->hasError('starts_at'))aria-invalid="true"@endif value="{{ old('starts_at', $startsAt) }}">
+      @include('partials/field-error', ['field' => 'starts_at'])
+    </div>
+    <div class="field">
+      <label class="field__label" for="ends_at">@t('admin.notice_ends_at') <small>@t('common.optional')</small></label>
+      <input class="input" id="ends_at" name="ends_at" type="datetime-local" aria-describedby="notice-times-hint" @if ($__env->hasError('ends_at'))aria-invalid="true"@endif value="{{ old('ends_at', $endsAt) }}">
+      @include('partials/field-error', ['field' => 'ends_at'])
+    </div>
+  </div>
+  <p class="field__hint" id="notice-times-hint">@t('admin.notice_times_hint', ['zone' => $timezone])</p>
+  <label class="switch"><input type="checkbox" name="start_page_only" value="1" @checked($notice?->startPageOnly ?? false)><span class="check__text">@t('admin.notice_start_page_only')</span></label>
+  <label class="switch"><input type="checkbox" name="dismissible" value="1" @checked($notice?->dismissible ?? true)><span class="check__text">@t('admin.notice_dismissible')</span></label>
+  <label class="switch"><input type="checkbox" name="active" value="1" @checked($notice?->active ?? true)><span class="check__text">@t('admin.notice_active_label')</span></label>
+  @if ($notice)
+  <label class="switch"><input type="checkbox" name="show_again" value="1"><span class="check__text">@t('admin.notice_show_again')<small>@t('admin.notice_show_again_hint')</small></span></label>
+  @endif
+  <div class="form-actions"><a class="btn btn--ghost" href="{{ route('admin.notices') }}">@t('common.cancel')</a><button class="btn btn--primary" type="submit">@t('common.save')</button></div>
+</form>
+@endsection

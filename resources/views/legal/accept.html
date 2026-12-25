@@ -1,0 +1,29 @@
+@extends('layouts/app')
+@section('title', t('legal.accept_title'))
+@section('page_class', 'page--narrow')
+@section('content')
+<div class="page-header">
+  <div class="page-header__main">
+    <h1>{{ $firstTime ? t('legal.accept_title_first') : t('legal.accept_title') }}</h1>
+    <p class="page-header__description">{{ $firstTime ? t('legal.accept_lead_first') : t('legal.accept_lead') }}</p>
+  </div>
+</div>
+<form class="card card__body stack" method="post" action="{{ route('legal.accept.submit') }}">
+  @csrf
+  <input type="hidden" name="return" value="{{ $return }}">
+  @foreach ($current as $kind => $document)<input type="hidden" name="legal_version[{{ $kind }}]" value="{{ $document->version }}">@endforeach
+  @foreach ($documents as $document)
+  @if ($document !== null)
+  <details class="legal-preview">
+    <summary><strong>{{ t('legal.title_' . $document->kind->value) }}</strong> <span class="subtle small">@t('legal.version_line', ['version' => $document->version, 'date' => date_only($document->publishedAt)])</span></summary>
+    @if ($document->changeNote !== '')<p class="legal-preview__note"><strong>@t('legal.change_note')</strong> {{ $document->changeNote }}</p>@endif
+    <div class="message-body legal-document" dir="auto">{{ $document->html() }}</div>
+  </details>
+  @endif
+  @endforeach
+  <label class="check"><input type="checkbox" name="accept" value="1" required><span class="check__text">@t('legal.accept_checkbox')</span></label>
+  @include('partials/field-error', ['field' => 'accept'])
+  <div class="form-actions"><button class="btn btn--primary" type="submit">@icon('check') @t('legal.accept_button')</button></div>
+</form>
+<p class="subtle small mt-4">@t('legal.accept_alternative') <a href="{{ route('account.privacy') }}">@t('privacy.delete_title')</a></p>
+@endsection

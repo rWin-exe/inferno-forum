@@ -1,0 +1,6 @@
+@extends('emails/layout')
+@section('body')
+<p>@t('emails.greeting', ['name' => $name])</p>
+<p>@t('emails.verify_body')</p>
+<p><a href="{{ $url }}" style="display:inline-block;padding:12px 22px;background:#d4552b;color:#ffffff;border-radius:10px;text-decoration:none;font-weight:600;">@t('emails.verify_button')</a></p>
+@endsection

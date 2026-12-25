@@ -1,0 +1,62 @@
+{
+    "name": "inferno/inferno-forum",
+    "description": "Modern community forum software for PHP 8.6: fast, secure and accessible, on SQLite, MariaDB, MySQL or PostgreSQL, with no runtime dependencies.",
+    "type": "project",
+    "license": "MPL-2.0",
+    "homepage": "https://github.com/rWin-exe/inferno-forum",
+    "keywords": [
+        "forum",
+        "forum-software",
+        "community",
+        "discussion-board",
+        "message-board",
+        "bulletin-board",
+        "php86",
+        "sqlite",
+        "mariadb",
+        "postgresql"
+    ],
+    "readme": "README.md",
+    "authors": [
+        {
+            "name": "Inferno Forum contributors",
+            "homepage": "https://github.com/rWin-exe/inferno-forum/graphs/contributors"
+        }
+    ],
+    "support": {
+        "issues": "https://github.com/rWin-exe/inferno-forum/issues",
+        "source": "https://github.com/rWin-exe/inferno-forum",
+        "docs": "https://github.com/rWin-exe/inferno-forum/tree/main/docs",
+        "security": "https://github.com/rWin-exe/inferno-forum/security/policy"
+    },
+    "require": {
+        "php": ">=8.6.0",
+        "ext-ctype": "*",
+        "ext-fileinfo": "*",
+        "ext-gd": "*",
+        "ext-intl": "*",
+        "ext-json": "*",
+        "ext-mbstring": "*",
+        "ext-openssl": "*",
+        "ext-pdo": "*",
+        "ext-sodium": "*",
+        "ext-uri": "*",
+        "ext-dom": "*",
+        "ext-zip": "*"
+    },
+    "suggest": {
+        "ext-pdo_sqlite": "SQLite storage (small communities, development, tests)",
+        "ext-pdo_mysql": "MySQL 8.0+ / MariaDB 10.11+ storage",
+        "ext-pdo_pgsql": "PostgreSQL 14+ storage"
+    },
+    "autoload": {
+        "files": [
+            "src/autoload.php"
+        ]
+    },
+    "scripts": {
+        "test": "php tools/phpunit.phar",
+        "analyse": "php -d memory_limit=1G tools/phpstan.phar analyse --no-progress",
+        "tools": "bash tools/install.sh"
+    }
+}

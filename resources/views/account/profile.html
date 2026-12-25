@@ -1,0 +1,107 @@
+@extends('account/_layout')
+@section('title', t('account.nav_profile'))
+@section('settings')
+<section class="settings-section">
+  <h2 class="settings-section__title">@t('account.avatar')</h2>
+  <p class="settings-section__lead">@t('account.avatar_lead')</p>
+  <div class="cluster">
+    {{ avatar($user, 'l') }}
+    @can(Permission::UploadAvatar)
+    <form method="post" action="{{ route('account.avatar') }}" enctype="multipart/form-data" class="cluster">
+      @csrf
+      <label class="btn">@icon('upload') @t('account.avatar_choose')<input class="visually-hidden" type="file" name="avatar" accept="image/jpeg,image/png,image/webp,image/gif" required data-autosubmit-file data-longest-side="1536"></label>
+      <noscript><button class="btn btn--primary" type="submit">@t('common.save')</button></noscript>
+    </form>
+    @if ($user->avatarVersion > 0)
+    <form method="post" action="{{ route('account.avatar') }}">@csrf<input type="hidden" name="delete" value="1"><button class="btn btn--ghost" type="submit">@icon('trash') @t('account.avatar_remove')</button></form>
+    @endif
+    @endcan
+  </div>
+  @include('partials/field-error', ['field' => 'avatar'])
+</section>
+@can(Permission::ChangeUsername)
+<form class="settings-section form" id="change-username" method="post" action="{{ route('account.username') }}">
+  @csrf
+  <div>
+    <h2 class="settings-section__title">@t('account.username')</h2>
+    <p class="settings-section__lead">@t('account.username_lead')@if ($formerNameDays > 0) @t('account.username_hold', ['days' => $formerNameDays])@endif</p>
+  </div>
+  @if ($nextNameChange > 0)
+  <div class="notice notice--info">@icon('clock')<div class="notice__body">@t('account.username_wait', ['date' => date_only($nextNameChange)])</div></div>
+  @else
+  <div class="form-row">
+    <div class="field"><label class="field__label" for="new-username">@t('account.new_username')</label><input class="input" id="new-username" name="username" maxlength="50" autocomplete="username" autocapitalize="none" spellcheck="false" required value="{{ old('username', $user->username) }}">@if ($nameChangeDays > 0)<p class="field__hint">@t('account.username_interval', ['days' => $nameChangeDays])</p>@endif @include('partials/field-error', ['field' => 'username'])</div>
+  </div>
+  <div class="form-actions"><button class="btn btn--primary" type="submit">@icon('at-sign') @t('account.change_username')</button></div>
+  @endif
+  @if ($formerNames !== [])
+  <p class="subtle">@t('account.former_names') @foreach ($formerNames as $i => $change)@if ($i > 0), @endif<span title="{{ date_only($change['changed_at']) }}">{{ $change['old_name'] }}</span>@endforeach</p>
+  @endif
+</form>
+@endcan
+<form class="settings-section form" method="post" action="{{ route('account') }}">
+  @csrf
+  <div>
+    <h2 class="settings-section__title">@t('account.profile_details')</h2>
+    <p class="settings-section__lead">@t('account.profile_lead')</p>
+  </div>
+  <div class="form-row">
+    <div class="field"><label class="field__label" for="location">@t('account.location') <small>@t('common.optional')</small></label><input class="input" id="location" name="location" maxlength="100" value="{{ old('location', $user->location) }}"></div>
+    <div class="field"><label class="field__label" for="website">@t('account.website') <small>@t('common.optional')</small></label><input class="input" id="website" name="website" type="url" maxlength="255" placeholder="https://" value="{{ old('website', $user->website) }}">@include('partials/field-error', ['field' => 'website'])</div>
+  </div>
+  @can(Permission::CustomTitle)
+  <div class="field"><label class="field__label" for="custom_title">@t('account.custom_title') <small>@t('common.optional')</small></label><input class="input" id="custom_title" name="custom_title" maxlength="100" value="{{ old('custom_title', $user->customTitle) }}"></div>
+  @endcan
+  <div class="field"><label class="field__label" for="about">@t('account.about') <small>@t('common.optional')</small></label><textarea class="textarea" id="about" name="about" maxlength="5000">{{ old('about', $user->about) }}</textarea></div>
+  @php($birthday = $user->birthday)
+  @php($birthDay = (string) old('birth_day', $birthday !== null ? (string) $birthday->day : ''))
+  @php($birthMonth = (string) old('birth_month', $birthday !== null ? (string) $birthday->month : ''))
+  <fieldset class="field" aria-describedby="birthday-hint{{ $__env->hasError('birthday') ? ' birthday-error' : '' }}" data-birthday-field>
+    <legend class="field__label">@icon('cake') @t('account.birthday') <small>@t('common.optional')</small></legend>
+    <div class="birthday-inputs">
+      <div class="birthday-inputs__part"><label for="birth_day">@t('account.birth_day')</label>
+        <select class="select" id="birth_day" name="birth_day" autocomplete="bday-day" @if ($__env->hasError('birthday'))aria-invalid="true"@endif>
+          <option value="">–</option>
+          @foreach (range(1, 31) as $day)<option value="{{ $day }}" @selected($birthDay === (string) $day)>{{ $day }}</option>@endforeach
+        </select>
+      </div>
+      <div class="birthday-inputs__part"><label for="birth_month">@t('account.birth_month')</label>
+        <select class="select" id="birth_month" name="birth_month" autocomplete="bday-month" @if ($__env->hasError('birthday'))aria-invalid="true"@endif>
+          <option value="">–</option>
+          @foreach (month_names() as $month => $name)<option value="{{ $month }}" @selected($birthMonth === (string) $month)>{{ $name }}</option>@endforeach
+        </select>
+      </div>
+      <div class="birthday-inputs__part"><label for="birth_year">@t('account.birth_year') <small>@t('common.optional')</small></label>
+        <input class="input" id="birth_year" name="birth_year" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="bday-year" @if ($__env->hasError('birthday'))aria-invalid="true"@endif value="{{ old('birth_year', $birthday !== null && $birthday->year > 0 ? (string) $birthday->year : '') }}">
+      </div>
+    </div>
+    <p class="field__hint" id="birthday-hint">@t('account.birthday_hint')</p>
+    @include('partials/field-error', ['field' => 'birthday'])
+  </fieldset>
+  @foreach ($profileFields as $field)
+  @php($name = $field->inputName())
+  @php($hint = $field->description !== '' ? $field->description : '')
+  @php($describedBy = trim(($hint !== '' ? $name . '-hint ' : '') . $name . '-audience' . ($__env->hasError($name) ? ' ' . $name . '-error' : '')))
+  <div class="field" data-profile-field="{{ $field->id }}">
+    <label class="field__label" for="{{ $name }}">{{ $field->title }}@if (!$field->isRequired) <small>@t('common.optional')</small>@endif</label>
+    @if ($field->type === 'textarea')
+    <textarea class="textarea" id="{{ $name }}" name="{{ $name }}" maxlength="{{ $field->maxLength }}" @if ($field->isRequired)required @endif aria-describedby="{{ $describedBy }}" @if ($__env->hasError($name))aria-invalid="true"@endif>{{ old($name, $fieldValues[$field->id] ?? '') }}</textarea>
+    @elseif ($field->type === 'choice')
+    <select class="select select--auto" id="{{ $name }}" name="{{ $name }}" @if ($field->isRequired)required @endif aria-describedby="{{ $describedBy }}" @if ($__env->hasError($name))aria-invalid="true"@endif>
+      <option value="">@t('profile_fields.no_choice')</option>
+      @foreach ($field->choices as $choice)<option value="{{ $choice }}" @selected(old($name, $fieldValues[$field->id] ?? '') === $choice)>{{ $field->shown($choice) }}</option>@endforeach
+    </select>
+    @else
+    <input class="input" id="{{ $name }}" name="{{ $name }}" @if ($field->type === 'url')type="url" placeholder="https://" inputmode="url"@endif maxlength="{{ $field->maxLength }}" @if ($field->isRequired)required @endif aria-describedby="{{ $describedBy }}" @if ($__env->hasError($name))aria-invalid="true"@endif value="{{ old($name, $fieldValues[$field->id] ?? '') }}">
+    @endif
+    @if ($hint !== '')<p class="field__hint" id="{{ $name }}-hint">{{ $hint }}</p>@endif
+    <p class="field__hint" id="{{ $name }}-audience">@icon($field->audience === 'everyone' ? 'globe' : ($field->audience === 'members' ? 'users' : 'lock')) @t('profile_fields.audience_hint_' . $field->audience)</p>
+    @include('partials/field-error', ['field' => $name])
+  </div>
+  @endforeach
+  @can(Permission::UseSignature)
+  <div class="field"><label class="field__label" for="signature">@t('posting.signature') <small>@t('common.optional')</small></label><textarea class="textarea" id="signature" name="signature" maxlength="500">{{ old('signature', $user->signature) }}</textarea><p class="field__hint">@t('account.signature_hint')</p>@include('partials/field-error', ['field' => 'signature'])</div>
+  @endcan
+  <div class="form-actions"><button class="btn btn--primary" type="submit">@t('common.save_changes')</button></div>
+</form>
+@endsection

@@ -1,0 +1,47 @@
+@extends('admin/_layout')
+@section('title', t('admin.nav_groups'))
+@section('heading', t('admin.nav_groups'))
+@section('actions')<a class="btn" href="{{ route('admin.permissions.explain') }}">@icon('search') @t('admin.explain_link')</a> <a class="btn btn--primary" href="{{ route('admin.groups.create') }}">@icon('plus') @t('admin.add_group')</a>@endsection
+@section('admin')
+<div class="card table-scroll">
+  <table class="data-table">
+    <thead><tr><th>@t('admin.group')</th><th class="num">@t('admin.members_primary')</th><th class="num">@t('admin.members_secondary')</th><th><span class="visually-hidden">@t('common.actions')</span></th></tr></thead>
+    <tbody>
+    @foreach ($groups as $g)
+    <tr>
+      <td><strong @class(['username', 'username--' . $g['style'] => $g['style'] !== ''])>{{ $g['title'] }}</strong>@if ($g['is_system']) <span class="pill">@t('admin.system_group')</span>@endif @if ($g['is_staff'])<span class="pill pill--accent">@t('common.staff')</span>@endif @if ($g['access'] !== 'internal')<a class="pill" href="{{ route('group', ['id' => $g['id']]) }}" title="@t('groups.access_' . $g['access'] . '_hint')">@icon('users') @t('groups.access_' . $g['access'])</a>@endif @if ((bool) $g['ladder_titles'])<span class="pill">@t('admin.uses_ladder')</span>@endif @if ($g['mention_name'] !== '')<span class="pill" title="@t('admin.group_mention_name')">{{ '@' . $g['mention_name'] }}</span>@endif @if ((int) $g['upload_quota_mb'] > 0)<span class="pill">@t('admin.group_upload_quota_pill', ['size' => bytes((int) $g['upload_quota_mb'] * 1048576)])</span>@endif</td>
+      <td class="num">{{ number((int) $g['primary_count']) }}</td>
+      <td class="num">{{ number((int) $g['secondary_count']) }}</td>
+      <td><div class="cluster">
+        <a class="btn btn--small" href="{{ route('admin.groups.edit', ['id' => $g['id']]) }}">@icon('edit') @t('common.edit')</a>
+        <a class="btn btn--small" href="{{ route('admin.groups.permissions', ['id' => $g['id']]) }}">@icon('shield') @t('admin.permissions')</a>
+        @if (!$g['is_system'])<form method="post" action="{{ route('admin.groups.delete', ['id' => $g['id']]) }}" data-confirm="@t('admin.group_delete_confirm')">@csrf<button class="btn btn--small btn--danger" type="submit" aria-label="@t('common.delete')">@icon('trash')</button></form>@endif
+      </div></td>
+    </tr>
+    @endforeach
+    </tbody>
+  </table>
+</div>
+<section class="card settings-section" id="title-ladder" aria-labelledby="title-ladder-heading">
+  <h2 id="title-ladder-heading">@t('admin.title_ladder')</h2>
+  <p class="muted">@t('admin.title_ladder_lead')</p>
+  <form class="form" method="post" action="{{ route('admin.groups.ladder') }}">
+    @csrf
+    <div class="table-scroll">
+      <table class="data-table ladder-table">
+        <thead><tr><th scope="col">@t('admin.ladder_from')</th><th scope="col">@t('admin.ladder_title')</th></tr></thead>
+        <tbody>
+        @foreach ([...$ladder, null, null, null] as $i => $step)
+        <tr>
+          <td><input class="input ladder-table__count" type="number" inputmode="numeric" min="0" max="10000000" name="ladder[{{ $i }}][min]" value="{{ $step['min_messages'] ?? '' }}" aria-label="@t('admin.ladder_from_step', ['step' => $i + 1])"></td>
+          <td><input class="input" name="ladder[{{ $i }}][title]" maxlength="100" value="{{ $step['title'] ?? '' }}" aria-label="@t('admin.ladder_title_step', ['step' => $i + 1])"></td>
+        </tr>
+        @endforeach
+        </tbody>
+      </table>
+    </div>
+    <p class="field__hint">@t('admin.title_ladder_hint', ['max' => $maxSteps])</p>
+    <div class="form-actions"><button class="btn btn--primary" type="submit">@t('admin.title_ladder_save')</button></div>
+  </form>
+</section>
+@endsection

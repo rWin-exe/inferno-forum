@@ -1,0 +1,50 @@
+@extends('admin/_layout')
+@section('title', t('statistics.title'))
+@section('heading', t('statistics.title'))
+@section('actions')<a class="btn" href="{{ route('admin.statistics.export') }}">@icon('download') @t('statistics.export')</a>@endsection
+@section('admin')
+<nav class="tabs" aria-label="@t('statistics.range')">
+  @foreach ($ranges as $case)<a class="tabs__link" href="{{ route('admin.statistics', [], ['range' => $case->value]) }}" @if ($case === $range)aria-current="page"@endif>@t('statistics.range_' . $case->value)</a>@endforeach
+</nav>
+@if ($report['since'] === null)
+<p class="notice">@icon('info')<span class="notice__body">@t('statistics.empty')</span></p>
+@else
+<div class="chart-cards">
+  @foreach ($report['series'] as $series)
+  @include('admin/_chart', ['series' => $series, 'periods' => $report['periods'], 'range' => $range])
+  @endforeach
+</div>
+<details class="card chart-table">
+  <summary class="chart-table__summary">@t('statistics.as_table')</summary>
+  <div class="table-scroll">
+    <table class="data-table">
+      <thead><tr><th>@t('statistics.period')</th>@foreach ($report['series'] as $series)<th class="num">@t('statistics.' . $series->measure->value)</th>@endforeach</tr></thead>
+      <tbody>
+      @foreach (array_reverse($report['periods'], true) as $i => $period)
+      <tr><th scope="row">{{ $period->name }}@if ($period->isRunning) <span class="subtle small">@t('statistics.so_far')</span>@endif</th>@foreach ($report['series'] as $series)<td class="num">@if ($series->values[$i] === null)<span class="subtle" aria-label="@t('statistics.unknown')">–</span>@else{{ number((int) round($series->values[$i])) }}@endif</td>@endforeach</tr>
+      @endforeach
+      </tbody>
+    </table>
+  </div>
+</details>
+<p class="field__hint">@t('statistics.hint')</p>
+@if ($forums !== [] || $members !== [])
+<div class="form-row">
+  <section class="card" aria-labelledby="busy-forums">
+    <div class="card__header"><h2 class="card__title" id="busy-forums">@icon('folder') @t('statistics.forums')</h2></div>
+    <div class="table-scroll"><table class="data-table">
+      <thead><tr><th>@t('forum.forum')</th><th class="num">@t('statistics.threads')</th><th class="num">@t('statistics.posts')</th></tr></thead>
+      <tbody>@foreach ($forums as $row)<tr><td><a href="{{ route('forum', ['id' => $row['forum']->id, 'slug' => $row['forum']->slug]) }}" dir="auto">{{ $row['forum']->title }}</a></td><td class="num">{{ number($row['threads']) }}</td><td class="num">{{ number($row['posts']) }}</td></tr>@endforeach</tbody>
+    </table></div>
+  </section>
+  <section class="card" aria-labelledby="busy-members">
+    <div class="card__header"><h2 class="card__title" id="busy-members">@icon('users') @t('statistics.members')</h2></div>
+    <div class="table-scroll"><table class="data-table">
+      <thead><tr><th>@t('auth.username')</th><th class="num">@t('statistics.posts')</th></tr></thead>
+      <tbody>@foreach ($members as $row)@if (isset($people[$row['id']]))<tr><td><a class="cluster" href="{{ member_url($people[$row['id']]) }}">{{ avatar($people[$row['id']], 's') }} <strong dir="auto">{{ $people[$row['id']]->username }}</strong></a></td><td class="num">{{ number($row['posts']) }}</td></tr>@endif@endforeach</tbody>
+    </table></div>
+  </section>
+</div>
+@endif
+@endif
+@endsection

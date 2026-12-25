@@ -1,0 +1,16 @@
+@if ($readers !== null && ($readers['members'] !== [] || $readers['guest_count'] > 0))
+<section class="readers" aria-labelledby="readers-title">
+  <h2 class="readers__title" id="readers-title">@icon('eye') {{ $title }}</h2>
+  <ul class="readers__list" role="list">
+    @foreach ($readers['members'] as $member)
+    <li>{{ user_link($member) }}</li>
+    @endforeach
+    @if ($readers['more'] > 0)
+    <li class="subtle">@t('forum.readers_more', ['count' => $readers['more']])</li>
+    @endif
+    @if ($readers['guest_count'] > 0)
+    <li class="subtle">@t('common.guests_count', ['count' => $readers['guest_count']])</li>
+    @endif
+  </ul>
+</section>
+@endif

@@ -1,0 +1,37 @@
+@extends('admin/_layout')
+@section('title', $prefix ? $prefix->title : t('admin.add_prefix'))
+@section('heading', $prefix ? t('admin.edit_prefix', ['prefix' => $prefix->title]) : t('admin.add_prefix'))
+@section('actions')@if ($prefix !== null)@include('admin/_translate', ['kind' => 'prefix', 'id' => $prefix->id])@endif @endsection
+@section('admin')
+<form class="card settings-section form" method="post" action="{{ $prefix ? route('admin.prefixes.edit', ['id' => $prefix->id]) : route('admin.prefixes.create') }}">
+  @csrf
+  <div class="form-row">
+    <div class="field"><label class="field__label" for="title">@t('admin.prefix_title')</label><input class="input" id="title" name="title" required maxlength="50" value="{{ old('title', $prefix?->title ?? '') }}">@include('partials/field-error', ['field' => 'title'])</div>
+    <div class="field"><label class="field__label" for="display_order">@t('admin.display_order')</label><input class="input" id="display_order" name="display_order" type="number" min="0" value="{{ old('display_order', $prefix?->displayOrder ?? 10) }}"></div>
+  </div>
+  <fieldset class="field">
+    <legend class="field__label">@t('admin.prefix_style')</legend>
+    <p class="field__hint">@t('admin.prefix_style_hint')</p>
+    @php($current = old('style', $prefix?->style->value ?? 'neutral'))
+    <div class="style-choices">
+      @foreach ($styles as $style)
+      <label class="style-choice"><input type="radio" name="style" value="{{ $style->value }}" @checked($current === $style->value)><span class="prefix prefix--{{ $style->value }}">@t('admin.prefix_style_' . $style->value)</span></label>
+      @endforeach
+    </div>
+  </fieldset>
+  <fieldset class="field">
+    <legend class="field__label">@t('admin.prefix_forums')</legend>
+    <p class="field__hint">@t('admin.prefix_forums_hint')</p>
+    <div class="stack stack--tight">
+      @foreach ($forums as $entry)
+      @if ($entry['node']->type->value === 'forum')
+      <label class="check node-indent node-indent--{{ min($entry['depth'], 5) }}"><input type="checkbox" name="node_ids[]" value="{{ $entry['node']->id }}" @checked(in_array($entry['node']->id, $selected, true))><span class="check__text" dir="auto">{{ $entry['node']->title }}</span></label>
+      @else
+      <p class="node-indent node-indent--{{ min($entry['depth'], 5) }} subtle">@icon('folder') {{ $entry['node']->title }}</p>
+      @endif
+      @endforeach
+    </div>
+  </fieldset>
+  <div class="form-actions"><a class="btn btn--ghost" href="{{ route('admin.prefixes') }}">@t('common.cancel')</a><button class="btn btn--primary" type="submit">@t('common.save')</button></div>
+</form>
+@endsection

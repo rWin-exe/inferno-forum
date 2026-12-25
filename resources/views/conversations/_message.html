@@ -1,0 +1,48 @@
+@php($author = $message->author)
+<article id="message-{{ $message->id }}" @class(['post', 'is-new' => $isNew ?? false]) data-post="{{ $message->id }}" data-author="{{ $message->username }}" aria-labelledby="message-{{ $message->id }}-author">
+  <div class="post__layout">
+    <header class="post__author">
+      <span @class(['avatar-wrap', 'online-dot' => $author?->isOnline])>{{ avatar($author, 'm', link: true) }}</span>
+      <div class="post__author-info">
+        <div class="post__author-name" id="message-{{ $message->id }}-author">{{ user_link($author) }}</div>
+        @if ($author && $author->title !== '')<span class="user-title" dir="auto">{{ $author->title }}</span>@endif
+        @if ($author && $author->isStaff && $author->styleClass !== '')<span class="staff-badge staff-badge--{{ $author->styleClass }}">@t('common.staff')</span>@endif
+        @if ($author && $author->id > 0)
+        <dl class="post__author-stats">
+          <dt>@t('common.joined')</dt><dd>{{ month_year($author->joinedAt) }}</dd>
+          <dt>@t('common.messages')</dt><dd>{{ number($author->messageCount) }}</dd>
+        </dl>
+        @endif
+      </div>
+    </header>
+    <div class="post__main">
+      <div class="post__header">
+        <a href="{{ route('conversation.message', ['id' => $message->id]) }}" class="nowrap">{{ ago($message->createdAt) }}</a>
+        <div class="post__header-right">
+          <a href="{{ route('conversation.message', ['id' => $message->id]) }}" data-copy-link>@t('conversations.message_number', ['number' => $position + 1])</a>
+        </div>
+      </div>
+      <div class="post__body message-body" data-post-body dir="auto">{{ $message->html() }}</div>
+      @if (($attachments[$message->id] ?? []) !== [])
+      <div class="post__attachments" aria-label="@t('posting.attachments')">@include('thread/_attachments', ['files' => $attachments[$message->id]])</div>
+      @endif
+      @if ($author && $author->signatureHtml !== '' && ($visitor->user->showSignatures ?? true))
+      <div class="post__signature message-body" aria-label="@t('posting.signature')" dir="auto">{{ message_html($author->signatureHtml) }}</div>
+      @endif
+      @php($reportable = ($canReport ?? false) && $message->userId !== $visitor->id)
+      @if (($canReply ?? false) || $reportable)
+      <footer class="post__footer">
+        <div></div>
+        <div class="post__actions">
+          @if ($canReply ?? false)
+          <a class="post-action" href="{{ route('conversation.message.quote', ['id' => $message->id]) }}" data-quote="{{ $message->id }}">@icon('quote') @t('posting.quote')</a>
+          @endif
+          @if ($reportable)
+          <a class="post-action" href="{{ route('conversation.message.report', ['id' => $message->id]) }}">@icon('flag')<span class="visually-hidden">@t('conversations.report_message')</span></a>
+          @endif
+        </div>
+      </footer>
+      @endif
+    </div>
+  </div>
+</article>

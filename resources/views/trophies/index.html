@@ -1,0 +1,25 @@
+@extends('layouts/app')
+@section('title', t('trophies.title'))
+@section('content')
+<div class="page-header">
+  <div class="page-header__main">
+    <h1>@t('trophies.title')</h1>
+    <p class="page-header__description">@t('trophies.lead')</p>
+  </div>
+  @auth
+  <div class="page-header__actions"><a class="btn" href="{{ route('member', ['id' => $visitor->id, 'slug' => \Inferno\Support\Str::slug($visitor->username)], ['tab' => 'trophies']) }}">@icon('award') @t('trophies.mine')</a></div>
+  @endauth
+</div>
+<div class="card">
+@if ($trophies === [])
+  <div class="empty"><span class="empty__icon">@icon('trophy')</span><strong>@t('trophies.none')</strong></div>
+@else
+  <ul class="trophy-list" role="list">
+    @foreach ($trophies as $trophy)
+    @php($requirements = $trophy->criteria->describe(\Inferno\View\Runtime::translator()))
+    @include('trophies/_trophy', ['trophy' => $trophy, 'meta' => ($requirements === [] ? t('trophies.no_requirements') : t('trophies.requires', ['list' => implode(', ', $requirements)])) . ' · ' . t('trophies.holders', ['count' => $holders[$trophy->id] ?? 0]) . (in_array($trophy->id, $earned, true) ? ' · ' . t('trophies.you_have_it') : '')])
+    @endforeach
+  </ul>
+@endif
+</div>
+@endsection

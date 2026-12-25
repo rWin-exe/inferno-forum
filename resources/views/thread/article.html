@@ -1,0 +1,51 @@
+@extends('layouts/app')
+@section('title', t('articles.about') . ' · ' . $thread->title)
+@section('page_class', 'page--narrow')
+@section('robots', 'noindex')
+@section('content')
+@include('partials/breadcrumbs', ['crumbs' => $crumbs])
+<div class="page-header">
+  <div class="page-header__main">
+    <h1>@t('articles.about')</h1>
+    <p class="page-header__description">@t('articles.about_lead')</p>
+  </div>
+</div>
+@php($choice = (int) old('cover', $chosen))
+<form class="card card__body form" method="post" action="{{ route('thread.article', ['id' => $thread->id]) }}" novalidate>
+  @csrf
+  <fieldset class="field" aria-describedby="cover-hint @if ($__env->hasError('cover'))cover-error@endif">
+    <legend class="field__label">@t('articles.cover')</legend>
+    <div class="cover-choice">
+      <label class="cover-choice__option">
+        <span class="cover-choice__image">@if ($images !== [])<img src="{{ route($images[0]->hasThumbnail ? 'attachment.thumbnail' : 'attachment', ['id' => $images[0]->id]) }}" alt="" loading="lazy">@else@icon('image')@endif</span>
+        <span class="check"><input type="radio" name="cover" value="0" @checked($choice === 0)><span class="check__text">@t('articles.cover_first')</span></span>
+      </label>
+      @foreach ($images as $image)
+      <label class="cover-choice__option">
+        <span class="cover-choice__image"><img src="{{ route($image->hasThumbnail ? 'attachment.thumbnail' : 'attachment', ['id' => $image->id]) }}" alt="" loading="lazy"></span>
+        <span class="check"><input type="radio" name="cover" value="{{ $image->id }}" @checked($choice === $image->id)><span class="check__text">{{ $image->filename }}</span></span>
+      </label>
+      @endforeach
+      <label class="cover-choice__option">
+        <span class="cover-choice__image">@icon('eye-off')</span>
+        <span class="check"><input type="radio" name="cover" value="-1" @checked($choice === -1)><span class="check__text">@t('articles.cover_none')</span></span>
+      </label>
+    </div>
+    <p class="field__hint" id="cover-hint">@t('articles.cover_hint') <a href="{{ route('post.edit', ['id' => $thread->firstPostId]) }}">@t('articles.edit_text')</a></p>
+    @include('partials/field-error', ['field' => 'cover'])
+  </fieldset>
+  <div class="field">
+    <label class="field__label" for="cover_alt">@t('articles.cover_alt') <small>@t('common.optional')</small></label>
+    <input class="input" id="cover_alt" name="cover_alt" maxlength="{{ \Inferno\Forum\Articles::ALT_LENGTH }}" value="{{ old('cover_alt', $article->coverAlt) }}" aria-describedby="cover_alt-hint @if ($__env->hasError('cover_alt'))cover_alt-error@endif" @if ($__env->hasError('cover_alt'))aria-invalid="true"@endif>
+    <p class="field__hint" id="cover_alt-hint">@t('articles.cover_alt_hint')</p>
+    @include('partials/field-error', ['field' => 'cover_alt'])
+  </div>
+  <div class="field">
+    <label class="field__label" for="teaser">@t('articles.teaser') <small>@t('common.optional')</small></label>
+    <textarea class="textarea" id="teaser" name="teaser" rows="3" maxlength="{{ \Inferno\Forum\Articles::TEASER_LENGTH }}" placeholder="{{ $article->opening }}" aria-describedby="teaser-hint @if ($__env->hasError('teaser'))teaser-error@endif" @if ($__env->hasError('teaser'))aria-invalid="true"@endif>{{ old('teaser', $article->teaser) }}</textarea>
+    <p class="field__hint" id="teaser-hint">@t('articles.teaser_hint')</p>
+    @include('partials/field-error', ['field' => 'teaser'])
+  </div>
+  <div class="form-actions"><a class="btn btn--ghost" href="{{ route('thread', ['id' => $thread->id, 'slug' => $thread->slug()]) }}">@t('common.cancel')</a><button class="btn btn--primary" type="submit">@t('common.save')</button></div>
+</form>
+@endsection

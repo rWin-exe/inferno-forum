@@ -1,0 +1,73 @@
+@extends('layouts/app')
+@section('title', t('moderation.dashboard'))
+@section('content')
+<div class="page-header">
+  <div class="page-header__main"><h1>@t('moderation.dashboard')</h1></div>
+  <div class="page-header__actions">
+    @can(Permission::ModBanMembers)<a class="btn" href="{{ route('mod.registration-blocks') }}">@icon('lock') @t('moderation.registration_blocks')</a>@endcan
+    @can(Permission::ModViewLog)<a class="btn" href="{{ route('mod.log') }}">@icon('scroll') @t('moderation.log')</a>@endcan
+    <a class="btn" href="{{ route('mod.saved-replies') }}">@icon('reply') @t('saved_replies.title')</a>
+  </div>
+</div>
+<div class="stack">
+  @if ($waitingRegistrations !== null)
+  <section class="card">
+    <div class="card__header">
+      <h2 class="card__title">@icon('user-plus') @t('moderation.registrations') <span class="count">{{ number($waitingRegistrations) }}</span></h2>
+      @if ($waitingRegistrations > 0)<a class="small" href="{{ route('mod.registrations') }}">@t('moderation.registrations_review')</a>@endif
+    </div>
+    @if ($waitingRegistrations === 0)
+    <div class="empty"><span class="empty__icon">@icon('check-check')</span><strong>@t('moderation.registrations_none')</strong></div>
+    @endif
+  </section>
+  @endif
+  @if ($openContact !== null)
+  <section class="card">
+    <div class="card__header">
+      <h2 class="card__title">@icon('inbox') @t('contact.inbox') <span class="count">{{ number($openContact) }}</span></h2>
+      <a class="small" href="{{ route('mod.contact.index') }}">@t('forum.view_all')</a>
+    </div>
+    @if ($openContact === 0)
+    <div class="empty"><span class="empty__icon">@icon('check-check')</span><strong>@t('contact.empty_open')</strong></div>
+    @else
+    <p class="card__body">@t('contact.dashboard_waiting', ['count' => $openContact])</p>
+    @endif
+  </section>
+  @endif
+  @if ($canReports)
+  <section class="card">
+    <div class="card__header">
+      <h2 class="card__title">@icon('flag') @t('moderation.open_reports') <span class="count">{{ number($openReports) }}</span></h2>
+      <span class="cluster">@if ($myReports > 0)<a class="small" href="{{ route('mod.reports', [], ['filter' => 'mine']) }}">@t('moderation.reports_mine') ({{ number($myReports) }})</a>@endif<a class="small" href="{{ route('mod.reports') }}">@t('forum.view_all')</a></span>
+    </div>
+    @if ($reports === [])
+    <div class="empty"><span class="empty__icon">@icon('check-check')</span><strong>@t('moderation.no_reports')</strong></div>
+    @else
+    @include('mod/_report-list', ['reports' => $reports, 'assignees' => $assignees])
+    @endif
+  </section>
+  @endif
+  @if ($approvals !== null)
+  <section class="card" data-approvals-waiting="{{ $approvals->total() }}">
+    <div class="card__header">
+      <h2 class="card__title">@icon('clock') @t('moderation.approval_queue') <span class="count">{{ number($approvals->total()) }}</span></h2>
+      @if ($approvals->total() > 0)<a class="small" href="{{ route('mod.approvals') }}">@t('moderation.registrations_review')</a>@endif
+    </div>
+    @if ($approvals->total() === 0)
+    <div class="empty"><span class="empty__icon">@icon('check-check')</span><strong>@t('moderation.no_approvals')</strong></div>
+    @else
+    <div class="card__body">
+      <p>{{ t_html('approvals.waiting', ['count' => $approvals->total(), 'time' => ago($approvals->oldest())]) }}</p>
+      @if ($approvals->total('reported') > 0)<p class="small"><a href="{{ route('mod.approvals', [], ['filter' => 'reported']) }}">@t('approvals.waiting_reported', ['count' => $approvals->total('reported')])</a></p>@endif
+    </div>
+    @endif
+  </section>
+  @endif
+  @if ($logEntries !== [])
+  <section class="card">
+    <div class="card__header"><h2 class="card__title">@icon('scroll') @t('moderation.log')</h2><a class="small" href="{{ route('mod.log') }}">@t('forum.view_all')</a></div>
+    @include('mod/_log-table', ['entries' => $logEntries])
+  </section>
+  @endif
+</div>
+@endsection

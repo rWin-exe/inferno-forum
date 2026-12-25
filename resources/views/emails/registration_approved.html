@@ -1,0 +1,17 @@
+@extends('emails/layout')
+@section('body')
+<p>@t('emails.greeting', ['name' => $name])</p>
+<p>@t('emails.registration_approved_body', ['board' => $board_name])</p>
+@if ($wrote === 'posted')
+<p>@t('emails.registration_approved_posted', ['title' => $title])</p>
+@elseif ($wrote === 'held')
+<p>@t('emails.registration_approved_held', ['title' => $title])</p>
+@elseif ($wrote === 'failed')
+<p>@t('emails.registration_approved_failed', ['days' => \Inferno\EarlyPost\EarlyPosts::KEEP_DAYS])</p>
+@endif
+<p><a href="{{ $url }}" style="display:inline-block;padding:12px 22px;background:#d4552b;color:#ffffff;border-radius:10px;text-decoration:none;font-weight:600;">{{ t(match ($wrote) {
+  'posted', 'held' => 'emails.registration_approved_button_post',
+  'failed' => 'emails.registration_approved_button_text',
+  default => 'emails.registration_approved_button',
+}) }}</a></p>
+@endsection

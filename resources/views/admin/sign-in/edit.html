@@ -1,0 +1,32 @@
+@extends('admin/_layout')
+@section('title', t('oidc.admin_title'))
+@section('heading', $provider->name)
+@section('actions')
+@if ($provider->isSetUp())
+<form method="post" action="{{ route('admin.sign-in.check', ['id' => $provider->id]) }}">@csrf<button class="btn" type="submit">@icon('refresh') @t('oidc.admin_check')</button></form>
+@endif
+@endsection
+@section('admin')
+@if (!$provider->isSetUp())
+<div class="notice notice--warning" role="status">@icon('alert-circle')<div class="notice__body">@t('oidc.admin_set_up_lead')</div></div>
+@elseif (!$secretReadable)
+<div class="notice notice--warning" role="status">@icon('alert-circle')<div class="notice__body">@t('oidc.admin_secret_unreadable')</div></div>
+@endif
+<p class="muted">{{ t('oidc.admin_members_connected', ['count' => $members]) }}</p>
+@if (!$provider->isSetUp())
+@include('admin/sign-in/_register', ['kind' => $provider->kind, 'steps' => true, 'callbackUrl' => $callbackUrl, 'settingsFile' => $settingsFile])
+@endif
+<form class="card settings-section form" method="post" action="{{ route('admin.sign-in.update', ['id' => $provider->id]) }}">
+  @csrf
+  @include('admin/sign-in/_fields', ['provider' => $provider, 'kind' => $provider->kind])
+  <div class="form-actions"><a class="btn btn--ghost" href="{{ route('admin.sign-in') }}">@t('common.cancel')</a><button class="btn btn--primary" type="submit">@t('common.save')</button></div>
+</form>
+@if ($provider->isSetUp())
+@include('admin/sign-in/_register', ['kind' => $provider->kind, 'steps' => false, 'callbackUrl' => $callbackUrl, 'settingsFile' => $settingsFile])
+@endif
+<section class="card settings-section" aria-labelledby="danger-title">
+  <h2 class="settings-section__title" id="danger-title">@t('oidc.admin_delete_title')</h2>
+  <p class="settings-section__lead">@t('oidc.admin_delete_lead')</p>
+  <form method="post" action="{{ route('admin.sign-in.delete', ['id' => $provider->id]) }}" data-confirm="{{ t('oidc.admin_delete_confirm', ['provider' => $provider->name, 'count' => $members]) }}">@csrf<button class="btn btn--danger" type="submit">@icon('trash') @t('oidc.admin_delete')</button></form>
+</section>
+@endsection

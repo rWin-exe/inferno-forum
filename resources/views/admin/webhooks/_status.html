@@ -1,0 +1,1 @@
+@if ((int) $delivery['status'] >= 200 && (int) $delivery['status'] < 300)<span class="pill pill--success">{{ $delivery['status'] }}</span>@elseif ((int) $delivery['status'] === 0)<span class="pill pill--deleted">@t('webhooks.failed')</span>@else<span class="pill pill--deleted">{{ $delivery['status'] }}</span>@endif

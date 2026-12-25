@@ -1,0 +1,142 @@
+@extends('layouts/app')
+@section('title', $conversation->title . ($page > 1 ? ' · ' . t('common.page_x', ['page' => $page]) : ''))
+@section('robots', 'noindex, nofollow')
+@section('content')
+@php($folder = array_find($folders, static fn ($folder): bool => $folder->id === $conversation->folderId))
+@include('partials/breadcrumbs', ['crumbs' => [['title' => t('conversations.title'), 'url' => route('conversations')], ...($folder === null ? [] : [['title' => $folder->title, 'url' => route('conversations', [], ['folder' => $folder->id])]])]])
+<div class="page-header">
+  <div class="page-header__main">
+    <h1>
+      @if (!$conversation->isOpen)<span class="pill pill--locked">@icon('lock') @t('forum.locked')</span> @endif
+      {{ $conversation->title }}
+    </h1>
+    <div class="page-header__meta">
+      <span>@icon('user') @t('conversations.started_by', ['name' => $conversation->starterUsername])</span>
+      <span>@icon('clock') {{ ago($conversation->createdAt) }}</span>
+      <span>@icon('message') @t('conversations.messages_count', ['count' => $conversation->replyCount + 1])</span>
+    </div>
+  </div>
+  <div class="page-header__actions">
+    <form method="post" action="{{ route('conversation.star', ['id' => $conversation->id]) }}" data-star-form>@csrf<input type="hidden" name="starred" value="{{ $conversation->isStarred ? '0' : '1' }}"><button @class(['btn', 'star-button', 'is-active' => $conversation->isStarred]) type="submit" aria-pressed="{{ $conversation->isStarred ? 'true' : 'false' }}">@icon('star') @t('conversations.star_this')</button></form>
+    <button type="button" class="btn" popovertarget="conversation-actions">@icon('settings') @t('conversations.actions') @icon('chevron-down')</button>
+    <div id="conversation-actions" class="menu" popover data-anchored>
+      @if ($canInvite)
+      <button type="button" class="menu__item" data-dialog-open="invite-dialog">@icon('user-plus') @t('conversations.invite')</button>
+      @endif
+      @if ($isStarter)
+      <form method="post" action="{{ route('conversation.status', ['id' => $conversation->id]) }}">@csrf<input type="hidden" name="status" value="{{ $conversation->isOpen ? 'closed' : 'open' }}"><button class="menu__item" type="submit">@icon($conversation->isOpen ? 'lock' : 'unlock') {{ $conversation->isOpen ? t('conversations.close') : t('conversations.reopen') }}</button></form>
+      @endif
+      <form method="post" action="{{ route('conversation.mark-unread', ['id' => $conversation->id]) }}">@csrf<button class="menu__item" type="submit">@icon('mail') @t('conversations.mark_unread')</button></form>
+      <button type="button" class="menu__item" data-dialog-open="folder-dialog">@icon('folder') @t('conversations.move_to')</button>
+      <div class="menu__separator"></div>
+      <button type="button" class="menu__item menu__item--danger" data-dialog-open="leave-dialog">@icon('log-out') @t('conversations.leave')</button>
+    </div>
+  </div>
+</div>
+
+<section class="card participants-card" aria-labelledby="participants-title">
+  <h2 class="visually-hidden" id="participants-title">@t('conversations.recipients')</h2>
+  <ul class="participant-list" role="list">
+    @foreach ($conversation->participants as $participant)
+    <li @class(['participant', 'is-left' => $participant->state->value !== 'active'])>
+      {{ avatar($participant->user, 's', link: true) }}
+      {{ user_link($participant->user) }}
+      @if ($participant->user->id === $conversation->starterUserId)<span class="subtle" title="@t('conversations.started_by', ['name' => $participant->user->username])">@icon('star')</span>@endif
+      @if ($participant->state->value !== 'active')<span class="subtle">(@t('conversations.participant_left'))</span>@endif
+    </li>
+    @endforeach
+  </ul>
+</section>
+
+@if (!$conversation->isOpen)
+<div class="notice">@icon('lock')<div class="notice__body">@t('conversations.closed_notice')</div></div>
+@endif
+
+@if ($pages > 1)
+<div class="pager-bar">@include('partials/pagination', ['page' => $page, 'pages' => $pages, 'route' => 'conversation', 'params' => ['id' => $conversation->id]])</div>
+@endif
+
+<div class="post-list" data-post-list data-last-post="{{ $lastMessageId }}" @if ($page === $pages)data-live-updates="{{ route('conversation.updates', ['id' => $conversation->id]) }}" data-live-follow data-live-seconds="12"@endif>
+  @foreach ($messages as $index => $message)
+    @include('conversations/_message', ['message' => $message, 'conversation' => $conversation, 'position' => $firstPosition + $index, 'canReply' => $canReply, 'canReport' => $canReport, 'attachments' => $attachments])
+  @endforeach
+</div>
+@if ($page === $pages)
+<div class="live-bar" data-live-bar hidden><button type="button" class="btn btn--primary" data-live-load>@icon('arrow-down') <span data-live-label>@t('conversations.show_new')</span></button></div>
+<p class="visually-hidden" role="status" data-live-status></p>
+@endif
+
+@if ($pages > 1)
+<div class="pager-bar">@include('partials/pagination', ['position' => 'bottom', 'page' => $page, 'pages' => $pages, 'route' => 'conversation', 'params' => ['id' => $conversation->id]])</div>
+@endif
+
+@if ($canReply)
+<section class="quick-reply" aria-label="@t('conversations.reply')" id="reply">
+  <div class="quick-reply__avatar">{{ avatar($visitor->user, 'm') }}</div>
+  <form class="quick-reply__inner" method="post" action="{{ route('conversation.reply', ['id' => $conversation->id]) }}" data-quick-reply novalidate>
+    @csrf
+    @include('partials/editor', ['value' => old('message', $draft['message'] ?? ''), 'placeholder' => t('conversations.reply_placeholder'), 'draftKey' => 'conversation:' . $conversation->id, 'compact' => true, 'editorId' => 'reply-editor', 'files' => $files])
+    <div class="form-actions form-actions--end">
+      <button class="btn btn--primary" type="submit">@icon('send') @t('conversations.send')</button>
+    </div>
+  </form>
+</section>
+@endif
+
+@if ($canInvite)
+<dialog class="dialog" id="invite-dialog" aria-labelledby="invite-dialog-title">
+  <form method="post" action="{{ route('conversation.invite', ['id' => $conversation->id]) }}">
+    @csrf
+    <div class="dialog__header"><h2 class="dialog__title" id="invite-dialog-title">@t('conversations.invite')</h2><button type="button" class="icon-button" data-dialog-close aria-label="@t('common.close')">@icon('x')</button></div>
+    <div class="dialog__body">
+      <div class="field">
+        <label class="field__label" for="invite-recipients">@t('conversations.recipients')</label>
+        <input class="input" id="invite-recipients" name="recipients" maxlength="1000" required autocomplete="off" spellcheck="false" data-member-names placeholder="@t('conversations.recipients_placeholder')" aria-describedby="invite-hint">
+        <p class="field__hint" id="invite-hint">@t('conversations.invite_hint') @t('conversations.recipients_hint', ['max' => $maxRecipients])</p>
+        @include('partials/field-error', ['field' => 'recipients'])
+      </div>
+    </div>
+    <div class="dialog__footer"><button type="button" class="btn" data-dialog-close>@t('common.cancel')</button><button type="submit" class="btn btn--primary">@icon('user-plus') @t('conversations.invite')</button></div>
+  </form>
+</dialog>
+@endif
+<dialog class="dialog" id="folder-dialog" aria-labelledby="folder-dialog-title">
+  <form method="post" action="{{ route('conversation.move') }}">
+    @csrf
+    <input type="hidden" name="ids[]" value="{{ $conversation->id }}">
+    <input type="hidden" name="return" value="{{ route('conversation', ['id' => $conversation->id]) }}">
+    <div class="dialog__header"><h2 class="dialog__title" id="folder-dialog-title">@t('conversations.move_to')</h2><button type="button" class="icon-button" data-dialog-close aria-label="@t('common.close')">@icon('x')</button></div>
+    <div class="dialog__body">
+      <fieldset class="choice-list">
+        <legend class="visually-hidden">@t('conversations.move_to')</legend>
+        <label class="check"><input type="radio" name="folder" value="0" @checked(old('folder') === '' && $folder === null)><span class="check__text">@t('conversations.inbox')</span></label>
+        @foreach ($folders as $choice)
+        <label class="check"><input type="radio" name="folder" value="{{ $choice->id }}" @checked(old('folder') === '' && $choice->id === $conversation->folderId)><span class="check__text">{{ $choice->title }}</span></label>
+        @endforeach
+        @if (count($folders) < $maxFolders)
+        <label class="check"><input type="radio" name="folder" value="new" @checked(old('folder') === 'new')><span class="check__text">@t('conversations.folder_new')</span></label>
+        @endif
+      </fieldset>
+      @if (count($folders) < $maxFolders)
+      <div class="field"><label class="field__label" for="folder-title">@t('conversations.folder_new_title')</label><input class="input" id="folder-title" name="title" maxlength="{{ $folderTitleLength }}" value="{{ old('title') }}" placeholder="@t('conversations.folder_placeholder')">@include('partials/field-error', ['field' => 'title'])</div>
+      @endif
+    </div>
+    <div class="dialog__footer"><button type="button" class="btn" data-dialog-close>@t('common.cancel')</button><button type="submit" class="btn btn--primary">@icon('folder') @t('conversations.move')</button></div>
+  </form>
+</dialog>
+<dialog class="dialog" id="leave-dialog" aria-labelledby="leave-dialog-title">
+  <form method="post" action="{{ route('conversation.leave', ['id' => $conversation->id]) }}">
+    @csrf
+    <div class="dialog__header"><h2 class="dialog__title" id="leave-dialog-title">@t('conversations.leave')</h2><button type="button" class="icon-button" data-dialog-close aria-label="@t('common.close')">@icon('x')</button></div>
+    <div class="dialog__body">
+      <p class="muted">@t('conversations.leave_lead')</p>
+      <fieldset class="choice-list">
+        <legend class="visually-hidden">@t('conversations.leave')</legend>
+        <label class="check"><input type="radio" name="mode" value="accept" checked><span class="check__text">@t('conversations.leave_accept')</span></label>
+        <label class="check"><input type="radio" name="mode" value="ignore"><span class="check__text">@t('conversations.leave_ignore')</span></label>
+      </fieldset>
+    </div>
+    <div class="dialog__footer"><button type="button" class="btn" data-dialog-close>@t('common.cancel')</button><button type="submit" class="btn btn--danger-solid">@icon('log-out') @t('conversations.leave')</button></div>
+  </form>
+</dialog>
+@endsection

@@ -1,0 +1,22 @@
+@extends('layouts/app')
+@section('title', t('errors.closed_title'))
+@section('robots', 'noindex')
+@section('content')
+@if ($preview ?? false)
+<div class="notice notice--info" role="status">@icon('eye')<div class="notice__body">@t('maintenance.preview_notice') <a href="{{ route('admin.maintenance') }}">@t('maintenance.preview_back')</a></div></div>
+@endif
+<div class="error-page error-page--closed">
+  <span class="error-page__icon" aria-hidden="true">@icon('wrench')</span>
+  <h1>@t('errors.closed_title')</h1>
+  <p class="error-page__message">{{ $message }}</p>
+  @if ($reopensAt !== null)
+  <p class="error-page__eta">@t('errors.closed_expected') {{ until($reopensAt) }}</p>
+  @endif
+  @if ($visitor->isGuest || ($preview ?? false))
+  <a class="btn" href="{{ route('login') }}">@icon('log-in') @t('errors.closed_staff_login')</a>
+  @else
+  <p class="subtle small">@t('errors.closed_signed_in', ['name' => $visitor->username])</p>
+  <form method="post" action="{{ route('logout') }}">@csrf<button class="btn" type="submit">@icon('log-out') @t('common.log_out')</button></form>
+  @endif
+</div>
+@endsection

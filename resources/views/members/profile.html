@@ -1,0 +1,168 @@
+@extends('layouts/app')
+@section('title', $member->username)
+@section('content')
+<div class="card profile-header">
+  <div class="profile-header__cover" aria-hidden="true"></div>
+  <div class="profile-header__body">
+    <span @class(['avatar-wrap', 'online-dot' => $isOnline])>{{ avatar($member, 'xl') }}</span>
+    <div class="profile-header__info">
+      <div class="profile-header__name"><h1>{{ $member->username }}</h1>@if ($member->isStaff && $member->styleClass !== '')<span class="staff-badge staff-badge--{{ $member->styleClass }}">@t('common.staff')</span>@endif @if ($member->isBanned)<span class="pill pill--deleted">@t('common.banned')</span>@endif</div>
+      <span class="user-title" dir="auto">{{ $member->title }}</span>
+      @if ($formerNames !== [])<span class="subtle" data-former-names>@t('members.formerly_known_as', ['names' => implode(', ', array_column($formerNames, 'old_name'))])</span>@endif
+      <div class="page-header__meta">
+        @if ($member->location !== '')<span>@icon('map-pin') {{ $member->location }}</span>@endif
+        @if (safe_url($member->website))<span>@icon('globe') <a href="{{ safe_url($member->website) }}" rel="nofollow ugc noopener">{{ parse_url($member->website, PHP_URL_HOST) ?: $member->website }}</a></span>@endif
+        <span>@icon('calendar') @t('common.joined') {{ date_only($member->createdAt) }}</span>
+        @if ($member->birthday !== null)
+        @php($age = $member->birthday->ageOn(now_local()))
+        <span data-birthday>@icon('cake') @t('members.birthday_on', ['date' => day_month($member->birthday->month, $member->birthday->day)])@if ($age !== null) · @t('members.age', ['age' => $age])@endif</span>
+        @endif
+        @if ($member->showOnline)<span>@icon('clock') @t('common.last_seen') {{ ago($member->lastActivityAt) }}</span>@endif
+      </div>
+    </div>
+    @if (!$visitor->isGuest && $visitor->id !== $member->id && $member->state->value === 'valid' && $visitor->can(Permission::StartConversations) && ($member->allowConversations || $visitor->isModerator()))
+    <div class="profile-header__actions">
+      <a class="btn btn--primary" href="{{ route('conversation.create', [], ['to' => $member->username]) }}" aria-label="@t('conversations.start_with', ['name' => $member->username])">@icon('mail') @t('conversations.start')</a>
+    </div>
+    @endif
+    @can(Permission::ModWarnMembers)
+    @if ($member->id !== $visitor->id && !$member->isStaff)<a class="btn btn--ghost" href="{{ route('mod.warn', ['id' => $member->id]) }}">@icon('gavel') @t('warnings.give')@if ($member->warningPoints > 0) <span class="pill">@t('warnings.points_short', ['points' => $member->warningPoints])</span>@endif</a>@endif
+    @endcan
+    @can(Permission::ModBanMembers)
+    @if ($member->id !== $visitor->id && !$member->isStaff)<a class="btn btn--ghost" href="{{ route('mod.spam', ['id' => $member->id]) }}">@icon('ban') @t('spam.title')</a>@endif
+    @endcan
+    @if ($caseFileNotes !== null)<a class="btn btn--ghost" href="{{ route('mod.member', ['id' => $member->id]) }}" data-case-file>@icon('folder') @t('case_file.open')@if ($caseFileNotes > 0) <span class="pill">@t('case_file.note_count', ['count' => $caseFileNotes])</span>@endif</a>@endif
+    @if ($canFollow)
+    <form method="post" action="{{ route('member.follow', ['id' => $member->id]) }}" data-follow-form>@csrf<input type="hidden" name="follow" value="{{ $isFollowing ? '0' : '1' }}"><button @class(['btn', 'btn--primary' => !$isFollowing]) type="submit">@icon($isFollowing ? 'user-x' : 'user-plus') {{ $isFollowing ? t('follow.unfollow') : t('follow.follow') }}</button></form>
+    @endif
+    @if ($canIgnore)
+    <form method="post" action="{{ route('member.ignore', ['id' => $member->id]) }}">@csrf<button @class(['btn', 'is-active' => $isIgnoring]) type="submit" aria-pressed="{{ $isIgnoring ? 'true' : 'false' }}">@icon($isIgnoring ? 'eye' : 'eye-off') {{ $isIgnoring ? t('ignore.unignore') : t('ignore.ignore') }}</button></form>
+    @endif
+    @if ($canReport)<a class="btn btn--ghost" href="{{ route('member.report', ['id' => $member->id]) }}" data-report-member>@icon('flag') @t('members.report')</a>@endif
+  </div>
+  <dl class="profile-stats">
+    <div><dt>@t('common.messages')</dt><dd>{{ number($member->messageCount) }}</dd></div>
+    <div><dt>@t('common.threads')</dt><dd>{{ number($member->threadCount) }}</dd></div>
+    <div><dt>@t('common.reaction_score')</dt><dd>{{ number($member->reactionScore) }}</dd></div>
+    @if ($member->solutionCount > 0)<div><dt>@t('questions.solutions')</dt><dd>{{ number($member->solutionCount) }}</dd></div>@endif
+    @if ($member->trophyPoints > 0)<div><dt>@t('trophies.points')</dt><dd>{{ number($member->trophyPoints) }}</dd></div>@endif
+    @if ($followerCount > 0)<div data-followers><dt>@t('follow.followers')</dt><dd>{{ number($followerCount) }}</dd></div>@endif
+  </dl>
+  @if ($isFollowing)<p class="profile-header__following subtle">@icon('user-check') @t('follow.you_follow', ['name' => $member->username])</p>@endif
+  @if ($expertForums !== [])
+  <p class="profile-header__experts">@icon('award') <span>@t('experts.profile_title'):</span>
+    <span class="people-list">@foreach ($expertForums as $forum)<span class="people-list__item"><a href="{{ route('forum', ['id' => $forum['node']->id, 'slug' => $forum['node']->slug]) }}" title="{{ expert_record($forum['solutions'], $forum['votes']) }}">{{ $forum['node']->title }}</a></span>@endforeach</span>
+  </p>
+  @endif
+</div>
+@hook('member.profile', ['member' => $member])
+<nav class="tabs mt-6" aria-label="{{ $member->username }}">
+  <a class="tabs__link" href="{{ member_url($member) }}" @if ($tab === 'activity')aria-current="page"@endif>@icon('activity') @t('members.tab_activity')</a>
+  <a class="tabs__link" href="{{ route('member', ['id' => $member->id, 'slug' => \Inferno\Support\Str::slug($member->username)], ['tab' => 'profile-posts']) }}" @if ($tab === 'profile-posts')aria-current="page"@endif>@icon('message') @t('profile_posts.title')</a>
+  <a class="tabs__link" href="{{ route('member', ['id' => $member->id, 'slug' => \Inferno\Support\Str::slug($member->username)], ['tab' => 'threads']) }}" @if ($tab === 'threads')aria-current="page"@endif>@icon('messages') @t('common.threads')</a>
+  <a class="tabs__link" href="{{ route('member', ['id' => $member->id, 'slug' => \Inferno\Support\Str::slug($member->username)], ['tab' => 'trophies']) }}" @if ($tab === 'trophies')aria-current="page"@endif>@icon('trophy') @t('trophies.title')</a>
+  <a class="tabs__link" href="{{ route('member', ['id' => $member->id, 'slug' => \Inferno\Support\Str::slug($member->username)], ['tab' => 'about']) }}" @if ($tab === 'about')aria-current="page"@endif>@icon('user') @t('members.tab_about')</a>
+</nav>
+<div class="card thread-list-container">
+@if ($tab === 'activity')
+  @if ($activity === [])
+  <div class="empty"><span class="empty__icon">@icon('activity')</span><strong>@t('members.no_activity')</strong></div>
+  @else
+  <ol class="result-list" role="list">
+    @foreach ($activity as $item)
+    <li class="result">
+      <div class="result__body">
+        <a class="result__title" href="{{ route('post', ['id' => $item['post']->id]) }}">{{ $item['thread_title'] }}</a>
+        <p class="result__snippet" dir="auto">{{ message_excerpt($item['post']->messageHtml, 240) }}</p>
+        <div class="result__meta"><span>{{ ago($item['post']->createdAt) }}</span><span>@t('forum.posted_in', ['forum' => $nodeTitles[$item['node_id']] ?? ''])</span></div>
+      </div>
+    </li>
+    @endforeach
+  </ol>
+  @endif
+@elseif ($tab === 'profile-posts')
+  @if ($postingStatus !== 'denied')
+  <div class="card__body profile-post-compose">
+    @if ($postingStatus === 'allowed')
+    <form class="form" method="post" action="{{ route('member.profile_posts', ['id' => $member->id]) }}" data-profile-post-form>
+      @csrf
+      <div class="field">
+        <label class="field__label" for="profile-post-message">{{ $member->id === $visitor->id ? t('profile_posts.write_own') : t('profile_posts.write_to', ['name' => $member->username]) }}</label>
+        <textarea class="textarea" id="profile-post-message" name="message" rows="3" maxlength="{{ $profilePostMax }}" required aria-describedby="profile-post-hint{{ $__env->hasError('message') ? ' message-error' : '' }}" @if ($__env->hasError('message'))aria-invalid="true"@endif>{{ old('message') }}</textarea>
+        <p class="field__hint" id="profile-post-hint">@t('profile_posts.hint', ['max' => number($profilePostMax)])</p>
+        @include('partials/field-error', ['field' => 'message'])
+      </div>
+      <div class="form-actions"><button class="btn btn--primary" type="submit">@icon('send') @t('profile_posts.post')</button></div>
+    </form>
+    @else
+    <p class="muted" data-posting-status="{{ $postingStatus }}">@icon($postingStatus === 'closed' ? 'lock' : 'clock') {{ t('profile_posts.cannot_' . $postingStatus, ['name' => $member->username]) }}</p>
+    @endif
+  </div>
+  @endif
+  @if ($profilePosts === [])
+  <div class="empty"><span class="empty__icon">@icon('message')</span><strong>@t('profile_posts.none', ['name' => $member->username])</strong></div>
+  @else
+  <ol class="profile-posts" role="list">
+    @foreach ($profilePosts as $profilePost)
+    <li @class(['profile-post', 'is-deleted' => !$profilePost->isVisible()]) id="profile-post-{{ $profilePost->id }}">
+      {{ avatar($profilePost->author, 'm', link: true) }}
+      <div class="profile-post__main">
+        <div class="profile-post__meta">
+          <strong>{{ user_link($profilePost->author) }}</strong>
+          <a class="subtle" href="{{ route('profile-post', ['id' => $profilePost->id]) }}">{{ ago($profilePost->createdAt) }}</a>
+          @if (!$profilePost->isVisible())<span class="pill pill--deleted">@t('profile_posts.deleted_pill')</span>@endif
+          @if ($showProfilePostIps && $profilePost->ip !== '')<span class="subtle">@icon('globe') {{ $profilePost->ip }}</span>@endif
+        </div>
+        <div class="message-body" dir="auto">{{ $profilePost->html() }}</div>
+        @php($canReportThis = $profilePostRules->canReport($visitor, $profilePost))
+        @php($canDeleteThis = $profilePostRules->canDelete($visitor, $profilePost))
+        @php($canRestoreThis = $profilePostRules->canRestore($visitor, $profilePost))
+        @if ($canReportThis || $canDeleteThis || $canRestoreThis)
+        <div class="profile-post__actions cluster">
+          @if ($canReportThis)<a class="btn btn--small btn--ghost" href="{{ route('profile-post.report', ['id' => $profilePost->id]) }}">@icon('flag') @t('posting.report')</a>@endif
+          @if ($canDeleteThis)<form method="post" action="{{ route('profile-post.delete', ['id' => $profilePost->id]) }}" data-confirm="@t('profile_posts.delete_confirm')">@csrf<button class="btn btn--small btn--ghost" type="submit">@icon('trash') @t('common.delete')</button></form>@endif
+          @if ($canRestoreThis)<form method="post" action="{{ route('profile-post.restore', ['id' => $profilePost->id]) }}">@csrf<button class="btn btn--small" type="submit">@icon('refresh') @t('profile_posts.restore')</button></form>@endif
+        </div>
+        @endif
+      </div>
+    </li>
+    @endforeach
+  </ol>
+  @if ($profilePostPages > 1)<div class="pager-bar card__body">@include('partials/pagination', ['page' => $profilePostPage, 'pages' => $profilePostPages, 'route' => 'member', 'params' => ['id' => $member->id, 'slug' => \Inferno\Support\Str::slug($member->username)], 'query' => ['tab' => 'profile-posts']])</div>@endif
+  @endif
+@elseif ($tab === 'trophies')
+  @if ($trophies === [])
+  <div class="empty"><span class="empty__icon">@icon('trophy')</span><strong>@t('trophies.none_earned')</strong><a href="{{ route('trophies') }}">@t('trophies.see_all')</a></div>
+  @else
+  <ul class="trophy-list" role="list">
+    @foreach ($trophies as $earned)
+    @include('trophies/_trophy', ['trophy' => $earned['trophy'], 'meta' => t('trophies.earned_on', ['date' => date_only($earned['awardedAt'])])])
+    @endforeach
+  </ul>
+  @endif
+@elseif ($tab === 'threads')
+  @if ($threads === [])
+  <div class="empty"><span class="empty__icon">@icon('messages')</span><strong>@t('members.no_threads')</strong></div>
+  @else
+  <ul class="thread-list" role="list">
+    @foreach ($threads as $thread)
+      @include('forum/_thread-row', ['thread' => $thread, 'perPage' => 20])
+    @endforeach
+  </ul>
+  @endif
+@else
+  <div class="card__body stack">
+    @if ($member->about !== '')<div class="message-body" dir="auto">{!! nl2br(e($member->about)) !!}</div>@else<p class="muted">@t('members.no_about')</p>@endif
+    @if ($fields !== [])
+    <dl class="profile-fields" data-profile-fields>
+      @foreach ($fields as $entry)
+      <div class="profile-fields__row"><dt>{{ $entry['field']->title }}@if ($entry['field']->audience !== 'everyone') <span class="pill" title="@t('profile_fields.audience_hint_' . $entry['field']->audience)">@t('profile_fields.audience_short_' . $entry['field']->audience)</span>@endif</dt><dd>@include('members/_field-value', ['entry' => $entry])</dd></div>
+      @endforeach
+    </dl>
+    @endif
+    @if ($member->signatureHtml !== '')<div><h2 class="widget__title">@t('posting.signature')</h2><div class="message-body" dir="auto">{{ message_html($member->signatureHtml) }}</div></div>@endif
+    <div><h2 class="widget__title">@t('members.groups')</h2><div class="cluster">@foreach ($groups as $group)@if ($group->access->value !== 'internal')<a class="pill" href="{{ route('group', ['id' => $group->id, 'slug' => $group->slug()]) }}">{{ $group->title }}</a>@else<span class="pill" dir="auto">{{ $group->title }}</span>@endif @endforeach</div></div>
+  </div>
+@endif
+</div>
+@endsection

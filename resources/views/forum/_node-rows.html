@@ -1,0 +1,49 @@
+@foreach ($sections as $section)
+<section class="category" @if ($section['category'])aria-labelledby="category-{{ $section['category']->id }}"@endif>
+  @if ($section['category'])
+  <div class="category__header">
+    <h2 class="category__title" id="category-{{ $section['category']->id }}"><a href="{{ route('forum', ['id' => $section['category']->id, 'slug' => $section['category']->slug]) }}">{{ $section['category']->title }}</a></h2>
+    @if ($section['category']->description !== '')<p class="category__description" dir="auto">{{ $section['category']->description }}</p>@endif
+  </div>
+  @endif
+  <div class="card node-list-container">
+    <ul class="node-list" role="list">
+      @foreach ($section['forums'] as $row)
+      @php($forum = $row['node'])
+      @php($latest = $row['stats']->latest)
+      <li @class(['node', 'is-unread' => $row['unread'], 'is-ignored' => $row['ignored'] ?? false])>
+        <span class="node__icon" aria-hidden="true">@icon($forum->type->value === 'link' ? 'external-link' : ($forum->icon !== '' ? $forum->icon : 'messages'))</span>
+        <div class="node__main">
+          <a class="node__title" href="{{ route('forum', ['id' => $forum->id, 'slug' => $forum->slug]) }}">{{ $forum->title }}@if ($row['unread'])<span class="visually-hidden"> (@t('forum.unread'))</span>@endif</a>@if ($row['ignored'] ?? false) <span class="node__ignored" title="@t('forum.ignored')">@icon('eye-off')<span class="visually-hidden">(@t('forum.ignored'))</span></span>@endif
+          @if ($forum->description !== '')<p class="node__description" dir="auto">{{ $forum->description }}</p>@endif
+          @if ($row['subforums'] !== [])
+          <div class="node__subforums">
+            @foreach ($row['subforums'] as $sub)
+            <a href="{{ route('forum', ['id' => $sub->id, 'slug' => $sub->slug]) }}">@icon('corner-down-right'){{ $sub->title }}</a>
+            @endforeach
+          </div>
+          @endif
+        </div>
+        @if ($forum->type->value !== 'link')
+        <dl class="node__stats">
+          <div><dt>@t('common.threads')</dt><dd>{{ compact_number($row['stats']->threads) }}</dd></div>
+          <div><dt>@t('common.messages')</dt><dd>{{ compact_number($row['stats']->posts) }}</dd></div>
+        </dl>
+        <div class="node__last">
+          @if ($latest)
+            {{ avatar($posters[$latest->lastPostUserId] ?? $latest->lastPoster(), 's') }}
+            <div class="node__last-body">
+              <a class="node__last-title" href="{{ route('thread.latest', ['id' => $latest->lastThreadId]) }}">{{ $latest->lastThreadTitle }}</a>
+              <span class="node__last-meta">{{ ago($latest->lastPostAt) }} · {{ $latest->lastPostUsername }}</span>
+            </div>
+          @elseif ($row['stats']->posts === 0)
+            <span class="subtle">@t('forum.no_posts_yet')</span>
+          @endif
+        </div>
+        @endif
+      </li>
+      @endforeach
+    </ul>
+  </div>
+</section>
+@endforeach

@@ -1,0 +1,64 @@
+@extends('layouts/app')
+@section('title', t('moderation.reply_bans'))
+@section('page_class', 'page--narrow')
+@section('content')
+@include('partials/breadcrumbs', ['crumbs' => $crumbs])
+<div class="page-header">
+  <div class="page-header__main">
+    <span class="pill pill--accent">@icon('shield') @t('common.moderation')</span>
+    <h1>@t('moderation.reply_bans')</h1>
+    <p class="page-header__description">@t('moderation.reply_bans_lead')</p>
+  </div>
+</div>
+<section class="card card__body" aria-labelledby="reply-ban-add">
+  <h2 class="card__title" id="reply-ban-add">@t('moderation.reply_ban_add')</h2>
+  <form class="form mt-4" method="post" action="{{ route('thread.reply_bans', ['id' => $thread->id]) }}" novalidate>
+    @csrf
+    <div class="field">
+      <label class="field__label" for="username">@t('moderation.reply_ban_member')</label>
+      <input class="input" id="username" name="username" maxlength="50" required autocomplete="off" spellcheck="false" data-member-name value="{{ old('username', $member) }}" @if ($__env->hasError('username'))aria-invalid="true" aria-describedby="username-error"@endif @if ($member === '')autofocus@endif>
+      @include('partials/field-error', ['field' => 'username'])
+    </div>
+    <div class="field">
+      <label class="field__label" for="days">@t('moderation.reply_ban_length')</label>
+      <select class="select" id="days" name="days" @if ($__env->hasError('days'))aria-invalid="true" aria-describedby="days-error"@endif>
+        @foreach ($durations as $days)
+        <option value="{{ $days }}" @selected((int) old('days', '7') === $days)>{{ $days === 0 ? t('moderation.reply_ban_until_lifted') : t('moderation.reply_ban_days', ['count' => $days]) }}</option>
+        @endforeach
+      </select>
+      @include('partials/field-error', ['field' => 'days'])
+    </div>
+    <div class="field">
+      <label class="field__label" for="reason">@t('moderation.reply_ban_reason') <small>@t('common.optional')</small></label>
+      <input class="input" id="reason" name="reason" maxlength="{{ $reasonMax }}" value="{{ old('reason', '') }}" aria-describedby="reason-hint @if ($__env->hasError('reason'))reason-error@endif" @if ($__env->hasError('reason'))aria-invalid="true"@endif @if ($member !== '')autofocus@endif>
+      <p class="field__hint" id="reason-hint">@t('moderation.reply_ban_reason_hint')</p>
+      @include('partials/field-error', ['field' => 'reason'])
+    </div>
+    <div class="form-actions">
+      <a class="btn btn--ghost" href="{{ route('thread', ['id' => $thread->id, 'slug' => $thread->slug()]) }}">@t('moderation.back_to_thread')</a>
+      <button class="btn btn--danger-solid" type="submit">@icon('user-x') @t('moderation.reply_ban_submit')</button>
+    </div>
+  </form>
+</section>
+<section class="card mt-6" aria-labelledby="reply-ban-list">
+  <div class="card__header"><h2 class="card__title" id="reply-ban-list">@t('moderation.reply_ban_current')</h2></div>
+  @if ($bans === [])
+  <div class="empty"><span class="empty__icon">@icon('user-x')</span><strong>@t('moderation.reply_ban_none')</strong></div>
+  @else
+  <div class="table-scroll"><table class="data-table">
+    <thead><tr><th>@t('moderation.reply_ban_member')</th><th>@t('moderation.reply_ban_ends')</th><th>@t('moderation.reply_ban_reason')</th><th>@t('moderation.moderator')</th><th><span class="visually-hidden">@t('common.actions')</span></th></tr></thead>
+    <tbody>
+    @foreach ($bans as $ban)
+    <tr>
+      <td>{{ user_link($ban->member) }}</td>
+      <td>@if ($ban->expiresAt === 0)@t('moderation.reply_ban_until_lifted')@else{{ until($ban->expiresAt) }}@endif</td>
+      <td>@if ($ban->reason !== ''){{ $ban->reason }}@else<span class="subtle">—</span>@endif</td>
+      <td>@if ($ban->moderator !== null){{ user_link($ban->moderator) }}@else<span class="subtle">@t('common.unknown_member')</span>@endif<div class="subtle small">{{ ago($ban->createdAt) }}</div></td>
+      <td><form method="post" action="{{ route('thread.reply_bans.lift', ['id' => $thread->id, 'userId' => $ban->member->id]) }}">@csrf<button class="btn btn--small btn--ghost" type="submit">@t('moderation.reply_ban_lift')<span class="visually-hidden">: {{ $ban->member->username }}</span></button></form></td>
+    </tr>
+    @endforeach
+    </tbody>
+  </table></div>
+  @endif
+</section>
+@endsection

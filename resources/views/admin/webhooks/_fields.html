@@ -1,0 +1,9 @@
+<div class="field"><label class="field__label" for="url">@t('webhooks.url')</label><input class="input" id="url" name="url" type="url" required maxlength="2000" placeholder="https://example.com/hooks/inferno" value="{{ old('url', $webhook?->url ?? '') }}" aria-describedby="url-hint"><p class="field__hint" id="url-hint">@t('webhooks.url_hint')</p>@include('partials/field-error', ['field' => 'url'])</div>
+<fieldset class="field">
+  <legend class="field__label">@t('webhooks.events')</legend>
+  @foreach ($events as $event)
+  <label class="check"><input type="checkbox" name="events[]" value="{{ $event->value }}" @checked($webhook === null || $webhook->wants($event))><span class="check__text"><code>{{ $event->value }}</code><small>@t('webhooks.event_' . str_replace('.', '_', $event->value))</small></span></label>
+  @endforeach
+  @include('partials/field-error', ['field' => 'events'])
+</fieldset>
+<label class="check"><input type="checkbox" name="is_active" value="1" @checked($webhook === null || $webhook->isActive)><span class="check__text">@t('webhooks.active')</span></label>

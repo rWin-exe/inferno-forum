@@ -1,0 +1,27 @@
+@extends('layouts/app')
+@section('title', t('macros.run_title'))
+@section('page_class', 'page--narrow')
+@section('content')
+@include('partials/breadcrumbs', ['crumbs' => $crumbs])
+<div class="page-header">
+  <div class="page-header__main">
+    <span class="pill pill--accent">@icon('shield') @t('common.moderation')</span>
+    <h1>@t('macros.run_title')</h1>
+    <p class="page-header__description">@t('macros.run_lead')</p>
+  </div>
+</div>
+<ul class="stack" role="list">
+  @foreach ($macros as $entry)
+  @php($m = $entry['macro'])
+  <li class="card card__body macro-card">
+    <div class="macro-card__main">
+      <h2 class="macro-card__title">{{ $m->title }}</h2>
+      @if ($m->description !== '')<p class="muted" dir="auto">{{ $m->description }}</p>@endif
+      <ol class="macro-steps">@foreach ($entry['steps'] as $step)<li>{{ $step }}</li>@endforeach</ol>
+    </div>
+    <form method="post" action="{{ route('thread.macro.run', ['id' => $thread->id, 'macro' => $m->id]) }}">@csrf<button class="btn btn--primary" type="submit" aria-label="@t('macros.run_named', ['macro' => $m->title])">@icon('zap') @t('macros.run')</button></form>
+  </li>
+  @endforeach
+</ul>
+<p class="mt-4"><a href="{{ route('thread', ['id' => $thread->id, 'slug' => $thread->slug()]) }}">@icon('arrow-left') @t('macros.back')</a></p>
+@endsection

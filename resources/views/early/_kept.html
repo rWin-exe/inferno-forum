@@ -1,0 +1,26 @@
+{{-- What a guest has written, on every page where they sign up or in: when it appears, who can read it until then, and how to change or discard it. --}}
+@if ($kept !== [])
+@php($count = count($kept))
+<section class="early-kept" aria-labelledby="early-kept-title" data-early-kept>
+  <h2 class="early-kept__title" id="early-kept-title">@icon('send') @t('early.kept_title', ['count' => $count])</h2>
+  <ul class="early-kept__list" role="list">
+    @foreach ($kept as ['early' => $early, 'excerpt' => $excerpt])
+    <li>
+      <p class="early-kept__place">@include('early/_place', ['early' => $early])</p>
+      <blockquote class="registration__note">{{ $excerpt }}</blockquote>
+      <div class="cluster">
+        @if ($keptEditable)<a class="btn btn--small" href="{{ $early->isReply() ? route('thread', ['id' => $early->threadId]) . '#reply' : route('thread.create', ['id' => $early->nodeId]) }}">@icon('edit') @t('common.edit')</a>@endif
+        <form method="post" action="{{ route('early-posts.delete', ['id' => $early->id]) }}">@csrf<input type="hidden" name="return" value="{{ $returnTo }}"><button class="btn btn--small" type="submit">@icon('trash') @t('early.discard')</button></form>
+      </div>
+    </li>
+    @endforeach
+  </ul>
+  <p>{{ t(match (true) {
+    $confirms && $approves => 'early.kept_until_both',
+    $confirms => 'early.kept_until_confirmed',
+    $approves => 'early.kept_until_approved',
+    default => 'early.kept_until_signed_in',
+  }, ['count' => $count]) }}</p>
+  <p class="muted">{{ t($approves ? 'early.kept_private_team' : 'early.kept_private', ['count' => $count, 'hours' => \Inferno\EarlyPost\EarlyPosts::KEEP_HOURS]) }}</p>
+</section>
+@endif

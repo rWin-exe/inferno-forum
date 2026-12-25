@@ -1,0 +1,11 @@
+<section class="featured-block" aria-labelledby="featured-heading">
+  <div class="featured-block__head">
+    <h2 class="featured-block__title" id="featured-heading">@icon('star') {{ $title }}</h2>
+    <a href="{{ route('featured') }}">@t('featured.all')</a>
+  </div>
+  <ul class="featured-list" role="list">
+    @foreach ($featured as $item)
+    @include('featured/_card', ['item' => $item, 'forum' => $tree->get($item['thread']->nodeId)])
+    @endforeach
+  </ul>
+</section>

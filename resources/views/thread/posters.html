@@ -1,0 +1,28 @@
+@extends('layouts/app')
+@section('title', t('forum.who_posted') . ' · ' . $thread->title)
+@section('page_class', 'page--narrow')
+@section('robots', 'noindex')
+@section('content')
+@include('partials/breadcrumbs', ['crumbs' => $crumbs])
+<div class="page-header">
+  <div class="page-header__main">
+    <h1>@t('forum.who_posted_title', ['title' => $thread->title])</h1>
+    <p class="page-header__description">@t('forum.who_posted_lead', ['count' => $total])</p>
+  </div>
+</div>
+<div class="card">
+  @if ($posters === [])
+  <p class="empty">@t('common.nothing_here')</p>
+  @else
+  <ol class="posters-list" role="list">
+    @foreach ($posters as $entry)
+    <li class="posters-list__item">
+      {{ avatar($entry['user'], 'm', link: true) }}
+      <span class="posters-list__name">{{ user_link($entry['user']) }}</span>
+      <span class="posters-list__count">@t('forum.who_posted_messages', ['count' => $entry['count']])</span>
+    </li>
+    @endforeach
+  </ol>
+  @endif
+</div>
+@endsection

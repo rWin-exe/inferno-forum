@@ -1,0 +1,25 @@
+@extends('layouts/app')
+@section('title', t('members.report'))
+@section('page_class', 'page--narrow')
+@section('content')
+<div class="page-header"><div class="page-header__main"><h1>@t('members.report')</h1><p class="page-header__description"><a class="cluster" href="{{ member_url($member) }}">{{ avatar($member, 's') }} {{ $member->username }}</a></p></div></div>
+<div class="card card__body stack">
+  <form class="form" method="post" action="{{ route('member.report', ['id' => $member->id]) }}" novalidate>
+    @csrf
+    <p class="muted">@t('members.report_lead', ['name' => $member->username])</p>
+    <fieldset class="field">
+      <legend class="field__label">@t('members.report_subject')</legend>
+      @foreach ($subjects as $subject)
+      <label class="check"><input type="radio" name="subject" value="{{ $subject }}" required @checked(old('subject', '') === $subject) @if ($__env->hasError('subject'))aria-describedby="subject-error"@endif><span class="check__text">@t('members.report_subject_' . $subject)</span></label>
+      @endforeach
+      @include('partials/field-error', ['field' => 'subject'])
+    </fieldset>
+    <div class="field">
+      <label class="field__label" for="report-reason">@t('common.reason')</label>
+      <textarea class="textarea" id="report-reason" name="reason" minlength="5" maxlength="2000" required @if ($__env->hasError('reason'))aria-invalid="true" aria-describedby="reason-error"@endif>{{ old('reason') }}</textarea>
+      @include('partials/field-error', ['field' => 'reason'])
+    </div>
+    <div class="form-actions"><a class="btn btn--ghost" href="{{ member_url($member) }}">@t('common.cancel')</a><button class="btn btn--primary" type="submit">@icon('flag') @t('posting.report')</button></div>
+  </form>
+</div>
+@endsection

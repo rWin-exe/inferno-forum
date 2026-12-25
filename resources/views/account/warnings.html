@@ -1,0 +1,42 @@
+@extends('account/_layout')
+@section('title', t('warnings.title'))
+@section('settings')
+<div class="settings-section">
+  <h2 class="settings-section__title">@t('warnings.title')</h2>
+  <p class="settings-section__lead">@t('warnings.own_lead', ['points' => $user->warningPoints])</p>
+</div>
+@if ($hold !== null)
+<div class="notice notice--warning" data-own-hold>@icon('clock')<div class="notice__body">
+  @if (isset($hold['points']))@t('warnings.own_held_points', ['points' => $hold['points']])@elseif ($hold['expires_at'] === 0)@t('warnings.own_held')@else @t('warnings.own_held_until', ['date' => datetime($hold['expires_at'])])@endif
+</div></div>
+@endif
+@if ($warnings === [])
+<div class="empty"><span class="empty__icon">@icon('check-circle')</span><strong>@t('warnings.none_own')</strong></div>
+@else
+<ul class="warning-list" role="list">
+  @foreach ($warnings as $warning)
+  <li @class(['warning-list__item', 'is-expired' => $warning->expired || $warning->isWithdrawn()])>
+    <div class="warning-list__body"><strong dir="auto">{{ $warning->reason }}</strong> <span class="pill">@t('warnings.points_short', ['points' => $warning->points])</span>@if ($warning->isWithdrawn()) <span class="pill">@t('warnings.withdrawn_pill')</span>@elseif ($warning->expired) <span class="pill">@t('warnings.expired')</span>@endif
+      <div class="subtle small">{{ datetime($warning->createdAt) }}@if ($warning->postId !== 0) · <a href="{{ route('post', ['id' => $warning->postId]) }}">@t('warnings.about', ['title' => $warning->contentTitle])</a>@endif · @if ($warning->isWithdrawn())@t('warnings.withdrawn_on', ['date' => date_only($warning->withdrawnAt)])@else{{ $warning->expiresAt === 0 ? t('warnings.expires_never') : t('warnings.expires_on', ['date' => date_only($warning->expiresAt)]) }}@endif</div>
+      @if ($warning->memberMessage !== '')<p class="warning-list__text" dir="auto">{{ $warning->memberMessage }}</p>@endif
+    </div>
+  </li>
+  @endforeach
+</ul>
+@endif
+@if ($steps !== [])
+<section class="settings-section mt-6" aria-labelledby="own-steps">
+  <h2 class="settings-section__title" id="own-steps">@t('warnings.steps_heading')</h2>
+  <p class="settings-section__lead">@t('warnings.own_steps_lead')</p>
+  <ul class="warn-steps__list" role="list" data-own-steps>
+    @foreach ($steps as $step)
+    <li @class(['warn-step', 'is-past' => $step->points <= $user->warningPoints])>
+      <span class="warn-step__at">@t('warnings.step_at', ['points' => $step->points])</span>
+      <span>{{ t($step->summaryKey(), ['days' => $step->days]) }}</span>
+      @if ($step->points <= $user->warningPoints)<span class="pill">@t('warnings.step_reached')</span>@elseif ($step->points === $nextPoints)<span class="pill pill--accent">@t('warnings.step_next')</span>@endif
+    </li>
+    @endforeach
+  </ul>
+</section>
+@endif
+@endsection

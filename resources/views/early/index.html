@@ -1,0 +1,41 @@
+@extends('layouts/app')
+@section('title', t('early.title'))
+@section('page_class', 'page--narrow')
+@section('content')
+<div class="page-header">
+  <div class="page-header__main">
+    <h1>@t('early.title')</h1>
+    <p class="page-header__description">@t('early.lead', ['days' => $days])</p>
+  </div>
+</div>
+<div class="card">
+  @if ($texts === [])
+  <div class="empty"><span class="empty__icon">@icon('check-check')</span><strong>@t('early.none')</strong><span>@t('early.none_lead')</span></div>
+  @else
+  <ul class="scheduled-list" role="list">
+    @foreach ($texts as ['early' => $early, 'isOpen' => $isOpen])
+    <li class="scheduled" data-early-post="{{ $early->id }}">
+      <h2 class="scheduled__title">@include('early/_place', ['early' => $early, 'linked' => $early->failure !== 'gone'])</h2>
+      <p class="scheduled__meta"><span>{{ t_html('early.written', ['time' => ago($early->createdAt)]) }}</span></p>
+      @if ($early->hasFailed())
+      <div class="notice notice--warning" data-early-failed>@icon('alert-circle')<div class="notice__body"><strong>@t('early.not_posted')</strong> {{ t('early.failure_' . $early->reason()) }}@if (!$isOpen)@if (!in_array($early->reason(), ['gone', 'closed', 'permission'], true)) @t('early.not_now')@endif @t('early.copy_instead')@endif</div></div>
+      @else
+      <p class="scheduled__when">@icon('clock') <span>@t('early.waits_for_account')</span></p>
+      @endif
+      <details class="early-text"@if (!$isOpen && $early->hasFailed()) open@endif>
+        <summary>@t('early.show_text')</summary>
+        <div class="contact-message" id="early-text-{{ $early->id }}">{{ $early->message }}</div>
+      </details>
+      <div class="scheduled__actions">
+        @if ($isOpen)
+        <form method="post" action="{{ route('early-posts.edit', ['id' => $early->id]) }}">@csrf<button class="btn btn--small btn--primary" type="submit">@icon('edit') @t('early.open_editor')</button></form>
+        @endif
+        <button class="btn btn--small" type="button" data-copy="#early-text-{{ $early->id }}" hidden>@icon('copy') @t('common.copy')</button>
+        <form method="post" action="{{ route('early-posts.delete', ['id' => $early->id]) }}" data-confirm="@t('early.delete_confirm')">@csrf<button class="btn btn--small btn--danger" type="submit">@icon('trash') @t('common.delete')</button></form>
+      </div>
+    </li>
+    @endforeach
+  </ul>
+  @endif
+</div>
+@endsection

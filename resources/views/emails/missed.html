@@ -1,0 +1,20 @@
+@extends('emails/layout')
+@section('body')
+<p>@t('emails.greeting', ['name' => $recipient])</p>
+<p>@t('emails.missed_intro', ['days' => $days])</p>
+@if ($alerts > 0 || $conversations > 0)
+<ul style="padding-{{ text_start($locale ?? 'en') }}:18px;margin:0;">
+@if ($alerts > 0)<li style="margin:4px 0;"><a href="{{ absolute_route('alerts') }}">@t('emails.missed_alerts', ['count' => $alerts])</a></li>@endif
+@if ($conversations > 0)<li style="margin:4px 0;"><a href="{{ absolute_route('conversations', [], ['filter' => 'unread']) }}">@t('emails.missed_conversations', ['count' => $conversations])</a></li>@endif
+</ul>
+@endif
+@if ($threads !== [])
+<p style="font-weight:700;margin:20px 0 6px;">@t('emails.missed_threads')</p>
+<ul style="padding-{{ text_start($locale ?? 'en') }}:18px;margin:0;">
+@foreach ($threads as $item)
+<li style="margin:4px 0;"><a href="{{ $item['url'] }}">{{ $item['title'] }}</a> – @t('emails.digest_thread_by', ['name' => $item['author'], 'forum' => $item['forum']]), @t('emails.missed_replies', ['count' => $item['replies']])</li>
+@endforeach
+</ul>
+@endif
+<p style="color:#8c837a;font-size:13px;margin-top:24px;">@t('emails.missed_footer', ['url' => $stopUrl])</p>
+@endsection

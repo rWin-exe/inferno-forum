@@ -1,0 +1,32 @@
+@extends('layouts/app')
+@section('title', t('auth.reset_title'))
+@section('page_class', 'page--form')
+@section('content')
+<div class="card auth-card">
+  <div class="auth-card__header">
+    @include('partials/auth-mark')
+    <h1>@t('auth.reset_title')</h1>
+  </div>
+  @if (!$valid)
+  <div class="notice notice--danger">@icon('alert-circle')<div class="notice__body">@t('auth.reset_invalid')</div></div>
+  <a class="btn btn--block" href="{{ route('password.forgot') }}">@t('auth.forgot_submit')</a>
+  @else
+  @include('early/_kept', ['kept' => $kept, 'keptEditable' => $keptEditable, 'confirms' => $confirms, 'approves' => $approves, 'returnTo' => route('password.reset', ['token' => $token])])
+  <form class="form" method="post" action="{{ route('password.reset', ['token' => $token]) }}" novalidate>
+    @csrf
+    <div class="field">
+      <label class="field__label" for="password">@t('auth.password')</label>
+      <input class="input" id="password" name="password" type="password" autocomplete="new-password" required minlength="{{ $minPassword }}" autofocus aria-describedby="password-hint">
+      <p class="field__hint" id="password-hint">@t('auth.password_hint', ['min' => $minPassword])</p>
+      @include('partials/field-error', ['field' => 'password'])
+    </div>
+    <div class="field">
+      <label class="field__label" for="password_confirmation">@t('auth.password_confirm')</label>
+      <input class="input" id="password_confirmation" name="password_confirmation" type="password" autocomplete="new-password" required>
+      @include('partials/field-error', ['field' => 'password_confirmation'])
+    </div>
+    <button class="btn btn--primary btn--large btn--block" type="submit">@t('auth.reset_submit')</button>
+  </form>
+  @endif
+</div>
+@endsection

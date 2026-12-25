@@ -1,0 +1,76 @@
+@extends('account/_layout')
+@section('title', t('invitations.title'))
+@section('settings')
+<section class="settings-section" aria-labelledby="invite-title">
+  <h2 class="settings-section__title" id="invite-title">@t('invitations.new')</h2>
+  <p class="settings-section__lead">@t('invitations.lead')</p>
+  @if ($closed)
+  <div class="notice notice--warning">@icon('lock')<div class="notice__body">@t('invitations.closed')</div></div>
+  @elseif (!$mayInvite)
+  <div class="notice">@icon('info')<div class="notice__body">@t('invitations.not_allowed_any_more')</div></div>
+  @elseif ($left === 0)
+  <div class="notice">@icon('info')<div class="notice__body">@t('invitations.none_left', ['limit' => $limit, 'days' => \Inferno\Invitation\Invitations::LIMIT_DAYS])</div></div>
+  @else
+  <form class="form" method="post" action="{{ route('account.invitations.create') }}">
+    @csrf
+    <div class="field">
+      <label class="field__label" for="note">@t('invitations.note') <small>@t('common.optional')</small></label>
+      <textarea class="textarea" id="note" name="note" rows="3" maxlength="{{ $noteMax }}" aria-describedby="note-hint @if ($__env->hasError('note'))note-error@endif" @if ($__env->hasError('note'))aria-invalid="true"@endif>{{ old('note', '') }}</textarea>
+      <p class="field__hint" id="note-hint">@t('invitations.note_hint')</p>
+      @include('partials/field-error', ['field' => 'note'])
+    </div>
+    <div class="form-row">
+      <div class="field">
+        <label class="field__label" for="people">@t('invitations.people')</label>
+        <input class="input input--short" id="people" name="people" type="number" min="1" max="{{ $peopleMax }}" required value="{{ old('people', '1') }}" aria-describedby="people-hint @if ($__env->hasError('people'))people-error@endif" @if ($__env->hasError('people'))aria-invalid="true"@endif>
+        <p class="field__hint" id="people-hint">{{ $left === null ? t('invitations.people_hint') : t('invitations.left', ['left' => $left, 'limit' => $limit, 'days' => \Inferno\Invitation\Invitations::LIMIT_DAYS]) }}</p>
+        @include('partials/field-error', ['field' => 'people'])
+      </div>
+      <div class="field">
+        <label class="field__label" for="days">@t('invitations.lasts')</label>
+        <select class="select" id="days" name="days">
+          @foreach ($days as $choice)<option value="{{ $choice }}" @selected((string) old('days', '14') === $choice)>@t('invitations.days', ['days' => (int) $choice])</option>@endforeach
+        </select>
+      </div>
+    </div>
+    <div class="form-actions"><button class="btn btn--primary" type="submit">@icon('user-plus') @t('invitations.create')</button></div>
+  </form>
+  @endif
+</section>
+
+@if ($invitations !== [])
+<section class="settings-section" aria-labelledby="invitations-title">
+  <h2 class="settings-section__title" id="invitations-title">@t('invitations.yours_title')</h2>
+  <ul class="invitation-list" role="list">
+    @foreach ($invitations as $listed)
+    @php($open = $listed->state === \Inferno\Invitation\InvitationState::Open)
+    <li class="invitation-list__item" id="invitation-{{ $listed->invitation->id }}" data-invitation-state="{{ $listed->state->value }}">
+      <div class="cluster small invitation-list__state">
+        @include('invitations/_state', ['listed' => $listed])
+        <span class="subtle">@t('invitations.made_on', ['date' => date_only($listed->invitation->createdAt)])</span>
+      </div>
+      @if ($listed->invitation->note !== '')<blockquote class="registration__note" dir="auto">{{ $listed->invitation->note }}</blockquote>@endif
+      @if ($open)
+        @include('invitations/_share', ['listed' => $listed, 'qrUrl' => route('account.invitations.qr', ['id' => $listed->invitation->id])])
+      @endif
+      @include('invitations/_joined', ['listed' => $listed])
+      @if ($open || $listed->state === \Inferno\Invitation\InvitationState::Suspended)
+      <form method="post" action="{{ route('account.invitations.revoke', ['id' => $listed->invitation->id]) }}" data-confirm="@t('invitations.revoke_confirm')">@csrf<button class="btn btn--small btn--danger" type="submit">@icon('x') @t('invitations.revoke')</button></form>
+      @endif
+    </li>
+    @endforeach
+  </ul>
+</section>
+@endif
+
+@if ($members !== [])
+<section class="settings-section" aria-labelledby="invited-title">
+  <h2 class="settings-section__title" id="invited-title">@t('invitations.members_title') <span class="count">{{ number(count($members)) }}</span></h2>
+  <ul class="invited-members" role="list" data-invited-members>
+    @foreach ($members as $entry)
+    <li>{{ avatar($entry['member'], 's') }}<span>{{ user_link($entry['member']) }}<br><span class="subtle small">@t('invitations.member_since', ['date' => date_only($entry['at'])])</span></span></li>
+    @endforeach
+  </ul>
+</section>
+@endif
+@endsection

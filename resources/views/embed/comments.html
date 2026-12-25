@@ -1,0 +1,32 @@
+@extends('layouts/embed')
+@section('title', t('websites.comments'))
+@section('content')
+<header class="comments-frame__header">
+  <h1 class="comments-frame__title">{{ $thread === null || $thread->replyCount === 0 ? t('websites.comments') : t('websites.comments_count', ['count' => $thread->replyCount]) }}</h1>
+  @if ($thread !== null && $thread->isLocked)
+  <span class="pill pill--locked">@icon('lock') @t('websites.embed_locked')</span>
+  @elseif ($writeUrl !== null)
+  <a class="btn btn--primary" href="{{ $writeUrl }}">@icon('message-plus') @t('websites.write_comment')</a>
+  @else
+  <form method="post" action="{{ route('embed.start') }}"><input type="hidden" name="url" value="{{ $address }}"><button class="btn btn--primary" type="submit">@icon('message-plus') @t('websites.write_first')</button></form>
+  @endif
+</header>
+@if ($posts === [])
+<p class="comments-frame__empty">@t('websites.no_comments')</p>
+@else
+@if ($earlier > 0)<p><a href="{{ route('thread', ['id' => $thread->id, 'slug' => $thread->slug()]) }}">@t('websites.earlier_comments', ['count' => $earlier])</a></p>
+@endif
+<ol class="comments-frame__list" role="list">
+  @foreach ($posts as $post)
+  <li class="comments-frame__comment" id="post-{{ $post->id }}">
+    {{ avatar($post->author, 's') }}
+    <article class="comments-frame__body">
+      <p class="comments-frame__meta">{{ user_link($post->author) }}<a href="{{ route('post', ['id' => $post->id]) }}">{{ ago($post->createdAt) }}</a>@if ($post->reactionScore > 0)<span class="highlights__stat">@icon('heart')<span class="visually-hidden">@t('common.reaction_score'):</span> {{ number($post->reactionScore) }}</span>@endif</p>
+      <div class="message-body" dir="auto"{{ content_lang($thread->nodeId) }}>{{ $post->html() }}</div>
+    </article>
+  </li>
+  @endforeach
+</ol>
+@endif
+<p class="comments-frame__footer"><a href="{{ route('home') }}">@t('websites.powered', ['board' => $board['title']])</a></p>
+@endsection

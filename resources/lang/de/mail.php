@@ -1,0 +1,56 @@
+<?php
+
+declare(strict_types=1);
+
+return [
+    'title' => 'E-Mail-Protokoll',
+    'week' => 'Die letzten 7 Tage',
+    'status' => 'Status',
+    'status_sent' => 'Versendet',
+    'status_filed' => 'In eine Datei geschrieben',
+    'status_failed' => 'Fehlgeschlagen',
+    'status_bounced' => 'Zurückgekommen',
+    'unreachable_members' => 'Nicht erreichbare Mitglieder',
+    'filed_notice' => 'Dieses Forum schreibt seine E-Mails nach storage/mail, statt sie zu versenden.',
+    'mailbox_off' => 'Von zurückgekommenen E-Mails erfährt das Forum nur, wenn der Mailserver sie sofort ablehnt: Ein Postfach dafür ist nicht eingerichtet (docs/DEPLOYMENT.md, „E-mails that come back“).',
+    'mailbox_error' => 'Das Postfach für zurückgekommene E-Mails ließ sich nicht lesen: {error}',
+    'kept' => 'Die Einträge bleiben {days, plural, one {# Tag} other {# Tage}} lang gespeichert, ohne Betreff und Text.',
+    'search' => 'Adresse oder Mitglied',
+    'empty' => 'Keine E-Mails vorhanden.',
+    'recipient' => 'Empfänger',
+    'kind' => 'Art',
+    'when' => 'Wann',
+    'attempts' => '{count} Versuche',
+
+    // What kind of e-mail it was, by its template.
+    'kind_account_deletion' => 'Löschung des Kontos beantragt',
+    'kind_api_key_created' => 'Neuer API-Schlüssel',
+    'kind_confirm' => 'Identität bestätigen',
+    'kind_contact_reply' => 'Antwort auf eine Kontaktnachricht',
+    'kind_digest' => 'Zusammenfassung der Neuigkeiten',
+    'kind_email_changed' => 'Adresse geändert',
+    'kind_forum_thread' => 'Neuer Beitrag in einem beobachteten Forum',
+    'kind_missed' => 'Was ein Mitglied verpasst hat',
+    'kind_password_reset' => 'Passwort zurücksetzen',
+    'kind_password_set' => 'Passwort festlegen',
+    'kind_provider_connected' => 'Anmeldedienst verbunden',
+    'kind_registration_approved' => 'Registrierung freigegeben',
+    'kind_registration_rejected' => 'Registrierung abgelehnt',
+    'kind_sign_in' => 'Anmeldung mit einem neuen Browser',
+    'kind_staff_alert' => 'Arbeit für das Team',
+    'kind_test' => 'Testmail',
+    'kind_thread_reply' => 'Antwort in einem beobachteten Thema',
+    'kind_verify_email' => 'Adresse bestätigen',
+
+    // Addresses that do not work. The reasons end a sentence after a colon.
+    'unreachable' => 'Nicht erreichbar',
+    'unreachable_notice' => 'E-Mails an deine Adresse kommen zurück: {reason}. Deshalb bekommst du keine Benachrichtigungen per E-Mail mehr.',
+    'unreachable_check' => 'Adresse prüfen',
+    'unreachable_hint' => 'E-Mails an diese Adresse kommen seit dem {date} zurück: {reason}. Benachrichtigungen gehen nicht mehr dorthin. Gib eine andere Adresse an oder lass dir einen Link an diese schicken: Sobald du ihn öffnest, kommen die Benachrichtigungen wieder.',
+    'unreachable_member' => 'E-Mails an diese Adresse kommen seit dem {date} zurück: {reason}. Das Forum schickt keine Benachrichtigungen mehr dorthin; das Mitglied sieht einen Hinweis darauf. Funktioniert die Adresse wieder, bestätige das hier.',
+    'reachable' => 'Die Adresse funktioniert wieder',
+    'reachable_done' => '{name} bekommt wieder Benachrichtigungen per E-Mail.',
+    'reason_unknown' => 'das Postfach gibt es nicht',
+    'reason_full' => 'das Postfach ist voll',
+    'reason_refused' => 'der Mailserver dort nimmt sie nicht an',
+];

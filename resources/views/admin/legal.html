@@ -1,0 +1,41 @@
+@extends('admin/_layout')
+@section('title', t('legal.admin_title'))
+@section('heading', t('legal.admin_title'))
+@section('admin')
+<p class="muted">@t('legal.admin_lead')</p>
+@foreach ($documents as $entry)
+@php($kind = $entry['kind'])
+@php($current = $entry['current'])
+<form class="card settings-section form" method="post" action="{{ route('admin.legal.publish', ['kind' => $kind->value]) }}">
+  @csrf
+  <div class="spread">
+    <h2 class="settings-section__title">{{ t('legal.title_' . $kind->value) }}</h2>
+    @if ($current !== null)<a class="btn btn--small btn--ghost" href="{{ route($kind->route()) }}">@icon('external-link') @t('legal.view_public')</a>@endif
+  </div>
+  <p class="settings-section__lead">{{ $current !== null ? t('legal.version_line', ['version' => $current->version, 'date' => date_only($current->publishedAt)]) : t('legal.not_published') }}@if ($current !== null) · @t('legal.accepted_by', ['count' => $entry['accepted'][$current->version] ?? 0])@endif</p>
+  <div class="field">
+    <label class="field__label" for="{{ $kind->value }}-body">@t('legal.body')</label>
+    <textarea class="textarea" id="{{ $kind->value }}-body" name="{{ $kind->value }}_body" rows="14" required aria-describedby="{{ $kind->value }}-hint" @if ($__env->hasError($kind->value . '_body'))aria-invalid="true"@endif>{{ old($kind->value . '_body', $current?->body ?? '') }}</textarea>
+    <p class="field__hint" id="{{ $kind->value }}-hint">@t('legal.body_hint')</p>
+    @include('partials/field-error', ['field' => $kind->value . '_body'])
+  </div>
+  <div class="field">
+    <label class="field__label" for="{{ $kind->value }}-note">@t('legal.change_note_label')</label>
+    <input class="input" id="{{ $kind->value }}-note" name="{{ $kind->value }}_note" maxlength="500" aria-describedby="{{ $kind->value }}-note-hint" value="{{ old($kind->value . '_note', '') }}">
+    <p class="field__hint" id="{{ $kind->value }}-note-hint">@t('legal.change_note_hint')</p>
+  </div>
+  <label class="check"><input type="checkbox" name="require_acceptance" value="1" @checked($current === null)><span class="check__text">@t('legal.require_acceptance')<small>@t('legal.require_acceptance_hint')</small></span></label>
+  <div class="form-actions"><button class="btn btn--primary" type="submit">@icon('upload') @t('legal.publish')</button></div>
+  @if (count($entry['history']) > 1)
+  <details class="legal-history">
+    <summary>@t('legal.history')</summary>
+    <ul role="list">
+      @foreach ($entry['history'] as $version)
+      <li>@t('legal.version_line', ['version' => $version->version, 'date' => date_only($version->publishedAt)]) @if ($version->requiresAcceptance)<span class="pill">@t('legal.required')</span>@endif <span class="subtle">@t('legal.accepted_by', ['count' => $entry['accepted'][$version->version] ?? 0])</span>@if ($version->changeNote !== '') <span class="subtle">– {{ $version->changeNote }}</span>@endif</li>
+      @endforeach
+    </ul>
+  </details>
+  @endif
+</form>
+@endforeach
+@endsection

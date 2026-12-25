@@ -1,0 +1,56 @@
+@extends('layouts/app')
+@section('title', t('announcements.title'))
+@section('page_class', 'page--narrow')
+@section('content')
+@include('partials/breadcrumbs', ['crumbs' => $crumbs])
+<div class="page-header">
+  <div class="page-header__main">
+    <span class="pill pill--accent">@icon('shield') @t('common.moderation')</span>
+    <h1>@t('announcements.title')</h1>
+    <p class="page-header__description">@t('announcements.lead')</p>
+  </div>
+</div>
+@if ($current !== null)
+<div class="notice">@icon('megaphone')<div class="notice__body">
+  {{ $current['all'] ? t('announcements.now_all') : t('announcements.now_forums', ['count' => count($current['forums'])]) }}
+  {{ $current['ends_at'] > 0 ? t('announcements.until', ['date' => datetime($current['ends_at'])]) : t('announcements.no_end') }}
+  <form class="inline-form" method="post" action="{{ route('thread.announce.end', ['id' => $thread->id]) }}">@csrf<button class="btn btn--small" type="submit">@t('announcements.end')</button></form>
+</div></div>
+@endif
+<form class="card card__body form mt-4" method="post" action="{{ route('thread.announce', ['id' => $thread->id]) }}" novalidate>
+  @csrf
+  <fieldset class="field">
+    <legend class="field__label">@t('announcements.where')</legend>
+    @php($scope = old('scope', ($current['all'] ?? false) ? 'all' : 'forums'))
+    @if ($canAnnounceEverywhere)
+    <label class="check"><input type="radio" name="scope" value="all" @checked($scope === 'all')><span class="check__text">@t('announcements.all')<small>@t('announcements.all_hint')</small></span></label>
+    @endif
+    <label class="check"><input type="radio" name="scope" value="forums" @checked($scope !== 'all' || !$canAnnounceEverywhere)><span class="check__text">@t('announcements.chosen')</span></label>
+    <div class="announce-forums" role="group" aria-label="@t('announcements.chosen')">
+      @foreach ($forums as $entry)
+      @if ($entry['node']->type->value === 'category')
+      <p class="announce-forums__category" dir="auto">{{ $entry['node']->title }}</p>
+      @else
+      <label class="check announce-forums__forum announce-forums__forum--depth-{{ min($entry['depth'], 3) }}"><input type="checkbox" name="forums[]" value="{{ $entry['node']->id }}" @disabled(!$entry['allowed']) @checked(in_array($entry['node']->id, $current['forums'] ?? [], true))><span class="check__text">{{ $entry['node']->title }}@if (!$entry['allowed'])<small>@t('announcements.not_allowed')</small>@endif</span></label>
+      @endif
+      @endforeach
+    </div>
+    @include('partials/field-error', ['field' => 'forums'])
+  </fieldset>
+  <div class="form-row">
+    <div class="field">
+      <label class="field__label" for="starts_at">@t('announcements.starts')</label>
+      <input class="input" type="datetime-local" id="starts_at" name="starts_at" value="{{ old('starts_at', $startsAt) }}" aria-describedby="starts_at-hint @if ($__env->hasError('starts_at'))starts_at-error@endif" @if ($__env->hasError('starts_at'))aria-invalid="true"@endif>
+      <p class="field__hint" id="starts_at-hint">@t('announcements.zone', ['zone' => $timezone])</p>
+      @include('partials/field-error', ['field' => 'starts_at'])
+    </div>
+    <div class="field">
+      <label class="field__label" for="ends_at">@t('announcements.ends') <small>@t('common.optional')</small></label>
+      <input class="input" type="datetime-local" id="ends_at" name="ends_at" value="{{ old('ends_at', $endsAt) }}" aria-describedby="ends_at-hint @if ($__env->hasError('ends_at'))ends_at-error@endif" @if ($__env->hasError('ends_at'))aria-invalid="true"@endif>
+      <p class="field__hint" id="ends_at-hint">@t('announcements.ends_hint')</p>
+      @include('partials/field-error', ['field' => 'ends_at'])
+    </div>
+  </div>
+  <div class="form-actions"><a class="btn btn--ghost" href="{{ route('thread', ['id' => $thread->id, 'slug' => $thread->slug()]) }}">@t('common.cancel')</a><button class="btn btn--primary" type="submit">@icon('megaphone') @t('announcements.save')</button></div>
+</form>
+@endsection

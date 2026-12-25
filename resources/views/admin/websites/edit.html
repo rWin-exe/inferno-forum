@@ -1,0 +1,60 @@
+@extends('admin/_layout')
+@section('title', $site->title)
+@section('heading', $site->title)
+@section('admin')
+@if ($problem !== null)
+<div class="notice notice--warning" role="status">@icon('alert-circle')<div class="notice__body"><strong>@t('websites.last_problem')</strong> {{ ago($problem->at) }}<p>{{ $explained }}</p>@if ($problem->url !== '')<p><code>{{ $problem->url }}</code></p>@endif</div></div>
+@endif
+<section class="card settings-section" aria-labelledby="code-title">
+  <h2 class="settings-section__title" id="code-title">@t('websites.code')</h2>
+  <p class="settings-section__lead">@t('websites.code_lead')</p>
+  <div class="stack">
+  @include('partials/copy-value', ['id' => 'website-code', 'value' => '<script src="' . absolute_route('embed.script') . '" async></script>'])
+  <p class="muted">@t('websites.code_more')</p>
+  <dl class="key-list">
+    <div><dt><code>data-theme="dark"</code></dt><dd>@t('websites.code_theme')</dd></div>
+    <div><dt><code>data-language="{{ $locale }}"</code></dt><dd>@t('websites.code_language')</dd></div>
+    <div><dt><code>data-button="…"</code></dt><dd>@t('websites.code_button')</dd></div>
+    <div><dt><code>data-url="…"</code></dt><dd>@t('websites.code_url')</dd></div>
+  </dl>
+  <p class="muted">@t('websites.code_link')</p>
+  @include('partials/copy-value', ['id' => 'website-link', 'value' => absolute_route('comments') . '?url=' . $site->origins[0] . '/…'])
+  </div>
+</section>
+<form class="card settings-section form" method="post" action="{{ route('admin.websites.update', ['id' => $site->id]) }}">
+  @csrf
+  @include('admin/websites/_fields', ['site' => $site, 'member' => $member, 'forums' => $forums])
+  <div class="form-actions"><a class="btn btn--ghost" href="{{ route('admin.websites') }}">@t('common.cancel')</a><button class="btn btn--primary" type="submit">@t('common.save')</button></div>
+</form>
+<section class="card settings-section" id="check" aria-labelledby="check-title">
+  <h2 class="settings-section__title" id="check-title">@t('websites.check')</h2>
+  <p class="settings-section__lead">@t('websites.check_lead')</p>
+  <form class="form" method="post" action="{{ route('admin.websites.check', ['id' => $site->id]) }}">
+    @csrf
+    <div class="field"><label class="field__label" for="page">@t('websites.check_page')</label><input class="input" id="page" name="page" type="url" required maxlength="2000" spellcheck="false" placeholder="{{ $site->origins[0] }}/…" value="{{ old('page', $checked) }}">@include('partials/field-error', ['field' => 'page'])</div>
+    <div class="form-actions"><button class="btn" type="submit">@icon('search') @t('websites.check_button')</button></div>
+  </form>
+</section>
+@if ($pages !== [])
+<section class="card table-scroll" aria-labelledby="pages-title">
+  <div class="card__header"><h2 class="card__title" id="pages-title">@t('websites.latest_pages')</h2></div>
+  <table class="data-table">
+    <thead><tr><th>@t('websites.page')</th><th>@t('websites.thread')</th><th class="num">@t('websites.comments')</th></tr></thead>
+    <tbody>
+    @foreach ($pages as $page)
+    <tr>
+      <td class="data-table__text"><a href="{{ safe_url($page['url']) }}" rel="noopener noreferrer external">{{ $page['title'] }} @icon('external-link')</a></td>
+      <td class="data-table__text"><a href="{{ route('thread', ['id' => $page['thread_id']]) }}">{{ $page['thread'] }}</a></td>
+      <td class="num">{{ number($page['replies']) }}</td>
+    </tr>
+    @endforeach
+    </tbody>
+  </table>
+</section>
+@endif
+<section class="card settings-section" aria-labelledby="danger-title">
+  <h2 class="settings-section__title" id="danger-title">@t('websites.delete')</h2>
+  <p class="settings-section__lead">@t('websites.delete_lead')</p>
+  <form method="post" action="{{ route('admin.websites.delete', ['id' => $site->id]) }}" data-confirm="{{ t('websites.delete_confirm', ['website' => $site->title]) }}">@csrf<button class="btn btn--danger" type="submit">@icon('trash') @t('websites.delete')</button></form>
+</section>
+@endsection

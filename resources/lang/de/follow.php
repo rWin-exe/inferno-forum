@@ -1,0 +1,36 @@
+<?php
+
+declare(strict_types=1);
+
+return [
+    'title' => 'Mitgliedern folgen',
+    'lead' => 'Folge Mitgliedern, um ihre neuen Themen, Antworten und Profilnachrichten unter „Folge ich“ in den Neuigkeiten zu sehen und benachrichtigt zu werden, wenn sie ein Thema eröffnen. Du kannst bis zu {max} Mitgliedern folgen. Mitglieder sehen, wer ihnen folgt.',
+    'tab_following' => 'Du folgst ({count})',
+    'tab_followers' => 'Folgen dir ({count})',
+    'none' => 'Du folgst noch niemandem',
+    'no_followers' => 'Noch folgt dir niemand',
+    'since' => 'seit {date}',
+    'follow' => 'Folgen',
+    'unfollow' => 'Nicht mehr folgen',
+    'follow_name' => '{name} folgen',
+    'unfollow_name' => '{name} nicht mehr folgen',
+    'follow_back' => 'Zurückfolgen',
+    'added' => 'Du folgst jetzt {name}. Neue Themen von {name} erscheinen in deinen Benachrichtigungen.',
+    'removed' => 'Du folgst {name} nicht mehr.',
+    'followers' => 'Follower',
+    'you_follow' => 'Du folgst {name}',
+    'error_self' => 'Du kannst dir nicht selbst folgen.',
+    'error_unavailable' => 'Diesem Mitglied kann man nicht folgen.',
+    'error_limit' => 'Du kannst bis zu {max} Mitgliedern folgen. Entfolge zuerst jemandem.',
+    'feed_tab' => 'Folge ich',
+    'feed_nobody' => 'Du folgst noch niemandem',
+    'feed_nobody_hint' => 'Folge Mitgliedern auf ihrem Profil, um ihre neuen Themen, Antworten und Profilnachrichten hier zu sehen.',
+    'feed_find_members' => 'Mitglieder ansehen',
+    'feed_end' => 'Aus den letzten {days} Tagen gibt es nichts Älteres',
+    'feed_newest' => 'Neueste',
+    'feed_quiet' => 'Die Mitglieder, denen du folgst, haben in den letzten {days} Tagen nichts geschrieben',
+    'feed_started' => 'hat ein Thema eröffnet',
+    'feed_replied' => 'hat geantwortet',
+    'feed_profile_post' => 'hat eine Profilnachricht geschrieben',
+    'feed_older' => 'Ältere',
+];

@@ -1,0 +1,5 @@
+# Avatars, logos and stylesheets of the board's look: a new version gets a new address.
+<IfModule mod_headers.c>
+    Header set Cache-Control "public, max-age=2592000"
+    Header set X-Content-Type-Options "nosniff"
+</IfModule>

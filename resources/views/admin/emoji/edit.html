@@ -1,0 +1,23 @@
+@extends('admin/_layout')
+@php($code = ':' . $emoji->shortcode . ':')
+@section('title', $code)
+@section('heading', t('emoji.edit', ['code' => $code]))
+@section('actions')
+<form method="post" action="{{ route('admin.emoji.delete', ['id' => $emoji->id]) }}" data-confirm="@t('emoji.delete_confirm', ['code' => $code])">@csrf<button class="btn btn--danger" type="submit">@icon('trash') @t('common.delete')</button></form>
+@endsection
+@section('admin')
+<form class="card settings-section form" method="post" action="{{ route('admin.emoji.edit', ['id' => $emoji->id]) }}" enctype="multipart/form-data">
+  @csrf
+  <div class="emoji-sizes"><img src="{{ $emoji->url() }}" alt="{{ $emoji->label() }}" width="{{ $emoji->width }}" height="{{ $emoji->height }}"><p class="message-body" dir="auto">@t('emoji.sample') {{ message_html('<span data-emoji="' . $emoji->shortcode . '">' . $code . '</span>') }}</p></div>
+  <div class="form-row">
+    <div class="field"><label class="field__label" for="shortcode">@t('emoji.code')</label><input class="input" id="shortcode" name="shortcode" required maxlength="{{ $maxShortcode + 2 }}" autocomplete="off" autocapitalize="none" spellcheck="false" value="{{ old('shortcode', $emoji->shortcode) }}" aria-describedby="shortcode-hint{{ $__env->hasError('shortcode') ? ' shortcode-error' : '' }}" @if ($__env->hasError('shortcode'))aria-invalid="true"@endif><p class="field__hint" id="shortcode-hint">@t('emoji.code_hint')</p>@include('partials/field-error', ['field' => 'shortcode'])</div>
+    <div class="field"><label class="field__label" for="name">@t('emoji.name')</label><input class="input" id="name" name="name" maxlength="{{ $maxName }}" value="{{ old('name', $emoji->name) }}" aria-describedby="name-hint{{ $__env->hasError('name') ? ' name-error' : '' }}" @if ($__env->hasError('name'))aria-invalid="true"@endif><p class="field__hint" id="name-hint">@t('emoji.name_hint')</p>@include('partials/field-error', ['field' => 'name'])</div>
+  </div>
+  <div class="form-row">
+    <div class="field"><label class="field__label" for="category">@t('emoji.category')</label><input class="input" id="category" name="category" maxlength="{{ $maxCategory }}" list="emoji-categories" autocomplete="off" value="{{ old('category', $emoji->category) }}" aria-describedby="category-hint"><datalist id="emoji-categories">@foreach ($categories as $category)<option value="{{ $category }}"></option>@endforeach</datalist><p class="field__hint" id="category-hint">@t('emoji.category_hint')</p>@include('partials/field-error', ['field' => 'category'])</div>
+    <div class="field"><label class="field__label" for="display_order">@t('admin.display_order')</label><input class="input input--short" id="display_order" name="display_order" type="number" min="0" value="{{ old('display_order', $emoji->displayOrder) }}" aria-describedby="display-order-hint"><p class="field__hint" id="display-order-hint">@t('emoji.order_hint')</p></div>
+  </div>
+  <div class="field"><label class="field__label" for="picture">@t('emoji.picture')</label><input class="input" id="picture" name="picture" type="file" accept="image/png,image/webp,image/gif,image/jpeg,image/avif" aria-describedby="picture-hint{{ $__env->hasError('picture') ? ' picture-error' : '' }}" @if ($__env->hasError('picture'))aria-invalid="true"@endif><p class="field__hint" id="picture-hint">@t('emoji.picture_hint')</p>@include('partials/field-error', ['field' => 'picture'])</div>
+  <div class="form-actions"><a class="btn btn--ghost" href="{{ route('admin.emoji') }}">@t('common.cancel')</a><button class="btn btn--primary" type="submit">@t('common.save')</button></div>
+</form>
+@endsection

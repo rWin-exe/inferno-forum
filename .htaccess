@@ -1,0 +1,9 @@
+# For hosting packages where the whole board lies in the directory of the website:
+# every address is answered from public/, so that nothing else can be fetched, such as
+# the settings in config/ or the database, logs and uploads in storage/.
+#
+# Where you can choose the directory of a website or domain, choose public/ itself; this
+# file is then never read. More in docs/WEBHOSTING.md.
+
+RewriteEngine On
+RewriteRule ^(.*)$ public/$1 [L]

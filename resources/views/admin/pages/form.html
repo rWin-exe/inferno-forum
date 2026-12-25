@@ -1,0 +1,50 @@
+@extends('admin/_layout')
+@section('title', $page ? ($text->title ?? $page->slug) : t('pages.add'))
+@section('heading', $page ? t('pages.edit_heading', ['title' => $text->title ?? $page->slug]) : t('pages.add'))
+@section('admin')
+@if ($page)
+<nav class="tabs" aria-label="@t('pages.languages')">
+  @foreach ($languages as $code => $name)
+  <a class="tabs__link" href="{{ route('admin.pages.edit', ['id' => $page->id], ['locale' => $code]) }}" @if ($code === $locale)aria-current="page"@endif>{{ $name }}@if (!isset($page->texts[$code]))<span class="subtle"> (@t('pages.not_written'))</span>@endif</a>
+  @endforeach
+</nav>
+@endif
+<form class="card settings-section form" method="post" action="{{ $page ? route('admin.pages.edit', ['id' => $page->id]) : route('admin.pages.create') }}">
+  @csrf
+  <input type="hidden" name="locale" value="{{ $locale }}">
+  @if (!$page && count($languages) > 1)
+  <p class="field__hint">@t('pages.first_language', ['language' => $languages[$locale] ?? $locale])</p>
+  @endif
+  <div class="form-row">
+    <div class="field"><label class="field__label" for="page-title">@t('pages.title') <span class="subtle">({{ $languages[$locale] ?? $locale }})</span></label><input class="input" id="page-title" name="title" required maxlength="150" value="{{ old('title', $text->title ?? '') }}" @if ($__env->hasError('title'))aria-invalid="true" aria-describedby="title-error"@endif>@include('partials/field-error', ['field' => 'title'])</div>
+    <div class="field"><label class="field__label" for="page-slug">@t('pages.address')</label><input class="input" id="page-slug" name="slug" required maxlength="80" pattern="[a-z0-9]+(-[a-z0-9]+)*" value="{{ old('slug', $page->slug ?? '') }}" aria-describedby="page-slug-hint @if ($__env->hasError('slug'))slug-error@endif" @if ($__env->hasError('slug'))aria-invalid="true"@endif><p class="field__hint" id="page-slug-hint">@t('pages.address_hint')</p>@include('partials/field-error', ['field' => 'slug'])</div>
+  </div>
+  <div class="field">
+    <span class="field__label">@t('pages.body')</span>
+    @include('partials/editor', ['editorId' => 'page-body', 'value' => old('message', $text->body ?? ''), 'placeholder' => t('pages.body_placeholder'), 'maxLength' => $maxLength])
+    <p class="field__hint">@t('pages.body_hint')</p>
+  </div>
+  <div class="form-row">
+    <div class="field"><label class="field__label" for="page-audience">@t('pages.audience')</label><select class="select" id="page-audience" name="audience">@foreach ($audiences as $audience)<option value="{{ $audience->value }}" @selected(old('audience', $page?->audience->value ?? 'everyone') === $audience->value)>@t('pages.audience_' . $audience->value)</option>@endforeach</select></div>
+    <div class="field"><label class="field__label" for="page-placement">@t('pages.placement')</label><select class="select" id="page-placement" name="placement">@foreach ($placements as $placement)<option value="{{ $placement->value }}" @selected(old('placement', $page?->placement->value ?? 'footer') === $placement->value)>@t('pages.placement_' . $placement->value)</option>@endforeach</select></div>
+  </div>
+  <div class="form-row">
+    <div class="field"><label class="field__label" for="page-order">@t('admin.display_order')</label><input class="input" id="page-order" name="display_order" type="number" min="-1000" max="1000" value="{{ old('display_order', $page->displayOrder ?? 0) }}"></div>
+    <label class="switch"><input type="checkbox" name="published" value="1" @checked(old('published', $page->isPublished ?? false))><span class="check__text">@t('pages.publish')<small>@t('pages.publish_hint')</small></span></label>
+  </div>
+  <div class="form-actions">
+    <a class="btn btn--ghost" href="{{ route('admin.pages') }}">@t('common.cancel')</a>
+    @if ($page)<a class="btn btn--ghost" href="{{ route('page', ['slug' => $page->slug]) }}">@icon('eye') @t('pages.view')</a><a class="btn btn--ghost" href="{{ route('admin.pages.history', ['id' => $page->id], ['locale' => $locale]) }}">@icon('history') @t('pages.history')</a>@endif
+    <button class="btn btn--primary" type="submit">@t('common.save')</button>
+  </div>
+</form>
+@if ($page)
+<form class="card settings-section" method="post" action="{{ route('admin.pages.delete', ['id' => $page->id]) }}" data-confirm="{{ count($page->texts) > 1 && $text !== null ? t('pages.delete_text_confirm', ['language' => $languages[$locale] ?? $locale]) : t('pages.delete_confirm') }}">
+  @csrf
+  <input type="hidden" name="locale" value="{{ $locale }}">
+  <h2 class="settings-section__title">@t('pages.delete_title')</h2>
+  <p class="settings-section__lead">{{ count($page->texts) > 1 && $text !== null ? t('pages.delete_text_lead', ['language' => $languages[$locale] ?? $locale]) : t('pages.delete_lead') }}</p>
+  <div class="form-actions"><button class="btn btn--danger" type="submit">@icon('trash') {{ count($page->texts) > 1 && $text !== null ? t('pages.delete_text', ['language' => $languages[$locale] ?? $locale]) : t('pages.delete') }}</button></div>
+</form>
+@endif
+@endsection

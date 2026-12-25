@@ -1,0 +1,11 @@
+@php($thread = $item['thread'])
+<li class="card featured-card">
+  <h3 class="featured-card__title"><a href="{{ route('thread', ['id' => $thread->id, 'slug' => $thread->slug()]) }}"{{ content_lang($thread->nodeId) }}>{{ $thread->title }}</a></h3>
+  @if ($item['excerpt'] !== '')<p class="featured-card__excerpt" dir="auto">{{ $item['excerpt'] }}</p>@endif
+  <div class="featured-card__meta">
+    {{ avatar($thread->starter, 's') }}
+    <span>{{ user_link($thread->starter) }}<span class="thread-row__dot"></span>{{ ago($thread->createdAt) }}</span>
+    @if (($forum ?? null) !== null)<a class="featured-card__forum" href="{{ route('forum', ['id' => $forum->id, 'slug' => $forum->slug]) }}">@icon('folder'){{ $forum->title }}</a>@endif
+    <span class="featured-card__replies">@icon('message'){{ t('forum.replies_count', ['count' => $thread->replyCount]) }}</span>
+  </div>
+</li>

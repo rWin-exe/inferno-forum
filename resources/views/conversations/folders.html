@@ -1,0 +1,42 @@
+@extends('layouts/app')
+@section('title', t('conversations.folders'))
+@section('page_class', 'page--narrow')
+@section('robots', 'noindex, nofollow')
+@section('content')
+@include('partials/breadcrumbs', ['crumbs' => [['title' => t('conversations.title'), 'url' => route('conversations')]]])
+<div class="page-header"><div class="page-header__main">
+  <h1>@t('conversations.folders')</h1>
+  <p class="page-header__description">@t('conversations.folders_lead')</p>
+</div></div>
+@if ($folders !== [])
+<ul class="card folder-list" role="list">
+  @foreach ($folders as $folder)
+  <li class="folder-list__item">
+    <form class="folder-list__name" method="post" action="{{ route('conversation.folder.rename', ['id' => $folder->id]) }}">
+      @csrf
+      <label class="visually-hidden" for="folder-{{ $folder->id }}">@t('conversations.folder_title')</label>
+      <input class="input" id="folder-{{ $folder->id }}" name="title" value="{{ $folder->title }}" maxlength="{{ $titleLength }}" required>
+      <button class="btn" type="submit" aria-label="@t('conversations.folder_rename', ['title' => $folder->title])">@t('common.save')</button>
+    </form>
+    <a class="folder-list__count" href="{{ route('conversations', [], ['folder' => $folder->id]) }}">@t('conversations.folder_count', ['count' => $folder->conversations])</a>
+    <form method="post" action="{{ route('conversation.folder.delete', ['id' => $folder->id]) }}" data-confirm="@t('conversations.folder_delete_confirm', ['title' => $folder->title])">
+      @csrf<button class="icon-button" type="submit" aria-label="@t('conversations.folder_delete', ['title' => $folder->title])">@icon('trash')</button>
+    </form>
+  </li>
+  @endforeach
+</ul>
+@endif
+@if (count($folders) < $max)
+<form class="card card__body form" method="post" action="{{ route('conversation.folders') }}">
+  @csrf
+  <div class="field">
+    <label class="field__label" for="title">@t('conversations.folder_new')</label>
+    <div class="folder-list__name"><input class="input" id="title" name="title" maxlength="{{ $titleLength }}" required value="{{ old('title') }}" placeholder="@t('conversations.folder_placeholder')"><button class="btn btn--primary" type="submit">@icon('plus') @t('conversations.folder_create')</button></div>
+  </div>
+  @include('partials/field-error', ['field' => 'title'])
+</form>
+@else
+@include('partials/field-error', ['field' => 'title'])
+<p class="muted">@t('conversations.folder_too_many', ['max' => $max])</p>
+@endif
+@endsection

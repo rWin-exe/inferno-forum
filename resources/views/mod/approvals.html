@@ -1,0 +1,39 @@
+@extends('layouts/app')
+@section('title', t('moderation.approval_queue'))
+@section('content')
+<div class="page-header">
+  <div class="page-header__main"><h1>@t('moderation.approval_queue') <span class="count">{{ number($total) }}</span></h1></div>
+  <div class="page-header__actions"><a class="btn" href="{{ route('mod.dashboard') }}">@icon('dashboard') @t('moderation.dashboard')</a></div>
+</div>
+<nav class="tabs" aria-label="@t('moderation.approval_queue')">
+  @foreach ($filters as $item => $count)
+  <a class="tabs__link" href="{{ route('mod.approvals', [], [...$query, 'filter' => $item === 'all' ? null : $item]) }}" @if ($filter === $item)aria-current="page"@endif>@t('approvals.filter_' . $item)@if ($count > 0) <span class="count">{{ number($count) }}</span>@endif</a>
+  @endforeach
+</nav>
+@if (count($forums) > 1 || $forum !== 0)
+<form class="sort-form approval-forum" method="get" action="{{ route('mod.approvals') }}" data-autosubmit>
+  @if ($filter !== 'all')<input type="hidden" name="filter" value="{{ $filter }}">@endif
+  <label class="small" for="approval-forum">@t('forum.forum')</label>
+  <select class="select" id="approval-forum" name="forum">
+    <option value="">@t('search.all_forums')</option>
+    @foreach ($forums as $id => $title)
+    <option value="{{ $id }}" @selected($id === $forum)>{{ $title }} ({{ number($forumCounts[$id]) }})</option>
+    @endforeach
+  </select>
+  <noscript><button class="btn btn--small" type="submit">@t('common.go')</button></noscript>
+</form>
+@endif
+@if ($entries === [])
+<div class="card empty"><span class="empty__icon">@icon('check-check')</span><strong>{{ $total === 0 ? t('moderation.no_approvals') : t('approvals.none_match') }}</strong></div>
+@else
+<ul class="card result-list" role="list" data-approvals>
+  @foreach ($entries as $entry)
+  @include('mod/_approval', ['entry' => $entry, 'forums' => $forums, 'return' => $return, 'reasonMax' => $reasonMax, 'selectable' => count($entries) > 1])
+  @endforeach
+</ul>
+<div class="pager-bar">@include('partials/pagination', ['page' => $page, 'pages' => $pages, 'route' => 'mod.approvals', 'params' => [], 'query' => $query])</div>
+@if (count($entries) > 1)
+@include('partials/bulk-bar', ['formId' => 'bulk-approvals', 'action' => route('mod.approvals'), 'return' => $return, 'threadId' => 0, 'label' => t('approvals.selected'), 'actions' => ['approve', 'reject'], 'macros' => []])
+@endif
+@endif
+@endsection

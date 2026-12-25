@@ -1,0 +1,46 @@
+@extends('layouts/app')
+@section('title', t('forum.best_tab'))
+@section('content')
+<div class="page-header"><div class="page-header__main"><h1>@t('forum.whats_new_title')</h1></div></div>
+@include('whats-new/_tabs', ['tab' => $tab])
+<div class="card thread-list-container">
+<div class="list-intro" data-best-periods>
+  <nav class="prefix-filter" aria-label="@t('forum.popular_period')">
+    @foreach ($periods as $option)
+    <a href="{{ route('whats-new.best', [], ['period' => $option === $defaultPeriod ? null : $option]) }}" @class(['prefix-filter__all', 'is-active' => $option === $period]) @if ($option === $period)aria-current="true"@endif>{{ t('forum.best_' . $option) }}</a>
+    @endforeach
+    @foreach ($years as $year)
+    <a href="{{ route('whats-new.best', [], ['period' => $year]) }}" @class(['prefix-filter__all', 'is-active' => (string) $year === $period]) @if ((string) $year === $period)aria-current="true"@endif>{{ $year }}</a>
+    @endforeach
+  </nav>
+  <p class="list-intro__hint">@t('forum.best_hint')</p>
+  @if ($leftOut !== [])@include('forum/_languages-left-out', ['leftOut' => $leftOut])@endif
+</div>
+@if ($items === [])
+  <div class="empty"><span class="empty__icon">@icon('award')</span><strong>@t('forum.nothing_best')</strong></div>
+@else
+  <ol class="result-list" role="list" start="{{ $first }}">
+    @foreach ($items as $item)
+    @php($post = $item['post'])
+    <li class="result">
+      {{ avatar($post->author, 'm', link: true) }}
+      <div class="result__body">
+        <a class="result__title" href="{{ route('post', ['id' => $post->id]) }}">{{ $item['thread_title'] }}</a>
+        <p class="result__snippet" dir="auto">{{ message_excerpt($post->messageHtml, 280) }}</p>
+        <div class="result__meta">
+          @if ($post->reactionScore !== 0)<span class="highlights__stat result__value">@icon('heart')<span class="visually-hidden">@t('common.reaction_score'):</span> {{ number($post->reactionScore) }}</span>@endif
+          @if ($post->voteCount > 0)<span class="highlights__stat result__value">@icon('thumbs-up')<span class="visually-hidden">@t('forum.highlights_votes'):</span> {{ number($post->voteCount) }}</span>@endif
+          <span>{{ user_link($post->author) }}</span><span>{{ ago($post->createdAt) }}</span><span>@t('forum.posted_in', ['forum' => $nodeTitles[$item['node_id']] ?? ''])</span>
+        </div>
+      </div>
+    </li>
+    @endforeach
+  </ol>
+@endif
+</div>
+<div class="pager-bar">
+  @php($listQuery = ['period' => $period === $defaultPeriod ? null : $period])
+  @if ($page > 1)<a class="btn" href="{{ route('whats-new.best', [], [...$listQuery, 'page' => $page - 1 > 1 ? $page - 1 : null]) }}">@icon('chevron-left') @t('common.previous')</a>@else<span></span>@endif
+  @if ($hasMore)<a class="btn" href="{{ route('whats-new.best', [], [...$listQuery, 'page' => $page + 1]) }}">@t('common.next') @icon('chevron-right')</a>@endif
+</div>
+@endsection

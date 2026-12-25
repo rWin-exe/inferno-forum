@@ -1,0 +1,30 @@
+@extends('layouts/app')
+@section('content')
+<div class="page-header"><div class="page-header__main"><h1>@t('common.account_settings')</h1></div></div>
+<div class="settings-layout">
+  <nav class="settings-nav" aria-label="@t('common.account_settings')">
+    {{-- A member who may not view the board keeps only the privacy page. --}}
+    @if ($visitor->can(Permission::ViewBoard))
+    <a href="{{ route('account') }}" @if ($section === 'profile')aria-current="page"@endif>@icon('user') @t('account.nav_profile')</a>
+    <a href="{{ route('account.preferences') }}" @if ($section === 'preferences')aria-current="page"@endif>@icon('settings') @t('account.nav_preferences')</a>
+    <a href="{{ route('account.security') }}" @if ($section === 'security')aria-current="page"@endif>@icon('shield-check') @t('account.nav_security')</a>
+    <a href="{{ route('account.watched') }}" @if ($section === 'watched')aria-current="page"@endif>@icon('eye') @t('account.nav_watched')</a>
+    <a href="{{ route('account.following') }}" @if ($section === 'following')aria-current="page"@endif>@icon('user-check') @t('follow.title')</a>
+    <a href="{{ route('account.bookmarks') }}" @if ($section === 'bookmarks')aria-current="page"@endif>@icon('bookmark') @t('bookmarks.title')</a>
+    <a href="{{ route('account.attachments') }}" @if ($section === 'attachments')aria-current="page"@endif>@icon('paperclip') @t('attachments.mine_nav')</a>
+    @if ($visitor->canInAnyNode(Permission::ScheduleThreads))<a href="{{ route('scheduled') }}">@icon('calendar-clock') @t('scheduled.title')</a>@endif
+    <a href="{{ route('account.ignored') }}" @if ($section === 'ignored')aria-current="page"@endif>@icon('user-x') @t('ignore.title')</a>
+    <a href="{{ route('account.warnings') }}" @if ($section === 'warnings')aria-current="page"@endif>@icon('gavel') @t('warnings.title')</a>
+    @if ($visitor->can(Permission::CreateApiKeys) || $section === 'api-keys')<a href="{{ route('account.api-keys') }}" @if ($section === 'api-keys')aria-current="page"@endif>@icon('key') @t('api.member_title')</a>@endif
+    @if ($visitor->can(Permission::InvitePeople) || $section === 'invitations')<a href="{{ route('account.invitations') }}" @if ($section === 'invitations')aria-current="page"@endif>@icon('user-plus') @t('invitations.title')</a>@endif
+    @endif
+    <a href="{{ route('account.privacy') }}" @if ($section === 'privacy')aria-current="page"@endif>@icon('database') @t('privacy.title')</a>
+    @if ($visitor->can(Permission::ViewBoard))
+    <a href="{{ route('alerts') }}">@icon('bell') @t('common.alerts')</a>
+    <a href="{{ member_url($user) }}">@icon('external-link') @t('common.your_profile')</a>
+    @hook('account.navigation', ['section' => $section])
+    @endif
+  </nav>
+  <div class="card">@yield('settings')</div>
+</div>
+@endsection

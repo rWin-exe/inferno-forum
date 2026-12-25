@@ -1,0 +1,29 @@
+@extends('admin/_layout')
+@section('title', t('admin.nav_tools'))
+@section('heading', t('admin.nav_tools'))
+@section('admin')
+<section class="card settings-section">
+  <h2 class="settings-section__title">@t('admin.rebuild')</h2>
+  <p class="settings-section__lead">@t('admin.rebuild_lead')</p>
+  <div class="tool-grid">
+    @foreach (['threads' => 'messages', 'forums' => 'folder', 'members' => 'users', 'search' => 'search', 'permissions' => 'shield', 'cache' => 'zap'] as $tool => $toolIcon)
+    <form method="post" action="{{ route('admin.tools') }}" class="tool-card">
+      @csrf<input type="hidden" name="tool" value="{{ $tool }}">
+      <div><strong>@icon($toolIcon) @t('admin.tool_' . $tool)</strong><p class="muted small">@t('admin.tool_' . $tool . '_hint')</p></div>
+      <button class="btn btn--small" type="submit">@icon('refresh') @t('admin.run')</button>
+    </form>
+    @endforeach
+  </div>
+</section>
+<section class="card settings-section">
+  <h2 class="settings-section__title">@t('admin.jobs')</h2>
+  <p class="settings-section__lead">@t('admin.jobs_lead')</p>
+  <p class="cluster"><span class="pill">@t('admin.jobs_pending', ['count' => $jobs['pending']])</span> <span @class(['pill', 'pill--deleted' => $jobs['failed'] > 0])>@t('admin.jobs_failed', ['count' => $jobs['failed']])</span></p>
+  @if ($jobs['failed'] > 0)
+  <form method="post" action="{{ route('admin.tools') }}">@csrf<input type="hidden" name="tool" value="jobs"><button class="btn btn--small" type="submit">@icon('refresh') @t('admin.jobs_retry')</button></form>
+  @endif
+</section>
+@if ($log !== [])
+<section class="card"><div class="card__header"><h2 class="card__title">@icon('scroll') @t('admin.admin_log')</h2><a class="small" href="{{ route('admin.log') }}">@t('forum.view_all')</a></div>@include('admin/_log', ['entries' => $log])</section>
+@endif
+@endsection

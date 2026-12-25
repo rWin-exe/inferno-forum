@@ -1,0 +1,55 @@
+@extends('admin/_layout')
+@section('title', t('mail.title'))
+@section('heading', t('mail.title'))
+@section('admin')
+@if ($filed)
+<p class="notice">@icon('info')<span class="notice__body">@t('mail.filed_notice')</span></p>
+@endif
+<section class="stack" aria-labelledby="mail-week">
+  <h2 class="settings-section__title" id="mail-week">@t('mail.week')</h2>
+  <div class="admin-stats">
+    @foreach ($totals as $key => $count)
+    @if ($count > 0 || $key !== 'filed')<div class="card stat-card"><span class="stat-card__label">@t('mail.status_' . $key)</span><span @class(['stat-card__value', 'is-alert' => $count > 0 && $key === 'failed'])>{{ number($count) }}</span></div>@endif
+    @endforeach
+    @if ($unreachable > 0)
+    <a class="card stat-card" href="{{ route('admin.members', [], ['state' => 'unreachable']) }}"><span class="stat-card__label">@t('mail.unreachable_members')</span><span class="stat-card__value">{{ number($unreachable) }}</span></a>
+    @endif
+  </div>
+  <p class="field__hint">@if (!$mailbox)@t('mail.mailbox_off')@elseif ($visit === null)@t('system.mail_returned_waiting')@elseif ($visit['error'] !== '')@t('mail.mailbox_error', ['error' => $visit['error']])@else{{ t_html('system.mail_returned_read', ['ago' => ago($visit['at'])]) }}@endif @t('mail.kept', ['days' => $keptDays])</p>
+</section>
+<form class="card card__body cluster" method="get" action="{{ route('admin.mail') }}" role="search">
+  <label class="visually-hidden" for="q">@t('common.search')</label>
+  <input class="input select--auto" id="q" name="q" value="{{ $search }}" placeholder="@t('mail.search')" autocomplete="off">
+  <label class="visually-hidden" for="status">@t('mail.status')</label>
+  <select class="select select--auto" id="status" name="status">
+    <option value="">@t('common.all')</option>
+    @foreach ($statuses as $case)<option value="{{ $case->value }}" @selected($status === $case)>@t('mail.status_' . $case->value)</option>@endforeach
+  </select>
+  <button class="btn" type="submit">@icon('search') @t('common.search')</button>
+  <span class="muted small">@t('logs.entries_count', ['count' => $total])</span>
+</form>
+<div class="card table-scroll">
+  @if ($entries === [])
+  <p class="card__body muted">@t('mail.empty')</p>
+  @else
+  <table class="data-table">
+    <thead><tr><th>@t('mail.recipient')</th><th>@t('mail.kind')</th><th>@t('mail.status')</th><th>@t('mail.when')</th></tr></thead>
+    <tbody>
+    @foreach ($entries as $entry)
+    <tr>
+      <td>@if ($entry['username'] !== null)<a href="{{ route('admin.members.edit', ['id' => (int) $entry['user_id']]) }}"><strong dir="auto">{{ $entry['username'] }}</strong></a><br>@endif<span class="subtle small">{{ $entry['address'] }}</span></td>
+      <td>{{ mail_kind((string) $entry['template']) }}</td>
+      <td class="data-table__text">
+        <span @class(['pill', 'pill--success' => $entry['status'] === 'sent', 'pill--warning' => $entry['status'] === 'failed', 'pill--deleted' => $entry['status'] === 'bounced'])>@t('mail.status_' . $entry['status'])</span>
+        @if ((int) $entry['attempts'] > 1)<span class="subtle small">@t('mail.attempts', ['count' => (int) $entry['attempts']])</span>@endif
+        @if ((string) $entry['detail'] !== '' || (string) $entry['code'] !== '')<p class="subtle small" lang="en">{{ $entry['code'] !== '' && !str_contains((string) $entry['detail'], (string) $entry['code']) ? $entry['code'] . ' ' : '' }}{{ $entry['detail'] }}</p>@endif
+      </td>
+      <td>{{ ago((int) $entry['updated_at']) }}</td>
+    </tr>
+    @endforeach
+    </tbody>
+  </table>
+  @endif
+</div>
+<div class="pager-bar">@include('partials/pagination', ['page' => $page, 'pages' => $pages, 'route' => 'admin.mail', 'params' => [], 'query' => array_filter(['q' => $search, 'status' => $status?->value])])</div>
+@endsection

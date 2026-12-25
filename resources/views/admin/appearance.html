@@ -1,0 +1,174 @@
+@extends('admin/_layout')
+@section('title', t('appearance.title'))
+@section('heading', t('appearance.title'))
+@section('admin')
+<p class="muted">@t('appearance.lead')</p>
+
+<form class="card settings-section form" id="theme" method="post" action="{{ route('admin.appearance.theme') }}" data-theme-form data-preview="{{ route('admin.appearance.preview') }}">
+  @csrf
+  <div><h2 class="settings-section__title">@t('appearance.theme_title')</h2><p class="settings-section__lead">@t('appearance.theme_lead')</p></div>
+  <fieldset class="field">
+    <legend class="field__label">@t('appearance.accent_title')</legend>
+    <p class="field__hint">@t('appearance.accent_lead')</p>
+    <div class="accent-choices">
+      <label class="accent-choice"><input type="radio" name="accent" value="default" @checked($accentChoice === 'default')><span class="accent-choice__swatch accent-choice__swatch--ember" aria-hidden="true"></span><span>@t('appearance.accent_default')</span></label>
+      @foreach ($presets as $presetName => $presetColour)
+      <label class="accent-choice"><input type="radio" name="accent" value="{{ $presetColour }}" @checked($accentChoice === $presetColour)><span class="accent-choice__swatch accent-choice__swatch--{{ $presetName }}" aria-hidden="true"></span><span>@t('appearance.preset_' . $presetName)</span></label>
+      @endforeach
+      <label class="accent-choice"><input type="radio" name="accent" value="custom" @checked($accentChoice === 'custom')><span class="accent-choice__swatch accent-choice__swatch--custom" aria-hidden="true" data-custom-swatch></span><span>@t('appearance.accent_custom')</span></label>
+    </div>
+    @include('partials/field-error', ['field' => 'accent'])
+  </fieldset>
+  <div class="field">
+    <label class="field__label" for="accent-colour">@t('appearance.colour')</label>
+    <p class="field__hint" id="accent-colour-hint">@t('appearance.colour_hint')</p>
+    <div class="colour-field">
+      <input class="input colour-field__text" id="accent-colour" name="accent_colour" type="text" value="{{ $boardTheme->accentHex() }}" maxlength="7" autocomplete="off" spellcheck="false" aria-describedby="accent-colour-hint" data-colour-text>
+      <input class="colour-field__picker" type="color" value="{{ $boardTheme->accentHex() }}" aria-label="@t('appearance.colour_picker')" data-colour-picker hidden>
+    </div>
+    @include('partials/field-error', ['field' => 'accent_colour'])
+  </div>
+  <div class="appearance-choices">
+    <fieldset class="field">
+      <legend class="field__label">@t('appearance.tone_title')</legend>
+      @foreach ($tones as $tone)
+      <label class="check"><input type="radio" name="tone" value="{{ $tone->value }}" @checked($boardTheme->tone === $tone)><span class="check__text">@t('admin.choice_tone_' . $tone->value)<small>@t('appearance.tone_hint_' . $tone->value)</small></span></label>
+      @endforeach
+      @include('partials/field-error', ['field' => 'tone'])
+    </fieldset>
+    <fieldset class="field">
+      <legend class="field__label">@t('appearance.corners_title')</legend>
+      @foreach ($cornerStyles as $style)
+      <label class="check"><input type="radio" name="corners" value="{{ $style->value }}" @checked($boardTheme->corners === $style)><span class="check__text">@t('admin.choice_corners_' . $style->value)<small>@t('appearance.corners_hint_' . $style->value)</small></span></label>
+      @endforeach
+      @include('partials/field-error', ['field' => 'corners'])
+    </fieldset>
+    <fieldset class="field">
+      <legend class="field__label">@t('appearance.scheme_title')</legend>
+      @foreach ($schemes as $scheme)
+      <label class="check"><input type="radio" name="default_theme" value="{{ $scheme }}" @checked($defaultScheme === $scheme)><span class="check__text">@t('admin.choice_default_theme_' . $scheme)<small>@t('appearance.scheme_hint_' . $scheme)</small></span></label>
+      @endforeach
+      @include('partials/field-error', ['field' => 'default_theme'])
+    </fieldset>
+  </div>
+  <div class="appearance-previews">
+    @foreach (['light', 'dark'] as $previewScheme)
+    @php($previewLogo = $previewScheme === 'dark' ? ($page['logoDark'] ?? $page['logo']) : $page['logo'])
+    <div class="appearance-preview appearance-preview--{{ $previewScheme }}" data-appearance-preview role="group" aria-label="@t('appearance.preview_' . $previewScheme)">
+      <div class="appearance-preview__bar">
+        @if ($previewLogo !== null)
+        <img class="appearance-preview__logo" src="{{ $previewLogo['url'] }}" width="{{ $previewLogo['width'] }}" height="{{ $previewLogo['height'] }}" alt="">
+        @if ($page['showTitle'])<strong dir="auto">{{ $board['title'] }}</strong>@endif
+        @else
+        <span class="brand__mark">@include('partials/flame')</span><strong dir="auto">{{ $board['title'] }}</strong>
+        @endif
+      </div>
+      <div class="appearance-preview__body">
+        <div class="appearance-preview__card">
+          <p>@t('appearance.preview_text') <a href="#theme">@t('appearance.preview_link')</a> <span class="pill pill--accent">@t('appearance.preview_label')</span></p>
+          <p class="muted">@t('appearance.preview_muted')</p>
+        </div>
+        <div class="cluster"><span class="btn btn--primary">@t('appearance.preview_button')</span><span class="btn is-active">@t('appearance.preview_active')</span></div>
+      </div>
+    </div>
+    @endforeach
+  </div>
+  <div class="field">
+    <span class="field__label">@t('appearance.contrast_title')</span>
+    <ul class="contrast-report" data-contrast-report aria-live="polite">
+      @foreach ($boardTheme->checks() as $check)
+      <li><span>@t('appearance.check_' . $check['check'] . '_' . $check['theme'])</span><strong>{{ number(round($check['ratio'], 1), 1) }} : 1</strong></li>
+      @endforeach
+    </ul>
+    <ul class="accent-notes" data-accent-notes aria-live="polite">
+      @foreach ($boardTheme->accent->notes as $note)
+      <li>@t('appearance.adjusted_' . $note['part'], ['scheme' => $note['theme'], 'colour' => $note['colour']])</li>
+      @endforeach
+    </ul>
+    <p class="field__hint">@t('appearance.contrast_hint')</p>
+  </div>
+  <div class="form-actions"><button class="btn btn--primary" type="submit">@t('appearance.theme_save')</button></div>
+</form>
+
+<section class="card settings-section" id="logo" aria-labelledby="logo-title">
+  <div><h2 class="settings-section__title" id="logo-title">@t('appearance.logo_title')</h2><p class="settings-section__lead">@t('appearance.logo_lead')</p></div>
+  <div class="logo-current">
+    @if ($page['logo'] !== null)
+    <img src="{{ $page['logo']['url'] }}" width="{{ $page['logo']['width'] }}" height="{{ $page['logo']['height'] }}" alt="@t('appearance.logo_current')">
+    @else
+    <span class="muted">@t('appearance.logo_none')</span>
+    @endif
+  </div>
+  <form class="form" method="post" action="{{ route('admin.appearance.logo') }}" enctype="multipart/form-data">
+    @csrf
+    <div class="field"><label class="field__label" for="logo-file">@t('appearance.logo_file')</label><input class="input" id="logo-file" name="logo" type="file" accept="image/png,image/jpeg,image/webp,image/gif" required aria-describedby="logo-hint"><p class="field__hint" id="logo-hint">@t('appearance.logo_hint')</p>@include('partials/field-error', ['field' => 'logo'])</div>
+    <div class="form-actions"><button class="btn btn--primary" type="submit">@icon('upload') @t('appearance.logo_upload')</button></div>
+  </form>
+  @if ($page['logo'] !== null)
+  <form method="post" action="{{ route('admin.appearance.logo') }}">@csrf<input type="hidden" name="remove" value="1"><button class="btn btn--ghost" type="submit">@icon('trash') @t('appearance.logo_remove')</button></form>
+
+  <h3 class="admin-subheading">@t('appearance.logo_dark_title')</h3>
+  <p class="muted">@t('appearance.logo_dark_lead')</p>
+  <div class="logo-current logo-current--dark">
+    @if ($page['logoDark'] !== null)
+    <img src="{{ $page['logoDark']['url'] }}" width="{{ $page['logoDark']['width'] }}" height="{{ $page['logoDark']['height'] }}" alt="@t('appearance.logo_dark_current')">
+    @else
+    <span class="muted">@t('appearance.logo_dark_none')</span>
+    @endif
+  </div>
+  <form class="form" method="post" action="{{ route('admin.appearance.logo') }}" enctype="multipart/form-data">
+    @csrf
+    <input type="hidden" name="variant" value="dark">
+    <div class="field"><label class="field__label" for="logo-dark-file">@t('appearance.logo_file')</label><input class="input" id="logo-dark-file" name="logo" type="file" accept="image/png,image/jpeg,image/webp,image/gif" required aria-describedby="logo-dark-hint"><p class="field__hint" id="logo-dark-hint">@t('appearance.logo_dark_hint')</p>@include('partials/field-error', ['field' => 'logo_dark'])</div>
+    <div class="form-actions"><button class="btn" type="submit">@icon('upload') @t('appearance.logo_dark_upload')</button></div>
+  </form>
+  @if ($page['logoDark'] !== null)
+  <form method="post" action="{{ route('admin.appearance.logo') }}">@csrf<input type="hidden" name="variant" value="dark"><input type="hidden" name="remove" value="1"><button class="btn btn--ghost" type="submit">@icon('trash') @t('appearance.logo_dark_remove')</button></form>
+  @endif
+
+  <h3 class="admin-subheading">@t('appearance.logo_with_title_title')</h3>
+  <form class="form" method="post" action="{{ route('admin.appearance.logo-title') }}">
+    @csrf
+    <label class="check"><input type="checkbox" name="with_title" value="1" @checked($page['showTitle'])><span class="check__text">@t('appearance.logo_with_title')<small>@t('appearance.logo_with_title_hint')</small></span></label>
+    <div class="form-actions"><button class="btn" type="submit">@t('common.save')</button></div>
+  </form>
+  @endif
+</section>
+
+<section class="card settings-section" id="icon" aria-labelledby="icon-title">
+  <div><h2 class="settings-section__title" id="icon-title">@t('appearance.icon_title')</h2><p class="settings-section__lead">@t('appearance.icon_lead')</p></div>
+  @php($icons = $page['icon'] ?? ['32' => asset('img/favicon.svg'), '180' => asset('img/app-icon-180.png'), 'maskable' => asset('img/app-icon-maskable.png')])
+  <div class="icon-previews">
+    <figure class="icon-preview"><img class="icon-preview__tab" src="{{ $icons['32'] }}" width="32" height="32" alt=""><figcaption>@t('appearance.icon_preview_tab')</figcaption></figure>
+    <figure class="icon-preview"><img class="icon-preview__home" src="{{ $icons['180'] }}" width="60" height="60" alt=""><figcaption>@t('appearance.icon_preview_home')</figcaption></figure>
+    <figure class="icon-preview"><img class="icon-preview__mask" src="{{ $icons['maskable'] }}" width="60" height="60" alt=""><figcaption>@t('appearance.icon_preview_app')</figcaption></figure>
+  </div>
+  <p class="muted icon-status">{{ $page['icon'] !== null ? t('appearance.icon_current') : t('appearance.icon_none') }}</p>
+  <form class="form" method="post" action="{{ route('admin.appearance.icon') }}" enctype="multipart/form-data">
+    @csrf
+    <div class="field"><label class="field__label" for="icon-file">@t('appearance.icon_file')</label><input class="input" id="icon-file" name="icon" type="file" accept="image/png,image/jpeg,image/webp,image/gif" required aria-describedby="icon-hint"><p class="field__hint" id="icon-hint">@t('appearance.icon_hint', ['size' => 192])</p>@include('partials/field-error', ['field' => 'icon'])</div>
+    <div class="form-actions"><button class="btn btn--primary" type="submit">@icon('upload') @t('appearance.icon_upload')</button></div>
+  </form>
+  @if ($page['icon'] !== null)
+  <form method="post" action="{{ route('admin.appearance.icon') }}">@csrf<input type="hidden" name="remove" value="1"><button class="btn btn--ghost" type="submit">@icon('trash') @t('appearance.icon_remove')</button></form>
+  @endif
+</section>
+
+<section class="card settings-section" id="css" aria-labelledby="css-title">
+  <div><h2 class="settings-section__title" id="css-title">@t('appearance.css_title')</h2><p class="settings-section__lead">@t('appearance.css_lead')</p></div>
+  @if ($canEditCss)
+  <form class="form" method="post" action="{{ route('admin.appearance.css') }}">
+    @csrf
+    <div class="field"><label class="field__label" for="custom_css">@t('appearance.css_label')</label><textarea class="textarea textarea--code" id="custom_css" name="custom_css" rows="14" maxlength="{{ $maxCss }}" spellcheck="false" aria-describedby="css-hint">{{ old('custom_css', $customCss) }}</textarea><p class="field__hint" id="css-hint">@t('appearance.css_hint')</p>@include('partials/field-error', ['field' => 'custom_css'])</div>
+    <div class="form-actions"><button class="btn btn--primary" type="submit">@t('appearance.css_save')</button></div>
+  </form>
+  @else
+  <div class="notice">@icon('lock')<div class="notice__body">@t('appearance.css_full_admins')</div></div>
+  @endif
+</section>
+
+<section class="card settings-section" id="reset" aria-labelledby="reset-title">
+  <div><h2 class="settings-section__title" id="reset-title">@t('appearance.reset_title')</h2><p class="settings-section__lead">@t('appearance.reset_lead')</p></div>
+  <form method="post" action="{{ route('admin.appearance.reset') }}" data-confirm="@t('appearance.reset_confirm')">@csrf<button class="btn btn--danger" type="submit">@icon('refresh') @t('appearance.reset_button')</button></form>
+</section>
+@endsection

@@ -1,0 +1,52 @@
+@php($poll = $pollView->poll)
+<section class="card poll" id="poll" data-poll aria-labelledby="poll-question">
+  <div class="poll__head">
+    <span class="poll__badge">@icon('poll')</span>
+    <div class="poll__heading">
+      <h2 class="poll__question" id="poll-question" tabindex="-1">{{ $poll->question }}</h2>
+      <p class="poll__meta">
+        <span>{{ !$poll->isMultipleChoice() ? t('polls.single_choice') : ($poll->maxChoices === 0 ? t('polls.any_number') : t('polls.up_to', ['count' => $poll->choiceLimit()])) }}</span>
+        <span>@t('polls.voters', ['count' => $poll->voterCount])</span>
+        @if ($pollView->isClosed)
+        <span>@icon('lock') {{ t_html('polls.closed_on', ['date' => moment($poll->closeAt)]) }}</span>
+        @elseif ($poll->closeAt > 0)
+        <span>@icon('clock') {{ t_html('polls.closes_on', ['date' => moment($poll->closeAt)]) }}</span>
+        @endif
+        <span>@icon('eye-off') @t('polls.anonymous')</span>
+      </p>
+    </div>
+    @if ($pollView->canManage)
+    <button type="button" class="icon-button poll__tools" popovertarget="poll-tools" aria-label="@t('polls.manage')">@icon('more')</button>
+    <div id="poll-tools" class="menu" popover data-anchored>
+      <a class="menu__item" href="{{ route('poll.edit', ['id' => $poll->threadId]) }}">@icon('edit') @t('polls.edit')</a>
+      <form method="post" action="{{ route('poll.close', ['id' => $poll->threadId]) }}" data-poll-form>@csrf<input type="hidden" name="close" value="{{ $pollView->isClosed ? '0' : '1' }}"><button class="menu__item" type="submit">@icon($pollView->isClosed ? 'unlock' : 'lock') {{ $pollView->isClosed ? t('polls.reopen') : t('polls.close') }}</button></form>
+      <div class="menu__separator"></div>
+      <form method="post" action="{{ route('poll.delete', ['id' => $poll->threadId]) }}" data-confirm="@t('polls.delete_confirm')">@csrf<button class="menu__item menu__item--danger" type="submit">@icon('trash') @t('polls.delete')</button></form>
+    </div>
+    @endif
+  </div>
+
+  @if ($pollView->showsForm())
+    @include('thread/_poll-vote', ['pollView' => $pollView])
+    @if ($pollView->showResults)
+    <details class="poll__more"><summary>@t('polls.show_results')</summary>@include('thread/_poll-results', ['pollView' => $pollView])</details>
+    @else
+    <p class="poll__note">{{ $poll->results->value === 'after_vote' ? t('polls.results_after_vote') : t('polls.results_after_close') }}</p>
+    @endif
+  @else
+    @if ($pollView->showResults)
+    @include('thread/_poll-results', ['pollView' => $pollView])
+    @else
+    <p class="poll__note">@if ($pollView->hasVoted())@icon('check-circle') @t('polls.you_voted') @endif{{ $poll->results->value === 'after_vote' ? t('polls.results_after_vote') : t('polls.results_after_close') }}</p>
+    @endif
+    @if ($pollView->canChangeVote)
+    <details class="poll__more">
+      <summary>@t('polls.change_vote')</summary>
+      @include('thread/_poll-vote', ['pollView' => $pollView])
+      <form class="poll__withdraw" method="post" action="{{ route('poll.withdraw', ['id' => $poll->threadId]) }}" data-poll-form>@csrf<button class="btn btn--ghost btn--small" type="submit">@icon('x') @t('polls.withdraw')</button></form>
+    </details>
+    @elseif ($visitor->isGuest && !$pollView->isClosed)
+    <p class="poll__note"><a href="{{ $loginUrl ?? route('login') }}">@t('polls.login_to_vote')</a></p>
+    @endif
+  @endif
+</section>

@@ -1,0 +1,177 @@
+@extends('layouts/app')
+@section('title', t('case_file.title', ['name' => $member->username]))
+@section('content')
+<div class="page-header">
+  <div class="page-header__main case-file__identity">
+    {{ avatar($member, 'l') }}
+    <div>
+      <h1>@t('case_file.title', ['name' => $member->username])</h1>
+      <div class="page-header__meta">
+        <span>@icon('calendar') @t('common.joined') {{ date_only($member->createdAt) }}</span>
+        <span>@icon('clock') @t('common.last_seen') {{ ago($member->lastActivityAt) }}</span>
+        <span>@icon('messages') @t('case_file.messages', ['count' => $member->messageCount])</span>
+        @if ($member->state->value !== 'valid')<span class="pill">@t('admin.state_' . $member->state->value)</span>@endif
+        @if ($member->isBanned)<span class="pill pill--deleted">@t('common.banned')</span>@endif
+        @if ($member->warningPoints > 0)<span class="pill">@t('warnings.points_short', ['points' => $member->warningPoints])</span>@endif
+        @if ($hold !== null)<span class="pill">@t('case_file.held')</span>@endif
+        @if ($origin !== null)<span data-origin>@icon('user-plus') @include('invitations/_origin', ['origin' => $origin])</span>@endif
+      </div>
+      @if ($formerNames !== [])<p class="subtle small">@t('members.formerly_known_as', ['names' => implode(', ', array_column($formerNames, 'old_name'))])</p>@endif
+    </div>
+  </div>
+  <div class="page-header__actions">
+    <a class="btn btn--ghost" href="{{ member_url($member) }}">@icon('user') @t('case_file.profile')</a>
+    @if ($canWarn)<a class="btn btn--ghost" href="{{ route('mod.warn', ['id' => $member->id]) }}">@icon('gavel') @t('warnings.give')</a>@endif
+    @if ($canClean)<a class="btn btn--ghost" href="{{ route('mod.spam', ['id' => $member->id]) }}">@icon('ban') @t('spam.title')</a>@endif
+    @can(Permission::AdminMembers)<a class="btn btn--ghost" href="{{ route('admin.members.edit', ['id' => $member->id]) }}">@icon('settings') @t('case_file.admin_edit')</a>@endcan
+  </div>
+</div>
+<dl class="card profile-stats case-file__stats" aria-label="@t('case_file.summary')">
+  <div><dt>@t('case_file.notes')</dt><dd>{{ number($summary['notes']) }}</dd></div>
+  @if (isset($summary['warnings']))<div><dt>@t('case_file.warnings')</dt><dd>{{ number($summary['warnings']) }}</dd></div>@endif
+  @if (isset($summary['bans']))<div><dt>@t('case_file.bans')</dt><dd>{{ number($summary['bans']) }}</dd></div>@endif
+  @if (isset($summary['reports']))<div><dt>@t('case_file.reports_against')</dt><dd>{{ number($summary['reports']) }}@if ($summary['reports_open'] > 0) <span class="pill">@t('case_file.open_count', ['count' => $summary['reports_open']])</span>@endif</dd></div>
+  <div><dt>@t('case_file.reports_filed')</dt><dd>{{ number($summary['reports_filed']) }}</dd></div>@endif
+  <div><dt>@t('case_file.former_names')</dt><dd>{{ number($summary['names']) }}</dd></div>
+</dl>
+<div class="with-sidebar mt-6">
+  <div class="stack">
+    <section class="card" id="timeline" aria-labelledby="timeline-title">
+      <div class="card__header"><h2 class="card__title" id="timeline-title">@icon('history') @t('case_file.timeline')</h2></div>
+      @if (count($sections) > 2)
+      <nav class="tabs case-file__tabs" aria-label="@t('case_file.timeline')">
+        @foreach ($sections as $item)
+        <a class="tabs__link" href="{{ route('mod.member', ['id' => $member->id], ['show' => $item === 'all' ? null : $item], 'timeline') }}" @if ($section === $item)aria-current="page"@endif>@t('case_file.section_' . $item)</a>
+        @endforeach
+      </nav>
+      @endif
+      @if ($entries === [])
+      <div class="empty"><span class="empty__icon">@icon('history')</span><strong>@t('case_file.nothing')</strong></div>
+      @else
+      <ol class="case-timeline" role="list">
+        @foreach ($entries as $entry)
+          @include('mod/_case-entry', ['entry' => $entry])
+        @endforeach
+      </ol>
+      @endif
+    </section>
+    <div class="pager-bar">@include('partials/pagination', ['page' => $page, 'pages' => $pages, 'route' => 'mod.member', 'params' => ['id' => $member->id], 'query' => ['show' => $section === 'all' ? null : $section]])</div>
+    @if ($showAddresses)
+    <section class="card" id="addresses" aria-labelledby="addresses-title">
+      <div class="card__header"><h2 class="card__title" id="addresses-title">@icon('globe') @t('case_file.addresses')</h2></div>
+      @if ($addresses === [])
+      <div class="card__body"><p class="muted">@t('case_file.no_addresses')</p></div>
+      @else
+      <div class="table-scroll"><table class="data-table">
+        <thead><tr><th>@t('case_file.address')</th><th>@t('case_file.used_for')</th><th>@t('case_file.first_seen')</th><th>@t('case_file.last_seen')</th></tr></thead>
+        <tbody>
+        @foreach ($addresses as $address)
+        <tr>
+          <td><code>{{ $address['ip'] }}</code></td>
+          <td class="small">{{ implode(', ', array_filter([$address['posts'] > 0 ? t('case_file.uses_posts', ['count' => $address['posts']]) : null, $address['messages'] > 0 ? t('case_file.uses_messages', ['count' => $address['messages']]) : null, $address['sign_ins'] > 0 ? t('case_file.uses_sign_ins', ['count' => $address['sign_ins']]) : null])) }}</td>
+          <td class="small">{{ date_only($address['first_at']) }}</td>
+          <td class="small">{{ ago($address['last_at']) }}</td>
+        </tr>
+        @endforeach
+        </tbody>
+      </table></div>
+      <div class="card__body">
+        <h3 class="case-file__subtitle">@t('case_file.shared_title')</h3>
+        @if ($sharedWith === [])
+        <p class="muted">@t('case_file.shared_none')</p>
+        @else
+        <p class="subtle small">@t('case_file.shared_hint')</p>
+        <ul class="result-list" role="list" data-shared-accounts>
+          @foreach ($sharedWith as $shared)
+          <li class="result">
+            {{ avatar($shared['member'], 's') }}
+            <div class="result__body">
+              <a class="result__title" href="{{ route('mod.member', ['id' => $shared['member']->id]) }}">{{ $shared['member']->username }}</a>
+              <div class="result__meta">
+                @if ($shared['banned'])<span class="pill pill--deleted">@t('common.banned')</span>@endif
+                @if ($shared['state'] !== 'valid')<span class="pill">@t('admin.state_' . $shared['state'])</span>@endif
+                <span>@t('case_file.shared_count', ['count' => count($shared['ips'])])</span>
+                <span><code>{{ implode(', ', $shared['ips']) }}</code></span>
+                <span>{{ ago($shared['last_at']) }}</span>
+              </div>
+            </div>
+          </li>
+          @endforeach
+        </ul>
+        @endif
+      </div>
+      @endif
+    </section>
+    @endif
+    @if ($cleanupParts !== null && $cleanupParts !== [])
+    <section class="card" id="profile" aria-labelledby="profile-cleanup-title">
+      <div class="card__header"><h2 class="card__title" id="profile-cleanup-title">@icon('user') @t('members.profile_cleanup')</h2></div>
+      @include('mod/_reported-member', ['member' => $member, 'parts' => $cleanupParts, 'fields' => $profileFields, 'returnUrl' => route('mod.member', ['id' => $member->id], [], 'profile')])
+    </section>
+    @endif
+  </div>
+  <aside class="stack" aria-label="@t('case_file.actions')">
+    <form class="card card__body form" method="post" action="{{ route('mod.member.note', ['id' => $member->id]) }}" aria-labelledby="note-title">
+      @csrf
+      <h2 class="card__title" id="note-title">@icon('edit') @t('case_file.add_note')</h2>
+      <div class="field">
+        <label class="visually-hidden" for="note">@t('case_file.note')</label>
+        <textarea class="textarea" id="note" name="note" rows="4" maxlength="{{ $maxNote }}" required aria-describedby="note-hint @if ($__env->hasError('note'))note-error@endif" @if ($__env->hasError('note'))aria-invalid="true"@endif>{{ old('note') }}</textarea>
+        <p class="field__hint" id="note-hint">@t('case_file.note_hint')</p>
+        @include('partials/field-error', ['field' => 'note'])
+      </div>
+      <div class="form-actions"><button class="btn btn--primary" type="submit">@t('case_file.save_note')</button></div>
+    </form>
+    @if ($ban !== null)
+    <section class="card card__body" aria-labelledby="ban-title">
+      <h2 class="card__title" id="ban-title">@icon('ban') @t('case_file.banned')</h2>
+      <p data-ban>@if ($ban['expires_at'] === 0)@t('case_file.banned_forever')@else @t('case_file.banned_until', ['date' => datetime($ban['expires_at'])])@endif</p>
+      @if ($ban['reason'] !== '')<p class="subtle">@t('case_file.ban_reason', ['reason' => $ban['reason']])</p>@endif
+      @if ($bannedBy !== null)<p class="subtle small">@t('case_file.banned_by', ['name' => $bannedBy->username])</p>@endif
+      @if ($canBan)
+      <form method="post" action="{{ route('mod.member.ban', ['id' => $member->id]) }}" data-confirm="@t('case_file.lift_confirm')">@csrf<input type="hidden" name="lift" value="1"><button class="btn" type="submit">@icon('unlock') @t('case_file.lift_ban')</button></form>
+      @endif
+    </section>
+    @elseif ($canBan)
+    <form class="card card__body form" method="post" action="{{ route('mod.member.ban', ['id' => $member->id]) }}" aria-labelledby="ban-title">
+      @csrf
+      <h2 class="card__title" id="ban-title">@icon('ban') @t('case_file.ban')</h2>
+      <div class="field">
+        <label class="field__label" for="ban-days">@t('case_file.ban_length')</label>
+        <select class="select" id="ban-days" name="days" @if ($__env->hasError('days'))aria-invalid="true" aria-describedby="days-error"@endif>
+          @foreach ($banDays as $days)<option value="{{ $days }}" @selected((string) old('days', '7') === (string) $days)>{{ $days === 0 ? t('case_file.ban_forever') : t('case_file.ban_days', ['count' => $days]) }}</option>@endforeach
+        </select>
+        @include('partials/field-error', ['field' => 'days'])
+      </div>
+      <div class="field">
+        <label class="field__label" for="ban-reason">@t('case_file.ban_reason_label')</label>
+        <input class="input" id="ban-reason" name="reason" maxlength="255" required value="{{ old('reason', '') }}" aria-describedby="ban-reason-hint @if ($__env->hasError('reason'))reason-error@endif" @if ($__env->hasError('reason'))aria-invalid="true"@endif>
+        <p class="field__hint" id="ban-reason-hint">@t('case_file.ban_reason_hint')</p>
+        @include('partials/field-error', ['field' => 'reason'])
+      </div>
+      <div class="form-actions"><button class="btn btn--danger" type="submit">@icon('ban') @t('case_file.ban_submit')</button></div>
+    </form>
+    @endif
+    @if ($hold !== null)
+    <section class="card card__body" aria-labelledby="hold-title" data-hold>
+      <h2 class="card__title" id="hold-title">@icon('clock') @t('case_file.held')</h2>
+      <p>@if (isset($hold['points']))@t('case_file.held_points', ['points' => $hold['points']])@elseif ($hold['expires_at'] === 0)@t('case_file.held_forever')@else @t('case_file.held_until', ['date' => datetime($hold['expires_at'])])@endif</p>
+      @if (!isset($hold['points']) && $hold['reason'] !== '')<p class="subtle">@t('case_file.ban_reason', ['reason' => $hold['reason']])</p>@endif
+      @if (!isset($hold['points']) && $canLiftHold)
+      <form method="post" action="{{ route('mod.member.hold.lift', ['id' => $member->id]) }}" data-confirm="@t('case_file.lift_hold_confirm')">@csrf<input type="hidden" name="return" value="{{ route('mod.member', ['id' => $member->id]) }}"><button class="btn" type="submit">@icon('unlock') @t('case_file.lift_hold')</button></form>
+      @endif
+    </section>
+    @endif
+    @if ($invited !== [])
+    <section class="card card__body" aria-labelledby="invited-title">
+      <h2 class="card__title" id="invited-title">@icon('user-plus') @t('invitations.case_file_invited') <span class="count">{{ number(count($invited)) }}</span></h2>
+      <ul class="invited-members mt-4" role="list" data-invited-members>
+        @foreach ($invited as $entry)
+        <li>{{ avatar($entry['member'], 's') }}<span><a href="{{ route('mod.member', ['id' => $entry['member']->id]) }}">{{ $entry['member']->username }}</a>@if ($entry['banned']) <span class="pill pill--deleted">@t('common.banned')</span>@endif<br><span class="subtle small">{{ date_only($entry['at']) }} · @t('case_file.messages', ['count' => $entry['messages']])</span></span></li>
+        @endforeach
+      </ul>
+    </section>
+    @endif
+  </aside>
+</div>
+@endsection

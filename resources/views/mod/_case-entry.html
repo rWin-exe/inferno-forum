@@ -1,0 +1,48 @@
+<li class="case-entry" id="entry-{{ $entry->kind }}-{{ $entry->id }}" data-kind="{{ $entry->kind }}">
+  <span class="case-entry__icon" aria-hidden="true">@icon(match ($entry->kind) { 'joined' => 'user-plus', 'note' => 'edit', 'warning' => 'gavel', 'reported', 'reporter' => 'flag', 'rename' => 'user', default => 'shield' })</span>
+  <div class="case-entry__body">
+    @if ($entry->kind === 'joined')
+    <p class="case-entry__title">@t('case_file.entry_joined')</p>
+    @elseif ($entry->kind === 'note')
+    <p class="case-entry__title">@t('case_file.entry_note', ['name' => $entry->subject->authorName])</p>
+    <p class="case-entry__text" dir="auto">{{ $entry->subject->body }}</p>
+    @if ($entry->subject->authorId === $visitor->id || $visitor->can(Permission::AdminMembers))
+    <form class="case-entry__action" method="post" action="{{ route('mod.member.note.delete', ['id' => $entry->subject->userId, 'note' => $entry->subject->id]) }}" data-confirm="@t('case_file.note_delete_confirm')">@csrf<button class="btn btn--small btn--ghost" type="submit">@icon('trash') @t('common.delete')</button></form>
+    @endif
+    @elseif ($entry->kind === 'warning')
+    <p class="case-entry__title">@t('case_file.entry_warning', ['name' => $entry->subject->warnedByUsername, 'points' => $entry->subject->points])</p>
+    <p class="case-entry__text" dir="auto">{{ $entry->subject->reason }}</p>
+    @if ($entry->subject->staffNote !== '')<p class="case-entry__text" data-staff-note>@t('warnings.staff_note_label', ['note' => $entry->subject->staffNote])</p>@endif
+    <p class="case-entry__meta">
+      @if ($entry->subject->postId > 0)<a href="{{ route('post', ['id' => $entry->subject->postId]) }}">{{ $entry->subject->contentTitle }}</a>@endif
+      @if ($entry->subject->isWithdrawn())<span class="pill">@t('warnings.withdrawn_pill')</span><span>@t('warnings.withdrawn_by', ['name' => $entry->subject->withdrawnByUsername, 'time' => datetime($entry->subject->withdrawnAt)])</span>@elseif ($entry->subject->expired)<span class="pill">@t('case_file.warning_expired')</span>@elseif ($entry->subject->expiresAt > 0)<span>@t('case_file.warning_expires', ['date' => date_only($entry->subject->expiresAt)])</span>@else<span>@t('case_file.warning_permanent')</span>@endif
+    </p>
+    @if (!$entry->subject->isWithdrawn() && $visitor->can(Permission::ModWarnMembers))
+    <form class="case-entry__action" method="post" action="{{ route('mod.warnings.withdraw', ['id' => $entry->subject->id]) }}" data-confirm="@t('warnings.withdraw_confirm')">@csrf<input type="hidden" name="return" value="{{ route('mod.member', ['id' => $entry->subject->userId], [], 'timeline') }}"><button class="btn btn--small btn--ghost" type="submit" aria-label="@t('warnings.withdraw_named', ['title' => $entry->subject->reason])">@icon('refresh') @t('warnings.withdraw')</button></form>
+    @endif
+    @elseif ($entry->kind === 'action')
+    <p class="case-entry__title"><span class="pill">{{ log_action((string) $entry->subject['action']) }}</span> {{ $entry->subject['username'] !== '' ? t('case_file.entry_by', ['name' => $entry->subject['username']]) : t('moderation.by_board') }}</p>
+    @if ($entry->subject['content_type'] === 'thread' || $entry->subject['content_type'] === 'post')
+    <p class="case-entry__meta"><a href="{{ route($entry->subject['content_type'], ['id' => $entry->subject['content_id']]) }}">{{ $entry->subject['content_title'] }}</a>@if (in_array($entry->subject['action'], ['post_edit', 'post_revert'], true)) <a href="{{ route('post.history', ['id' => $entry->subject['content_id']]) }}">@t('history.title')</a>@endif</p>
+    @elseif (isset($entry->subject['details']['profile_post']))
+    <p class="case-entry__meta"><a href="{{ route('profile-post', ['id' => (int) $entry->subject['details']['profile_post']]) }}">@t('profile_posts.on_profile_of', ['name' => $entry->subject['content_title']])</a></p>
+    @endif
+    @php($details = array_diff_key($entry->subject['details'], ['profile_post' => true]))
+    @if ($details !== [])<p class="case-entry__meta">@foreach ($details as $key => $value)<span>{{ log_field((string) $key) }}: {{ log_value((string) $key, $value) }}</span>@endforeach</p>@endif
+    @elseif ($entry->kind === 'admin')
+    <p class="case-entry__title"><span class="pill">{{ log_action((string) $entry->subject['action']) }}</span> @if ((string) $entry->subject['username'] !== '')@t('case_file.entry_by', ['name' => $entry->subject['username']])@endif</p>
+    @include('partials/log-changes', ['entry' => $entry->subject])
+    @elseif ($entry->kind === 'reported')
+    <p class="case-entry__title">@t('case_file.entry_reported', ['count' => $entry->subject['report_count']]) <span class="pill">@t('moderation.report_state_' . $entry->subject['state'])</span></p>
+    @if ((string) $entry->subject['latest_reason'] !== '')<p class="case-entry__text">@t('case_file.latest_reason', ['reason' => $entry->subject['latest_reason']])</p>@endif
+    <p class="case-entry__meta"><a href="{{ route('mod.report', ['id' => $entry->subject['id']]) }}">{{ report_title($entry->subject) }}</a></p>
+    @elseif ($entry->kind === 'reporter')
+    <p class="case-entry__title">@t('case_file.entry_reporter', ['name' => $entry->subject['content_username']])</p>
+    @if ((string) $entry->subject['message'] !== '')<p class="case-entry__text" dir="auto">{{ $entry->subject['message'] }}</p>@endif
+    <p class="case-entry__meta"><a href="{{ route('mod.report', ['id' => $entry->subject['report_id']]) }}">{{ report_title($entry->subject) }}</a> <span class="pill">@t('moderation.report_state_' . $entry->subject['report_state'])</span></p>
+    @elseif ($entry->kind === 'rename')
+    <p class="case-entry__title">{{ (int) $entry->subject['changed_by_user_id'] === (int) $entry->subject['user_id'] ? t('case_file.entry_rename_self', ['old' => $entry->subject['old_name'], 'new' => $entry->subject['new_name']]) : t('case_file.entry_rename_staff', ['old' => $entry->subject['old_name'], 'new' => $entry->subject['new_name']]) }}</p>
+    @endif
+    <span class="case-entry__time">{{ ago($entry->at) }}</span>
+  </div>
+</li>

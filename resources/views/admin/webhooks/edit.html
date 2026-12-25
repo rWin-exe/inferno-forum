@@ -1,0 +1,47 @@
+@extends('admin/_layout')
+@section('title', t('webhooks.title'))
+@section('heading', t('webhooks.edit'))
+@section('actions')
+<form method="post" action="{{ route('admin.webhooks.test', ['id' => $webhook->id]) }}">@csrf<button class="btn" type="submit">@icon('send') @t('webhooks.test')</button></form>
+@endsection
+@section('admin')
+@if ($secret !== null)@include('admin/webhooks/_secret', ['secret' => $secret])@endif
+@if ($webhook->disabledReason !== '')
+<div class="notice notice--warning" data-turned-off>@icon('alert-circle')<div class="notice__body">@t('webhooks.turned_off', ['count' => $turnOffAfter, 'when' => datetime($webhook->disabledAt), 'reason' => $webhook->disabledReason])</div></div>
+@endif
+<form class="card settings-section form" method="post" action="{{ route('admin.webhooks.update', ['id' => $webhook->id]) }}">
+  @csrf
+  @include('admin/webhooks/_fields', ['webhook' => $webhook, 'events' => $events])
+  <div class="form-actions"><a class="btn btn--ghost" href="{{ route('admin.webhooks') }}">@t('common.cancel')</a><button class="btn btn--primary" type="submit">@t('common.save')</button></div>
+</form>
+<section class="card settings-section" aria-labelledby="deliveries-title">
+  <h2 class="settings-section__title" id="deliveries-title">@t('webhooks.deliveries')</h2>
+  @if ($deliveries === [])
+  <p class="muted">@t('webhooks.no_deliveries')</p>
+  @else
+  <div class="table-scroll">
+    <table class="data-table">
+      <thead><tr><th>@t('webhooks.event')</th><th>@t('webhooks.result')</th><th class="num">@t('webhooks.duration')</th><th>@t('account.when')</th></tr></thead>
+      <tbody>
+      @foreach ($deliveries as $delivery)
+      <tr>
+        <td><code>{{ $delivery['event'] }}</code><br><code class="subtle small">{{ $delivery['delivery'] }}</code></td>
+        <td>@include('admin/webhooks/_status', ['delivery' => $delivery])@if ($delivery['error'] !== '') <span class="small">{{ $delivery['error'] }}</span>@endif</td>
+        <td class="num">{{ number((int) $delivery['duration_ms']) }} ms</td>
+        <td>{{ ago((int) $delivery['created_at']) }}</td>
+      </tr>
+      @endforeach
+      </tbody>
+    </table>
+  </div>
+  @endif
+</section>
+<section class="card settings-section" aria-labelledby="danger-title">
+  <h2 class="settings-section__title" id="danger-title">@t('webhooks.secret_title')</h2>
+  <p class="settings-section__lead">@t('webhooks.secret_lead')</p>
+  <div class="cluster">
+    <form method="post" action="{{ route('admin.webhooks.secret', ['id' => $webhook->id]) }}" data-confirm="@t('webhooks.secret_confirm')">@csrf<button class="btn" type="submit">@icon('refresh') @t('webhooks.secret_new')</button></form>
+    <form method="post" action="{{ route('admin.webhooks.delete', ['id' => $webhook->id]) }}" data-confirm="@t('webhooks.delete_confirm')">@csrf<button class="btn btn--danger" type="submit">@icon('trash') @t('webhooks.delete')</button></form>
+  </div>
+</section>
+@endsection

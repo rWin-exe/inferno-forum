@@ -1,0 +1,85 @@
+@extends('admin/_layout')
+@section('title', t('invitations.title'))
+@section('heading', t('invitations.title'))
+@section('admin')
+<p class="muted">@t('invitations.admin_lead')</p>
+<div @class(['notice', 'notice--warning' => $mode === \Inferno\User\RegistrationMode::Closed])>@icon($mode === \Inferno\User\RegistrationMode::Closed ? 'lock' : 'info')<div class="notice__body">@t('invitations.mode_' . $mode->value)@can(Permission::AdminSettings) <a href="{{ route('admin.settings', [], ['group' => 'registration']) }}">@t('invitations.mode_change')</a>@endcan</div></div>
+<form class="card settings-section form" method="post" action="{{ route('admin.invitations.create') }}" aria-labelledby="new-link-title">
+  @csrf
+  <div><h2 class="settings-section__title" id="new-link-title">@t('invitations.new_link')</h2><p class="muted small">@t('invitations.new_link_lead')</p></div>
+  <div class="field">
+    <label class="field__label" for="title">@t('invitations.link_title')</label>
+    <input class="input" id="title" name="title" required maxlength="{{ $titleMax }}" value="{{ old('title', '') }}" placeholder="@t('invitations.link_title_placeholder')" aria-describedby="title-hint @if ($__env->hasError('title'))title-error@endif" @if ($__env->hasError('title'))aria-invalid="true"@endif>
+    <p class="field__hint" id="title-hint">@t('invitations.link_title_hint')</p>
+    @include('partials/field-error', ['field' => 'title'])
+  </div>
+  <div class="field">
+    <label class="field__label" for="note">@t('invitations.note') <small>@t('common.optional')</small></label>
+    <textarea class="textarea" id="note" name="note" rows="3" maxlength="{{ $noteMax }}" aria-describedby="note-hint @if ($__env->hasError('note'))note-error@endif" @if ($__env->hasError('note'))aria-invalid="true"@endif>{{ old('note', '') }}</textarea>
+    <p class="field__hint" id="note-hint">@t('invitations.link_note_hint')</p>
+    @include('partials/field-error', ['field' => 'note'])
+  </div>
+  <div class="form-row">
+    <div class="field">
+      <label class="field__label" for="days">@t('invitations.lasts')</label>
+      <select class="select" id="days" name="days">
+        @foreach ($days as $choice)<option value="{{ $choice }}" @selected((string) old('days', '30') === $choice)>{{ $choice === '0' ? t('invitations.no_end') : t('invitations.days', ['days' => (int) $choice]) }}</option>@endforeach
+      </select>
+    </div>
+    <div class="field">
+      <label class="field__label" for="people">@t('invitations.people')</label>
+      <input class="input input--short" id="people" name="people" type="number" min="0" max="{{ $peopleMax }}" value="{{ old('people', '0') }}" aria-describedby="people-hint @if ($__env->hasError('people'))people-error@endif" @if ($__env->hasError('people'))aria-invalid="true"@endif>
+      <p class="field__hint" id="people-hint">@t('invitations.link_people_hint')</p>
+      @include('partials/field-error', ['field' => 'people'])
+    </div>
+  </div>
+  <div class="field">
+    <label class="field__label" for="group_id">@t('invitations.group')</label>
+    <select class="select" id="group_id" name="group_id" aria-describedby="group-hint @if ($__env->hasError('group_id'))group_id-error@endif" @if ($__env->hasError('group_id'))aria-invalid="true"@endif>
+      <option value="0">@t('invitations.group_none')</option>
+      @foreach ($groups as $groupId => $groupTitle)<option value="{{ $groupId }}" @selected((int) old('group_id', '0') === $groupId)>{{ $groupTitle }}</option>@endforeach
+    </select>
+    <p class="field__hint" id="group-hint">@t('invitations.group_hint')</p>
+    @include('partials/field-error', ['field' => 'group_id'])
+  </div>
+  @if ($approval)
+  <label class="check"><input type="checkbox" name="skips_approval" value="1" @checked(old('skips_approval'))><span class="check__text">@t('invitations.skips_approval')<small>@t('invitations.skips_approval_hint')</small></span></label>
+  @endif
+  <div class="form-actions"><button class="btn btn--primary" type="submit">@icon('link') @t('invitations.create_link')</button></div>
+</form>
+
+<nav class="tabs" aria-label="@t('invitations.title')">
+  <a class="tabs__link" href="{{ route('admin.invitations') }}" @if ($forBoard)aria-current="page"@endif>@t('invitations.tab_board') <span class="count">{{ number($counts['board']) }}</span></a>
+  <a class="tabs__link" href="{{ route('admin.invitations', [], ['show' => 'members']) }}" @if (!$forBoard)aria-current="page"@endif>@t('invitations.tab_members') <span class="count">{{ number($counts['members']) }}</span></a>
+</nav>
+<section class="card" aria-label="{{ $forBoard ? t('invitations.tab_board') : t('invitations.tab_members') }}">
+  @if ($invitations === [])
+  <div class="empty"><span class="empty__icon">@icon('mail')</span><strong>{{ $forBoard ? t('invitations.no_links') : t('invitations.no_member_invitations') }}</strong></div>
+  @else
+  <ul class="invitation-list invitation-list--card" role="list">
+    @foreach ($invitations as $listed)
+    @php($open = $listed->state === \Inferno\Invitation\InvitationState::Open)
+    <li class="invitation-list__item" id="invitation-{{ $listed->invitation->id }}" data-invitation-state="{{ $listed->state->value }}">
+      @if ($forBoard)<h3 class="invitation-list__title">{{ $listed->invitation->title }}</h3>
+      @elseif ($listed->creator !== null)<h3 class="invitation-list__title">{{ user_link($listed->creator) }}</h3>@endif
+      <div class="cluster small invitation-list__state">
+        @include('invitations/_state', ['listed' => $listed])
+        <span class="subtle">{{ $forBoard && $listed->creator !== null ? t('invitations.made_by', ['name' => $listed->creator->username, 'date' => date_only($listed->invitation->createdAt)]) : t('invitations.made_on', ['date' => date_only($listed->invitation->createdAt)]) }}</span>
+        @if ($listed->group !== '')<span>@icon('users') {{ $listed->group }}</span>@endif
+        @if ($listed->invitation->skipsApproval)<span>@icon('check-circle') @t('invitations.without_approval')</span>@endif
+      </div>
+      @if ($listed->invitation->note !== '')<blockquote class="registration__note" dir="auto">{{ $listed->invitation->note }}</blockquote>@endif
+      @if ($open && $forBoard)
+        @include('invitations/_share', ['listed' => $listed, 'qrUrl' => route('admin.invitations.qr', ['id' => $listed->invitation->id])])
+      @endif
+      @include('invitations/_joined', ['listed' => $listed])
+      @if ($open || $listed->state === \Inferno\Invitation\InvitationState::Suspended)
+      <form method="post" action="{{ route('admin.invitations.revoke', ['id' => $listed->invitation->id]) }}" data-confirm="@t('invitations.revoke_confirm')">@csrf<button class="btn btn--small btn--danger" type="submit">@icon('x') @t('invitations.revoke')</button></form>
+      @endif
+    </li>
+    @endforeach
+  </ul>
+  @endif
+</section>
+@if ($pages > 1)<div class="pager-bar">@include('partials/pagination', ['page' => $page, 'pages' => $pages, 'route' => 'admin.invitations', 'params' => [], 'query' => ['show' => $forBoard ? null : 'members']])</div>@endif
+@endsection

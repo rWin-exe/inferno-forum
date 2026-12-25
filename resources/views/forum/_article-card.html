@@ -1,0 +1,28 @@
+{{-- A thread of an article forum: cover, title, teaser and what it takes to read it. --}}
+@php($articleUrl = route('thread', ['id' => $thread->id, 'slug' => $thread->slug()]))
+<li @class(['article-card', 'is-unread' => $thread->isUnread, 'is-moderated' => $thread->state->value === 'moderated', 'is-deleted' => $thread->state->value === 'deleted'])>
+  <a class="article-card__cover" href="{{ $articleUrl }}" tabindex="-1" aria-hidden="true">
+    @if ($article?->cover !== null)<img src="{{ route($article->cover->hasThumbnail ? 'attachment.thumbnail' : 'attachment', ['id' => $article->cover->id]) }}" alt="" loading="lazy" decoding="async">@else@icon('book')@endif
+  </a>
+  <div class="article-card__main">
+    <h2 class="article-card__title">
+      @if ($thread->isSticky)<span class="pill pill--sticky">@icon('pin') @t('forum.sticky')</span>@endif
+      @if ($thread->isLocked)<span class="pill pill--locked">@icon('lock')<span class="visually-hidden">@t('forum.locked')</span></span>@endif
+      @if ($thread->state->value === 'moderated')<span class="pill pill--moderated">@t('forum.moderated')</span>@endif
+      @if ($thread->state->value === 'deleted')<span class="pill pill--deleted">@t('forum.deleted')</span>@endif
+      {{ prefix_label($thread->prefixId) }}
+      <a href="{{ $articleUrl }}">{{ in_forum_language($thread->title, $thread->nodeId) }}@if ($thread->isUnread)<span class="visually-hidden"> (@t('forum.unread'))</span>@endif</a>
+    </h2>
+    @if ($article !== null && $article->summary() !== '')<p class="article-card__teaser" dir="auto">{{ $article->summary() }}</p>@endif
+    @if ($facts !== [])@include('forum/_facts-line', ['facts' => $facts])@endif
+    <div class="article-card__meta">
+      <span class="article-card__author">{{ avatar($thread->starter, 's') }} {{ user_link($thread->starter) }}</span>
+      <span>{{ ago($thread->createdAt) }}</span>
+      @if ($article !== null)<span>@icon('book') @t('articles.reading_time', ['minutes' => $article->minutes()])</span>@endif
+      @if ($thread->replyCount > 0)<a href="{{ $thread->isUnread ? route('thread.unread', ['id' => $thread->id]) : $articleUrl . '#comments' }}">@icon('message') @t('articles.comments_count', ['count' => $thread->replyCount])</a>@else<span>@icon('message') @t('articles.comments_count', ['count' => 0])</span>@endif
+    </div>
+  </div>
+  @if ($selectable ?? false)
+  <div class="article-card__select"><input type="checkbox" name="ids[]" value="{{ $thread->id }}" form="bulk-threads" data-bulk-item aria-label="@t('moderation.select_thread', ['title' => $thread->title])"></div>
+  @endif
+</li>

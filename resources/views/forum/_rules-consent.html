@@ -1,0 +1,6 @@
+@if ($mustAcceptRules)
+<div class="field forum-rules__consent">
+  <label class="check"><input type="checkbox" name="accept_rules" value="1" required @if ($__env->hasError('accept_rules'))aria-invalid="true" aria-describedby="accept_rules-error"@endif><span class="check__text">@t('forum.rules_accept', ['forum' => $node->title])</span></label>
+  @include('partials/field-error', ['field' => 'accept_rules'])
+</div>
+@endif

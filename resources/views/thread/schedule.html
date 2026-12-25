@@ -1,0 +1,74 @@
+@extends('layouts/app')
+@section('title', t('moderation.schedule_title'))
+@section('page_class', 'page--narrow')
+@section('content')
+@include('partials/breadcrumbs', ['crumbs' => $crumbs])
+<div class="page-header">
+  <div class="page-header__main">
+    <span class="pill pill--accent">@icon('shield') @t('common.moderation')</span>
+    <h1>@t('moderation.schedule_title')</h1>
+    <p class="page-header__description">@t('moderation.schedule_lead')</p>
+  </div>
+</div>
+<section class="card card__body" aria-labelledby="schedule-add">
+  <h2 class="card__title" id="schedule-add">@t('moderation.schedule_add')</h2>
+  @if (count($schedules) >= $perThread)
+  <div class="notice mt-4">@icon('info')<div class="notice__body">@t('moderation.schedule_error_full', ['max' => $perThread])</div></div>
+  @else
+  <form class="form mt-4 schedule-form" method="post" action="{{ route('thread.schedule', ['id' => $thread->id]) }}" novalidate>
+    @csrf
+    <div class="form-row">
+      <div class="field">
+        <label class="field__label" for="schedule-action">@t('moderation.schedule_action')</label>
+        <select class="select" id="schedule-action" name="action" @if ($__env->hasError('action'))aria-invalid="true" aria-describedby="action-error"@endif>
+          @foreach ($actions as $action)<option value="{{ $action }}" @selected(old('action', '') === $action)>@t('moderation.' . $action)</option>@endforeach
+        </select>
+        @include('partials/field-error', ['field' => 'action'])
+      </div>
+      <div class="field">
+        <label class="field__label" for="run-at">@t('moderation.schedule_when')</label>
+        <input class="input" type="datetime-local" id="run-at" name="run_at" required min="{{ $earliest }}" max="{{ $latest }}" value="{{ old('run_at', '') }}" aria-describedby="run-at-hint @if ($__env->hasError('run_at'))run_at-error@endif" @if ($__env->hasError('run_at'))aria-invalid="true"@endif>
+        <p class="field__hint" id="run-at-hint">@t('moderation.schedule_when_hint', ['zone' => $timezone])</p>
+        @include('partials/field-error', ['field' => 'run_at'])
+      </div>
+    </div>
+    @if ($forums !== [])
+    <div class="field schedule-form__forum">
+      <label class="field__label" for="schedule-forum">@t('moderation.move_to')</label>
+      <select class="select" id="schedule-forum" name="node_id" aria-describedby="schedule-forum-hint @if ($__env->hasError('node_id'))node_id-error@endif" @if ($__env->hasError('node_id'))aria-invalid="true"@endif>
+        @foreach ($forums as $entry)
+        <option value="{{ $entry['node']->id }}" @disabled(!$entry['allowed']) @selected((int) old('node_id', '0') === $entry['node']->id)>{{ str_repeat('— ', $entry['depth']) }}{{ $entry['node']->title }}</option>
+        @endforeach
+      </select>
+      <p class="field__hint" id="schedule-forum-hint">@t('moderation.schedule_forum_hint')</p>
+      @include('partials/field-error', ['field' => 'node_id'])
+    </div>
+    @endif
+    <div class="form-actions">
+      <a class="btn btn--ghost" href="{{ route('thread', ['id' => $thread->id, 'slug' => $thread->slug()]) }}">@t('moderation.back_to_thread')</a>
+      <button class="btn btn--primary" type="submit">@icon('clock') @t('moderation.schedule_submit')</button>
+    </div>
+  </form>
+  @endif
+</section>
+<section class="card mt-6" aria-labelledby="schedule-list">
+  <div class="card__header"><h2 class="card__title" id="schedule-list">@t('moderation.schedule_planned')</h2></div>
+  @if ($schedules === [])
+  <div class="empty"><span class="empty__icon">@icon('clock')</span><strong>@t('moderation.schedule_none')</strong></div>
+  @else
+  <div class="table-scroll"><table class="data-table">
+    <thead><tr><th>@t('moderation.schedule_when')</th><th>@t('moderation.schedule_action')</th><th>@t('moderation.schedule_planned_by')</th><th><span class="visually-hidden">@t('common.actions')</span></th></tr></thead>
+    <tbody>
+    @foreach ($schedules as $schedule)
+    <tr>
+      <td>{{ datetime($schedule->runAt) }}<div class="subtle small">{{ until($schedule->runAt) }}</div></td>
+      <td>@t('moderation.' . $schedule->action)@if ($schedule->action === 'move')<div class="subtle small">{{ $schedule->targetTitle !== '' ? t('moderation.schedule_to_forum', ['forum' => $schedule->targetTitle]) : t('moderation.schedule_forum_gone') }}</div>@endif</td>
+      <td>@if ($schedule->creator !== null){{ user_link($schedule->creator) }}@else<span class="subtle">@t('common.unknown_member')</span>@endif</td>
+      <td>@if (in_array($schedule->action, $actions, true))<form method="post" action="{{ route('thread.schedule.cancel', ['id' => $thread->id, 'scheduleId' => $schedule->id]) }}">@csrf<button class="btn btn--small btn--ghost" type="submit">@t('moderation.schedule_cancel')</button></form>@endif</td>
+    </tr>
+    @endforeach
+    </tbody>
+  </table></div>
+  @endif
+</section>
+@endsection

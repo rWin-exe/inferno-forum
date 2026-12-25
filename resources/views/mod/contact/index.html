@@ -1,0 +1,37 @@
+@extends('layouts/app')
+@section('title', t('contact.inbox'))
+@section('content')
+<div class="page-header">
+  <div class="page-header__main"><h1>@t('contact.inbox')</h1></div>
+  <div class="page-header__actions"><a class="btn" href="{{ route('mod.dashboard') }}">@icon('dashboard') @t('moderation.dashboard')</a></div>
+</div>
+<nav class="tabs" aria-label="@t('contact.inbox')">
+  @foreach ($filters as $item)
+  <a class="tabs__link" href="{{ route('mod.contact.index', [], ['filter' => $item === 'open' ? null : $item]) }}" @if ($filter === $item)aria-current="page"@endif>@t('contact.filter_' . $item)@if (isset($counts[$item]) && $counts[$item] > 0) <span class="count">{{ number($counts[$item]) }}</span>@endif</a>
+  @endforeach
+</nav>
+<section class="card" aria-label="@t('contact.filter_' . $filter)">
+  @if ($messages === [])
+  <div class="empty"><span class="empty__icon">@icon('inbox')</span><strong>@t('contact.empty_' . $filter)</strong></div>
+  @else
+  <ul class="result-list" role="list">
+    @foreach ($messages as $message)
+    @php($assignee = $assignees[$message->assignedUserId] ?? null)
+    <li class="result">
+      <div class="result__body">
+        <a class="result__title" href="{{ route('mod.contact.show', ['id' => $message->id]) }}">{{ $message->subject }}</a>
+        <div class="result__meta">
+          @if (!$message->isOpen)<span class="pill">@t('contact.state_closed')</span>@endif
+          <span>{{ $message->name }}@if ($message->userId === 0) <span class="subtle">(@t('contact.guest'))</span>@endif</span>
+          <span>{{ ago($message->lastActivityAt) }}</span>
+          @if ($message->repliedAt > 0)<span class="pill" data-replied>@icon('reply') @t('contact.replied')</span>@endif
+          @if ($assignee !== null)<span class="pill" data-assignee>@icon('user') {{ $assignee->id === $visitor->id ? t('moderation.assigned_to_you') : t('moderation.assigned_to', ['name' => $assignee->username]) }}</span>@endif
+        </div>
+      </div>
+    </li>
+    @endforeach
+  </ul>
+  @endif
+</section>
+<div class="pager-bar">@include('partials/pagination', ['page' => $page, 'pages' => $pages, 'route' => 'mod.contact.index', 'params' => [], 'query' => ['filter' => $filter === 'open' ? null : $filter]])</div>
+@endsection

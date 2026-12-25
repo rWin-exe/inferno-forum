@@ -1,0 +1,21 @@
+@if ($recent !== [])
+<section class="card" aria-labelledby="batch-recent">
+  <div class="card__header"><h2 class="card__title" id="batch-recent">@t('batch.recent')</h2></div>
+  <div class="table-scroll">
+    <table class="data-table">
+      <thead><tr><th>@t('batch.started')</th><th>@t('batch.action')</th><th>@t('batch.progress')</th><th>@t('batch.state')</th></tr></thead>
+      <tbody>
+      @foreach ($recent as $job)
+      @php($jobAction = json_decode((string) $job['action'], true))
+      <tr>
+        <td><a href="{{ route('admin.batch.job', ['id' => (int) $job['id']]) }}">{{ datetime((int) $job['created_at']) }}</a><div class="subtle small">{{ $job['username'] }}</div></td>
+        <td>{{ t('batch.action_' . (is_array($jobAction) ? (string) ($jobAction['type'] ?? '') : '')) }}</td>
+        <td class="num">{{ number((int) $job['processed']) }} / {{ number((int) $job['total']) }}</td>
+        <td><span class="pill">{{ t('batch.state_' . $job['state']) }}</span></td>
+      </tr>
+      @endforeach
+      </tbody>
+    </table>
+  </div>
+</section>
+@endif

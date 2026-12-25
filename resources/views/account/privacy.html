@@ -1,0 +1,31 @@
+@extends('account/_layout')
+@section('title', t('privacy.title'))
+@section('settings')
+<form class="settings-section form" method="post" action="{{ route('account.export') }}">
+  @csrf
+  <div><h2 class="settings-section__title">@t('privacy.export_title')</h2><p class="settings-section__lead">@t('privacy.export_lead')</p></div>
+  <div class="form-actions"><button class="btn btn--primary" type="submit">@icon('download') @t('privacy.export_button')</button></div>
+</form>
+<section class="settings-section" aria-labelledby="delete-account">
+  <h2 class="settings-section__title" id="delete-account">@t('privacy.delete_title')</h2>
+  @if ($refusal !== null)
+  <p class="settings-section__lead">{{ $refusal }}</p>
+  @elseif ($dueAt > 0)
+  <div class="notice notice--warning">@icon('clock')<div class="notice__body">@t('privacy.scheduled_notice', ['date' => date_only($dueAt)])</div></div>
+  <form method="post" action="{{ route('account.delete.cancel') }}">@csrf<button class="btn btn--primary" type="submit">@icon('refresh') @t('privacy.cancel_button')</button></form>
+  @else
+  <p class="settings-section__lead">{{ $graceDays > 0 ? t('privacy.delete_lead_grace', ['days' => $graceDays]) : t('privacy.delete_lead_now') }}</p>
+  <ul class="privacy-list">
+    <li>@t('privacy.delete_goes')</li>
+    <li>{{ $removesContent ? t('privacy.delete_content_removed') : t('privacy.delete_content_kept') }}</li>
+    <li>@t('privacy.delete_conversations')</li>
+  </ul>
+  <form class="form" method="post" action="{{ route('account.delete') }}">
+    @csrf
+    <label class="check"><input type="checkbox" name="understood" value="1" required><span class="check__text">@t('privacy.understood')</span></label>
+    @include('partials/field-error', ['field' => 'understood'])
+    <div class="form-actions"><button class="btn btn--danger-solid" type="submit">@icon('trash') @t('privacy.delete_button')</button></div>
+  </form>
+  @endif
+</section>
+@endsection

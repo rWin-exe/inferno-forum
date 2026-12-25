@@ -1,0 +1,44 @@
+@extends('layouts/app')
+@section('title', t('tags.tagged', ['tag' => $tag->name]) . ($page > 1 ? ' · ' . t('common.page_x', ['page' => $page]) : ''))
+@section('canonical', $canonicalUrl)
+@push('head')
+@if ($feedUrl !== null)<link rel="alternate" type="application/atom+xml" title="@t('feeds.subscribe')" href="{{ $feedUrl }}">
+@endif
+@endpush
+@section('content')
+@include('partials/breadcrumbs', ['crumbs' => [['title' => t('tags.title'), 'url' => route('tags')]]])
+<div class="page-header">
+  <div class="page-header__main">
+    <h1><span class="tag tag--large">@icon('tag'){{ $tag->name }}</span></h1>
+    <p class="page-header__description">@t('tags.tagged', ['tag' => $tag->name]) · @t('tags.thread_count', ['count' => $total])</p>
+  </div>
+  <div class="page-header__actions">
+    @auth
+    <form method="post" action="{{ route('tag.follow', ['id' => $tag->id]) }}">
+      @csrf
+      <input type="hidden" name="follow" value="{{ $isFollowing ? '0' : '1' }}">
+      <button type="submit" @class(['btn', 'is-active' => $isFollowing]) aria-pressed="{{ $isFollowing ? 'true' : 'false' }}">{{ icon($isFollowing ? 'bell' : 'bell-plus') }} {{ $isFollowing ? t('tags.following') : t('tags.follow') }}</button>
+    </form>
+    @endauth
+    <a class="btn btn--ghost" href="{{ route('tags') }}">@icon('tag') @t('tags.all_tags')</a>
+    @if ($feedUrl !== null)<a class="btn btn--ghost btn--icon" href="{{ $feedUrl }}" type="application/atom+xml" title="@t('feeds.subscribe')" aria-label="@t('feeds.subscribe')">@icon('rss')</a>@endif
+  </div>
+</div>
+@if ($pages > 1)
+<div class="pager-bar">@include('partials/pagination', ['page' => $page, 'pages' => $pages, 'route' => 'tag', 'params' => ['id' => $tag->id, 'slug' => $tag->slug()]])</div>
+@endif
+<div class="card thread-list-container">
+@if ($threads === [])
+  <div class="empty"><span class="empty__icon">@icon('tag')</span><strong>@t('tags.no_threads')</strong></div>
+@else
+  <ul class="thread-list" role="list">
+    @foreach ($threads as $thread)
+      @include('forum/_thread-row', ['thread' => $thread, 'perPage' => $perPage, 'inForum' => $forums[$thread->nodeId] ?? null])
+    @endforeach
+  </ul>
+@endif
+</div>
+@if ($pages > 1)
+<div class="pager-bar">@include('partials/pagination', ['position' => 'bottom', 'page' => $page, 'pages' => $pages, 'route' => 'tag', 'params' => ['id' => $tag->id, 'slug' => $tag->slug()]])</div>
+@endif
+@endsection

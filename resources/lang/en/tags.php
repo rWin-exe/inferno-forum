@@ -1,0 +1,37 @@
+<?php
+
+declare(strict_types=1);
+
+return [
+    'title' => 'Tags',
+    'browse' => 'Browse tags',
+    'lead' => 'Tags describe what a thread is about across forums. Follow a tag to hear about new threads that carry it.',
+    'field' => 'Tags',
+    'field_hint' => 'Up to {max, plural, one {# tag} other {# tags}}, separated by commas.',
+    'placeholder' => 'e.g. php, performance, beginners',
+    'invalid' => '“{tag}” is not a valid tag. Tags have {min} to {max} characters: letters, digits, spaces and . _ + # -, starting with a letter or digit.',
+    'too_many' => 'A thread can have at most {max, plural, one {# tag} other {# tags}}.',
+    'saved' => 'Tags saved.',
+    'edit' => 'Edit tags',
+    'add' => 'Add tags',
+    'edit_hint' => 'Leave the field empty to remove all tags.',
+    'thread_tags' => 'Tags of this thread',
+    'tagged' => 'Threads tagged “{tag}”',
+    'thread_count' => '{count, plural, one {# thread} other {# threads}}',
+    'follow' => 'Follow tag',
+    'following' => 'Following',
+    'unfollow' => 'Stop following',
+    'followed' => 'You now follow “{tag}”. New threads with this tag will appear in your alerts.',
+    'unfollowed' => 'You no longer follow “{tag}”.',
+    'notify_threads' => 'New threads',
+    'followed_tags' => 'Tags you follow',
+    'search_label' => 'Find a tag',
+    'search_placeholder' => 'Tag name',
+    'popular' => 'Popular tags',
+    'matching' => 'Tags starting with “{query}”',
+    'none' => 'No tags yet',
+    'none_lead' => 'Tags appear here once threads have them.',
+    'no_match' => 'No tags start with “{query}”.',
+    'no_threads' => 'No threads you can read have this tag any more.',
+    'all_tags' => 'All tags',
+];

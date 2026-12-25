@@ -1,0 +1,21 @@
+@extends('admin/_layout')
+@section('title', $query !== '' ? t('admin.search_results_for', ['query' => $query]) : t('admin.search_title'))
+@section('heading', t('admin.search_title'))
+@section('admin')
+@if ($query === '' || mb_strlen($query) < 2)
+<div class="card card__body"><p class="muted">@t('admin.search_lead')</p></div>
+@elseif ($results === [])
+<div class="card"><div class="empty"><span class="empty__icon">@icon('search')</span><strong>@t('admin.search_none', ['query' => $query])</strong></div></div>
+@else
+@foreach ($results as $group => $hits)
+<section class="card" aria-labelledby="search-{{ $group }}">
+  <div class="card__header"><h2 class="card__title" id="search-{{ $group }}">@t('admin.search_group_' . $group)</h2></div>
+  <ul class="result-list" role="list">
+    @foreach ($hits as $hit)
+    <li class="result"><div class="result__body"><a class="result__title" href="{{ $hit['url'] }}">{{ $hit['label'] }}</a>@if ($hit['detail'] !== '')<div class="result__meta"><span>{{ $hit['detail'] }}</span></div>@endif</div></li>
+    @endforeach
+  </ul>
+</section>
+@endforeach
+@endif
+@endsection

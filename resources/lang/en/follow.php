@@ -1,0 +1,36 @@
+<?php
+
+declare(strict_types=1);
+
+return [
+    'title' => 'Following',
+    'lead' => 'Follow members to see their new threads, replies and profile posts under “Following” in What’s new, and to get an alert when they start a thread. You can follow up to {max} members. Members can see who follows them.',
+    'tab_following' => 'Following ({count})',
+    'tab_followers' => 'Followers ({count})',
+    'none' => 'You are not following anyone yet',
+    'no_followers' => 'Nobody follows you yet',
+    'since' => 'since {date}',
+    'follow' => 'Follow',
+    'unfollow' => 'Unfollow',
+    'follow_name' => 'Follow {name}',
+    'unfollow_name' => 'Unfollow {name}',
+    'follow_back' => 'Follow back',
+    'added' => 'You now follow {name}. New threads by {name} will appear in your alerts.',
+    'removed' => 'You no longer follow {name}.',
+    'followers' => 'Followers',
+    'you_follow' => 'You follow {name}',
+    'error_self' => 'You cannot follow yourself.',
+    'error_unavailable' => 'This member cannot be followed.',
+    'error_limit' => 'You can follow up to {max} members. Unfollow someone first.',
+    'feed_tab' => 'Following',
+    'feed_nobody' => 'You are not following anyone yet',
+    'feed_nobody_hint' => 'Follow members on their profile to see their new threads, replies and profile posts here.',
+    'feed_find_members' => 'Browse members',
+    'feed_end' => 'Nothing older from the last {days} days',
+    'feed_newest' => 'Newest',
+    'feed_quiet' => 'The members you follow have not posted in the last {days} days',
+    'feed_started' => 'started a thread',
+    'feed_replied' => 'replied',
+    'feed_profile_post' => 'wrote a profile post',
+    'feed_older' => 'Older',
+];

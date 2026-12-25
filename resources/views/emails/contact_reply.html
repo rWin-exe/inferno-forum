@@ -1,0 +1,8 @@
+@extends('emails/layout')
+@section('body')
+<p>@t('emails.greeting', ['name' => $name])</p>
+<div style="white-space:pre-wrap;" dir="auto">{{ $reply }}</div>
+<p style="margin-top:24px;color:#8c837a;font-size:13px;">@t('emails.contact_reply_original', ['date' => datetime((int) $sentAt, 'short'), 'subject' => $subject])</p>
+<blockquote style="margin:0;padding:0 12px;border-{{ text_start($locale ?? 'en') }}:3px solid #e4ded6;color:#5c554e;white-space:pre-wrap;" dir="auto">{{ $original }}</blockquote>
+<p style="color:#8c837a;font-size:13px;">@t('emails.contact_reply_footer', ['board' => $board])</p>
+@endsection

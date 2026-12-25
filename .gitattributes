@@ -1,0 +1,15 @@
+# Normalize line endings in the repository.
+* text=auto eol=lf
+
+*.png binary
+*.webp binary
+*.phar binary
+
+# Not needed in distribution archives.
+/.github            export-ignore
+/tests              export-ignore
+/tools              export-ignore
+/phpunit.xml        export-ignore
+/phpstan.neon.dist  export-ignore
+/.editorconfig      export-ignore
+/.gitattributes     export-ignore

@@ -1,0 +1,17 @@
+<ul class="result-list" role="list">
+  @foreach ($reports as $report)
+  @php($assignee = $assignees[(int) $report['assigned_user_id']] ?? null)
+  <li class="result">
+    <div class="result__body">
+      <a class="result__title" href="{{ route('mod.report', ['id' => $report['id']]) }}">{{ report_title($report) }}</a>
+      <div class="result__meta">
+        @if ($report['state'] !== 'open')<span class="pill">@t('moderation.report_state_' . $report['state'])</span>@endif
+        <span>@t('moderation.reported_by', ['count' => $report['report_count']])</span>
+        <span>{{ $report['content_username'] }}</span>
+        <span>{{ ago((int) $report['last_report_at']) }}</span>
+        @if ($assignee !== null)<span class="pill" data-assignee>@icon('user') {{ $assignee->id === $visitor->id ? t('moderation.assigned_to_you') : t('moderation.assigned_to', ['name' => $assignee->username]) }}</span>@endif
+      </div>
+    </div>
+  </li>
+  @endforeach
+</ul>

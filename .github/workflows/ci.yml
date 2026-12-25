@@ -1,0 +1,186 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PHP_VERSION: "8.6"
+  PHP_EXTENSIONS: ctype, dom, fileinfo, gd, intl, mbstring, openssl, pdo, pdo_sqlite, pdo_pgsql, pdo_mysql, sodium, zip
+
+jobs:
+  static-analysis:
+    name: Static analysis
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ env.PHP_VERSION }}
+          extensions: ${{ env.PHP_EXTENSIONS }}
+          coverage: none
+
+      - name: Install verified tools
+        run: tools/install.sh
+
+      - name: PHPStan
+        run: php -d memory_limit=1G tools/phpstan.phar analyse --no-progress --error-format=github
+
+  tests:
+    name: Tests (${{ matrix.database }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        database: [sqlite, pgsql, mariadb, mysql]
+
+    services:
+      postgres:
+        # An empty image skips the service for the other matrix entries.
+        image: ${{ matrix.database == 'pgsql' && 'postgres:16' || '' }}
+        env:
+          POSTGRES_USER: inferno
+          POSTGRES_PASSWORD: inferno-ci
+          POSTGRES_DB: inferno_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U inferno -d inferno_test"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+      mariadb:
+        image: ${{ matrix.database == 'mariadb' && 'mariadb:10.11' || '' }}
+        env:
+          MARIADB_DATABASE: inferno_test
+          MARIADB_USER: inferno
+          MARIADB_PASSWORD: inferno-ci
+          MARIADB_ROOT_PASSWORD: inferno-ci-root
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd "healthcheck.sh --connect --innodb_initialized"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+      mysql:
+        image: ${{ matrix.database == 'mysql' && 'mysql:8.0' || '' }}
+        env:
+          MYSQL_DATABASE: inferno_test
+          MYSQL_USER: inferno
+          MYSQL_PASSWORD: inferno-ci
+          MYSQL_ROOT_PASSWORD: inferno-ci-root
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd "mysqladmin ping -h 127.0.0.1 -u inferno -pinferno-ci"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+      redis:
+        image: redis:7
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ env.PHP_VERSION }}
+          extensions: ${{ env.PHP_EXTENSIONS }}
+          # The runner's php.ini turns assert() off, and PHP cannot turn it
+          # back on at runtime; the tests run with the code's assertions on.
+          ini-values: zend.assertions=1
+          coverage: none
+
+      - name: Show PHP environment
+        run: |
+          php -v
+          php -r 'printf("zend.assertions: %s\n", ini_get("zend.assertions"));'
+          php -r 'printf("GD JPEG: %s, WebP: %s\n", var_export(gd_info()["JPEG Support"], true), var_export(gd_info()["WebP Support"], true));'
+
+      - name: Install verified tools
+        run: tools/install.sh
+
+      # Nothing in these databases has to survive a power cut.
+      - name: Do not wait for the disk
+        if: matrix.database != 'sqlite'
+        run: |
+          if [ "${{ matrix.database }}" = pgsql ]; then
+            php -r '$db = new PDO("pgsql:host=127.0.0.1;dbname=inferno_test", "inferno", "inferno-ci"); $db->exec("ALTER SYSTEM SET synchronous_commit = off"); $db->exec("SELECT pg_reload_conf()");'
+          else
+            php -r 'new PDO("mysql:host=127.0.0.1", "root", "inferno-ci-root")->exec("SET GLOBAL innodb_flush_log_at_trx_commit = 2, GLOBAL sync_binlog = 0");'
+          fi
+
+      - name: Run tests
+        env:
+          INFERNO_TEST_DB: ${{ matrix.database == 'mariadb' && 'mysql' || matrix.database }}
+          INFERNO_TEST_DB_HOST: 127.0.0.1
+          INFERNO_TEST_DB_NAME: inferno_test
+          INFERNO_TEST_DB_USER: inferno
+          INFERNO_TEST_DB_PASSWORD: inferno-ci
+          INFERNO_TEST_REDIS: 127.0.0.1:6379
+        # SQLite runs everything; the server databases run the integration suite.
+        run: php tools/phpunit.phar ${{ matrix.database != 'sqlite' && '--testsuite Integration' || '' }}
+
+      - name: Run the integration tests on a board in a directory
+        if: matrix.database == 'sqlite'
+        env:
+          INFERNO_TEST_DIRECTORY: /board-4711
+        run: php tools/phpunit.phar --testsuite Integration
+
+  browser:
+    name: Browser tests (${{ matrix.view }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        view: [desktop-light, desktop-dark, phone-light, phone-dark]
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ env.PHP_VERSION }}
+          extensions: ${{ env.PHP_EXTENSIONS }}
+          coverage: none
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: tests/Browser/package-lock.json
+
+      # Playwright, axe-core and TypeScript at the versions in package-lock.json; no install scripts run.
+      - name: Install the browser tools
+        working-directory: tests/Browser
+        run: npm ci --ignore-scripts
+
+      # app.js imports every module up front: one syntax error would stop all of them.
+      - name: Check the scripts' syntax and types
+        if: matrix.view == 'desktop-light'
+        run: node tests/Browser/check-scripts.mjs
+
+      - name: Install Chromium
+        working-directory: tests/Browser
+        run: npx playwright install --with-deps chromium
+
+      # Starts a throwaway board (tests/Browser/board.sh) and walks it at desktop width or at
+      # 320 px, light or dark, in English and German, with and without JavaScript.
+      - name: Run the browser suite
+        working-directory: tests/Browser
+        run: npx playwright test --trace off --project=${{ matrix.view }}

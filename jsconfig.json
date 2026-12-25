@@ -1,0 +1,19 @@
+{
+  // Type check of the scripts the board serves, and help for editors. Nothing is
+  // compiled: the types are JSDoc comments. Run: node tests/Browser/check-scripts.mjs
+  "compilerOptions": {
+    "allowJs": true,
+    "checkJs": true,
+    "noEmit": true,
+    "strict": true,
+    "noUnusedLocals": true,
+    "noImplicitOverride": true,
+    "noFallthroughCasesInSwitch": true,
+    "target": "es2023",
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "lib": ["es2023", "dom", "dom.iterable"],
+    "types": []
+  },
+  "include": ["public/assets/js/**/*.js", "resources/js/comments.js", "resources/js/types/page.d.ts"]
+}

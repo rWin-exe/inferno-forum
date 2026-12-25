@@ -1,0 +1,27 @@
+@extends('layouts/app')
+@section('title', t('posting.reply_as_thread'))
+@section('page_class', 'page--narrow')
+@section('content')
+<div class="page-header">
+  <div class="page-header__main">
+    <h1>@t('posting.reply_as_thread')</h1>
+    <p class="page-header__description">{{ t_html('posting.reply_as_thread_to', ['post' => new \Inferno\View\SafeHtml('<a href="' . e(route('post', ['id' => $post->id])) . '">' . e(t('thread_events.post_by', ['name' => $post->username])) . '</a>'), 'thread' => $source->title]) }}</p>
+  </div>
+</div>
+<form class="form card card__body" method="get" action="{{ route('post.new_thread', ['id' => $post->id]) }}" data-choose-forum>
+  <div class="field">
+    <label class="field__label" for="reply-forum">@t('posting.choose_forum')</label>
+    <select class="select" id="reply-forum" name="forum" aria-describedby="reply-forum-hint">
+      @foreach ($forums as $entry)
+      @php($postable = isset($postableIds[$entry['node']->id]))
+      <option value="{{ $entry['node']->id }}" @disabled(!$postable) @selected($entry['node']->id === $selected)>{{ str_repeat('— ', $entry['depth']) }}{{ $entry['node']->title }}</option>
+      @endforeach
+    </select>
+    <p class="field__hint" id="reply-forum-hint">@t('posting.choose_forum_hint')</p>
+  </div>
+  <div class="form-actions form-actions--end">
+    <a class="btn btn--ghost" href="{{ route('post', ['id' => $post->id]) }}">@t('common.cancel')</a>
+    <button class="btn btn--primary" type="submit">@icon('arrow-right') @t('posting.choose_forum_continue')</button>
+  </div>
+</form>
+@endsection

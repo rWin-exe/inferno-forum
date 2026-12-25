@@ -1,0 +1,52 @@
+@extends('admin/_layout')
+@section('title', $node ? $node->title : t('admin.add_forum'))
+@section('heading', $node ? t('admin.edit_node', ['node' => $node->title]) : t('admin.add_node'))
+@section('actions')@if ($node !== null)@include('admin/_translate', ['kind' => 'forum', 'id' => $node->id])@endif @endsection
+@section('admin')
+<form class="card settings-section form" method="post" action="{{ $node ? route('admin.nodes.edit', ['id' => $node->id]) : route('admin.nodes.create') }}">
+  @csrf
+  <div class="form-row">
+    <div class="field"><label class="field__label" for="title">@t('posting.title')</label><input class="input" id="title" name="title" required maxlength="150" value="{{ old('title', $node?->title ?? '') }}">@include('partials/field-error', ['field' => 'title'])</div>
+    <div class="field"><label class="field__label" for="node_type">@t('admin.type')</label>
+      <select class="select" id="node_type" name="node_type">@foreach (['category', 'forum', 'link'] as $t)<option value="{{ $t }}" @selected(old('node_type', $type->value) === $t)>@t('forum.' . ($t === 'link' ? 'link_forum' : $t))</option>@endforeach</select>@include('partials/field-error', ['field' => 'node_type'])</div>
+  </div>
+  <div class="field"><label class="field__label" for="description">@t('admin.description')</label><textarea class="textarea" id="description" name="description" maxlength="2000">{{ old('description', $node?->description ?? '') }}</textarea></div>
+  <div class="form-row">
+    <div class="field"><label class="field__label" for="parent_id">@t('admin.parent')</label>
+      <select class="select" id="parent_id" name="parent_id"><option value="0">@t('admin.no_parent')</option>@foreach ($parents as $entry)<option value="{{ $entry['node']->id }}" @selected((int) old('parent_id', $parentId) === $entry['node']->id)>{{ str_repeat('— ', $entry['depth']) }}{{ $entry['node']->title }}</option>@endforeach</select>@include('partials/field-error', ['field' => 'parent_id'])</div>
+    <div class="field"><label class="field__label" for="display_order">@t('admin.display_order')</label><input class="input" id="display_order" name="display_order" type="number" min="0" value="{{ old('display_order', $node?->displayOrder ?? 100) }}"></div>
+  </div>
+  <div class="field"><label class="field__label" for="language">@t('admin.node_language')</label>
+    <select class="select select--auto" id="language" name="language" aria-describedby="language-hint{{ $__env->hasError('language') ? ' language-error' : '' }}"><option value="">@t('admin.node_language_none')</option>@foreach ($languageNames as $code => $name)<option value="{{ $code }}" lang="{{ lang_tag($code) }}" @selected(old('language', $node?->language ?? '') === $code)>{{ $name }}</option>@endforeach</select>
+    <p class="field__hint" id="language-hint">@t('admin.node_language_hint')</p>@include('partials/field-error', ['field' => 'language'])</div>
+  <div class="form-row">
+    <div class="field"><label class="field__label" for="icon">@t('admin.icon')</label><input class="input" id="icon" name="icon" maxlength="50" value="{{ old('icon', $node?->icon ?? '') }}" placeholder="messages"><p class="field__hint">@t('admin.icon_hint')</p></div>
+    <div class="field"><label class="field__label" for="default_sort">@t('admin.default_sort')</label>
+      <select class="select" id="default_sort" name="default_sort">@foreach (\Inferno\Forum\ThreadSort::cases() as $o)<option value="{{ $o->value }}" @selected(old('default_sort', $node?->defaultSort ?? 'last_post') === $o->value)>@t('forum.sort_' . $o->value)</option>@endforeach</select></div>
+  </div>
+  <div class="field"><label class="field__label" for="link_url">@t('admin.link_url')</label><input class="input" id="link_url" name="link_url" maxlength="500" value="{{ old('link_url', $node?->linkUrl ?? '') }}" placeholder="https://">@include('partials/field-error', ['field' => 'link_url'])</div>
+  <label class="switch"><input type="checkbox" name="allow_posting" value="1" @checked($node?->allowPosting ?? true)><span class="check__text">@t('admin.allow_posting')</span></label>
+  <label class="switch"><input type="checkbox" name="moderate_threads" value="1" @checked($node?->moderateThreads ?? false)><span class="check__text">@t('admin.moderate_threads')</span></label>
+  <label class="switch"><input type="checkbox" name="moderate_replies" value="1" @checked($node?->moderateReplies ?? false)><span class="check__text">@t('admin.moderate_replies')</span></label>
+  <label class="switch"><input type="checkbox" name="count_messages" value="1" @checked($node?->countMessages ?? true)><span class="check__text">@t('admin.count_messages')</span></label>
+  <div class="form-row">
+    <div class="field"><label class="field__label" for="forum_mode">@t('admin.forum_mode')</label>
+      <select class="select" id="forum_mode" name="forum_mode" aria-describedby="forum_mode-hint">@foreach (\Inferno\Forum\ForumMode::cases() as $mode)<option value="{{ $mode->value }}" @selected(old('forum_mode', $node?->mode->value ?? 'discussions') === $mode->value)>@t('admin.forum_mode_' . $mode->value)</option>@endforeach</select>
+      <p class="field__hint" id="forum_mode-hint">@t('admin.forum_mode_hint')</p></div>
+    <div class="field"><label class="field__label" for="vote_limit">@t('admin.vote_limit')</label><input class="input" id="vote_limit" name="vote_limit" type="number" min="0" max="1000" value="{{ old('vote_limit', $node?->voteLimit ?? 0) }}" aria-describedby="vote_limit-hint @if ($__env->hasError('vote_limit'))vote_limit-error@endif">
+      <p class="field__hint" id="vote_limit-hint">@t('admin.vote_limit_hint')</p>@include('partials/field-error', ['field' => 'vote_limit'])</div>
+  </div>
+  <label class="switch"><input type="checkbox" name="require_prefix" value="1" @checked($node?->requirePrefix ?? false)><span class="check__text">@t('admin.require_prefix')<small>@t('admin.require_prefix_hint')</small></span></label>
+  <div class="field"><label class="field__label" for="rules">@t('admin.node_rules')</label>
+    <textarea class="textarea" id="rules" name="rules" rows="6" maxlength="20000" aria-describedby="rules-hint">{{ old('rules', $node?->rules ?? '') }}</textarea>
+    <p class="field__hint" id="rules-hint">@t('admin.node_rules_hint')</p>@include('partials/field-error', ['field' => 'rules'])</div>
+  <label class="switch"><input type="checkbox" name="rules_ack" value="1" @checked($node?->rulesAck ?? false)><span class="check__text">@t('admin.node_rules_ack')<small>@t('admin.node_rules_ack_hint')</small></span></label>
+  @if (($node?->rulesVersion ?? 0) > 0)
+  <label class="switch"><input type="checkbox" name="rules_again" value="1"><span class="check__text">@t('admin.node_rules_again')<small>@t('admin.node_rules_again_hint', ['version' => $node->rulesVersion])</small></span></label>
+  @endif
+  <div class="field"><label class="field__label" for="thread_template">@t('admin.node_thread_template')</label>
+    <textarea class="textarea" id="thread_template" name="thread_template" rows="5" maxlength="10000" aria-describedby="thread_template-hint">{{ old('thread_template', $node?->threadTemplate ?? '') }}</textarea>
+    <p class="field__hint" id="thread_template-hint">@t('admin.node_thread_template_hint')</p>@include('partials/field-error', ['field' => 'thread_template'])</div>
+  <div class="form-actions"><a class="btn btn--ghost" href="{{ route('admin.nodes') }}">@t('common.cancel')</a><button class="btn btn--primary" type="submit">@t('common.save')</button></div>
+</form>
+@endsection

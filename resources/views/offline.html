@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="{{ lang_tag($locale ?? 'en') }}" dir="{{ text_direction($locale ?? 'en') }}" data-theme="{{ $theme ?? 'auto' }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>@t('push.offline_title') · {{ $board['title'] }}</title>
+<meta name="robots" content="noindex">
+@include('partials/head-icons')
+<link rel="stylesheet" href="{{ asset('css/app.css') }}">
+@if (($appearance['theme'] ?? null) !== null)<link rel="stylesheet" href="{{ $appearance['theme'] }}">
+@endif
+</head>
+<body>
+<main id="main" class="page page--narrow offline">
+  <div class="empty">
+    <span class="empty__icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="{{ asset('img/icons.svg') }}#globe"></use></svg></span>
+    <h1 class="offline__title">@t('push.offline_title')</h1>
+    <p>@t('push.offline_lead', ['board' => $board['title']])</p>
+    <a class="btn btn--primary" href="">@t('push.offline_retry')</a>
+  </div>
+</main>
+</body>
+</html>

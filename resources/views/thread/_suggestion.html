@@ -1,0 +1,29 @@
+{{-- A suggestion's votes, and what the team says about it. --}}
+@php($status = $thread->suggestionStatus)
+@php($mayVote = $policy->canVoteSuggestion($visitor, $thread))
+<aside class="card suggestion-box" aria-labelledby="suggestion-status">
+  @include('thread/_vote', ['thread' => $thread, 'voted' => $suggestion['voted'], 'mayVote' => $mayVote, 'returnUrl' => $returnUrl])
+  <div class="suggestion-box__body">
+    <h2 class="suggestion-box__title" id="suggestion-status"><span class="visually-hidden">@t('suggestions.status'): </span>@include('thread/_suggestion-status', ['status' => $status])@if ($suggestion['since'] > 0) <small class="subtle">{{ ago($suggestion['since']) }}</small>@endif</h2>
+    @if ($status->value === 'duplicate' && $suggestion['original'] !== null)
+    <p>{{ t_html('suggestions.duplicate_of', ['thread' => new \Inferno\View\SafeHtml('<a href="' . e(route('thread', ['id' => $suggestion['original']->id, 'slug' => $suggestion['original']->slug()])) . '">' . e($suggestion['original']->title) . '</a>')]) }}</p>
+    @elseif ($suggestion['note'] === null)
+    <p class="subtle">@t('suggestions.about_' . $status->value)</p>
+    @endif
+    @if ($suggestion['note'] !== null)<div class="message-body suggestion-box__note" dir="auto">{{ $suggestion['note'] }}</div>@endif
+    @if ($suggestion['duplicates'] !== [])
+    <p class="subtle small">@t('suggestions.duplicates')
+      @foreach ($suggestion['duplicates'] as $i => $duplicate)@if ($i > 0), @endif<a href="{{ route('thread', ['id' => $duplicate->id, 'slug' => $duplicate->slug()]) }}">{{ $duplicate->title }}</a>@endforeach</p>
+    @endif
+    @if ($visitor->isGuest && $status->isActive())
+    <p class="subtle small"><a href="{{ $loginUrl ?? route('login') }}">@t('suggestions.guest')</a></p>
+    @elseif ($thread->userId === $visitor->id && $status->isActive())
+    <p class="subtle small">@t('suggestions.own')</p>
+    @elseif ($mayVote && $suggestion['votesLeft'] !== null)
+    <p class="subtle small" data-votes-left>{{ t('suggestions.votes_left', ['left' => $suggestion['votesLeft'], 'limit' => $node->voteLimit]) }}</p>
+    @endif
+  </div>
+  @if ($policy->canSetSuggestionStatus($visitor, $thread))
+  <a class="btn btn--small" href="{{ route('thread.suggestion', ['id' => $thread->id]) }}">@icon('edit') @t('suggestions.set_status')</a>
+  @endif
+</aside>

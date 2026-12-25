@@ -1,0 +1,68 @@
+name: Bug report
+description: Report something that does not work as documented.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report a problem. Please do **not** use this form for
+        security vulnerabilities; follow the [security policy](https://github.com/rWin-exe/inferno-forum/security/policy) instead.
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: A clear description of the problem.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Go to …
+        2. Click …
+        3. See …
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behaviour
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Inferno Forum version or commit
+      placeholder: 0.1.0 or a commit hash
+    validations:
+      required: true
+  - type: input
+    id: php
+    attributes:
+      label: PHP version
+      placeholder: "8.6.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: database
+    attributes:
+      label: Database
+      options:
+        - SQLite
+        - MariaDB
+        - MySQL
+        - PostgreSQL
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Web server and browser
+      placeholder: nginx 1.24 + PHP-FPM, Firefox 140
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant log output
+      description: From storage/logs or your web server. Remove any personal data first.
+      render: text

@@ -1,0 +1,40 @@
+@extends('admin/_layout')
+@section('title', t('layout.menus_title'))
+@section('heading', t('layout.menus_title'))
+@section('admin')
+<p class="muted">@t('layout.menus_lead')</p>
+@foreach ($menus as $place => $entries)
+<section class="card" id="menu-{{ $place }}" aria-labelledby="menu-{{ $place }}-title">
+  <div class="card__header">
+    <h2 class="card__title" id="menu-{{ $place }}-title">@t('layout.menu_' . $place)</h2>
+    <a class="btn btn--small" href="{{ route('admin.menus.create', ['place' => $place]) }}">@icon('plus') @t('layout.add_link')</a>
+  </div>
+  <div class="table-scroll">
+    <table class="data-table">
+      <thead><tr><th>@t('layout.link')</th><th>@t('layout.leads_to')</th><th>@t('layout.audience')</th><th><span class="visually-hidden">@t('common.actions')</span></th></tr></thead>
+      <tbody>
+      @foreach ($entries as $position => $entry)
+      @php($title = $entry['link'] !== null ? $entry['link']->title : ($entry['page']->textFor($boardLocale, $boardLocale)->title ?? $entry['page']->slug))
+      @php($isOff = $entry['item'] !== null ? !$entry['item']->isActive : !$entry['page']->isPublished)
+      <tr @class(['is-muted' => $isOff])>
+        <td><span class="cluster">@icon($entry['link']->icon ?? 'file') <strong dir="auto">{{ $title }}</strong>@if ($isOff) <span class="pill">@t('layout.hidden')</span>@endif</span></td>
+        <td class="subtle">@if ($entry['page'] !== null)@t('layout.a_page') <code>/pages/{{ $entry['page']->slug }}</code>@elseif ($entry['item']->standard !== null)@t($entry['item']->standard->phrase())@else<code dir="ltr">{{ $entry['item']->url }}</code>@endif</td>
+        <td>{{ $entry['page'] !== null ? t('pages.audience_' . $entry['page']->audience->value) : t('layout.audience_' . $entry['item']->audience->value) }}</td>
+        <td>
+          <div class="cluster cluster--row">
+            @foreach (['up' => 'arrow-up', 'down' => 'arrow-down'] as $direction => $arrow)
+            <form method="post" action="{{ route('admin.menus.move', ['place' => $place]) }}">@csrf<input type="hidden" name="entry" value="{{ $entry['key'] }}"><input type="hidden" name="direction" value="{{ $direction }}"><button class="btn btn--small btn--ghost" type="submit" aria-label="{{ t('layout.move_' . $direction, ['title' => $title]) }}" @disabled($position === ($direction === 'up' ? 0 : count($entries) - 1))>@icon($arrow)</button></form>
+            @endforeach
+            <a class="btn btn--small" href="{{ $entry['page'] !== null ? route('admin.pages.edit', ['id' => $entry['page']->id]) : route('admin.menus.edit', ['id' => $entry['item']->id]) }}">@icon('edit') @t('common.edit')</a>
+            @if ($entry['item'] !== null)<form method="post" action="{{ route('admin.menus.delete', ['id' => $entry['item']->id]) }}" data-confirm="{{ t('layout.link_delete_confirm', ['title' => $title]) }}">@csrf<button class="btn btn--small btn--danger" type="submit" aria-label="{{ t('layout.link_delete', ['title' => $title]) }}">@icon('trash')</button></form>@endif
+          </div>
+        </td>
+      </tr>
+      @endforeach
+      @if ($entries === [])<tr><td colspan="4" class="muted">@t('layout.menu_empty')</td></tr>@endif
+      </tbody>
+    </table>
+  </div>
+</section>
+@endforeach
+@endsection

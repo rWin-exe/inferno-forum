@@ -1,0 +1,92 @@
+@extends('admin/_layout')
+@section('title', t('warnings.admin_title'))
+@section('heading', t('warnings.admin_title'))
+@section('actions')
+<a class="btn btn--primary" href="{{ route('admin.warnings.preset.create') }}">@icon('plus') @t('warnings.preset_add')</a>
+@endsection
+@section('admin')
+<p class="muted">@t('warnings.admin_lead')</p>
+<section class="card" aria-labelledby="presets-title">
+  <div class="card__header"><h2 class="card__title" id="presets-title">@icon('gavel') @t('warnings.presets_heading')</h2></div>
+  @if ($presets === [])
+  <div class="card__body"><p class="muted">@t('warnings.presets_none')</p></div>
+  @else
+  <div class="table-scroll">
+    <table class="data-table">
+      <thead><tr><th>@t('warnings.reason')</th><th class="num">@t('warnings.points')</th><th>@t('warnings.preset_expiry')</th><th><span class="visually-hidden">@t('common.actions')</span></th></tr></thead>
+      <tbody>
+      @foreach ($presets as $preset)
+      <tr data-preset="{{ $preset->id }}">
+        <td><strong dir="auto">{{ $preset->title }}</strong>@if ($preset->memberMessage !== '')<div class="subtle small warn-preset__message" dir="auto">{{ $preset->memberMessage }}</div>@endif</td>
+        <td class="num">{{ number($preset->points) }}</td>
+        <td>@t('warnings.preset_expires_after', ['days' => $preset->expiryDays])</td>
+        <td>
+          <div class="cluster">
+            <a class="btn btn--small" href="{{ route('admin.warnings.preset.edit', ['id' => $preset->id]) }}" aria-label="@t('warnings.preset_edit', ['title' => $preset->title])">@icon('edit') @t('common.edit')</a>
+            <form method="post" action="{{ route('admin.warnings.preset.delete', ['id' => $preset->id]) }}" data-confirm="@t('warnings.preset_delete_confirm', ['title' => $preset->title])">@csrf<button class="btn btn--small btn--danger" type="submit" aria-label="@t('warnings.preset_delete', ['title' => $preset->title])">@icon('trash')</button></form>
+          </div>
+        </td>
+      </tr>
+      @endforeach
+      </tbody>
+    </table>
+  </div>
+  @endif
+</section>
+<section class="card mt-6" id="steps" aria-labelledby="steps-title">
+  <div class="card__header"><h2 class="card__title" id="steps-title">@icon('list-checks') @t('warnings.steps_heading')</h2></div>
+  <div class="card__body"><p class="muted">@t('warnings.steps_admin_lead')</p></div>
+  @if ($steps === [])
+  <div class="card__body"><p class="muted">@t('warnings.steps_admin_none')</p></div>
+  @else
+  <div class="table-scroll">
+    <table class="data-table">
+      <thead><tr><th class="num">@t('warnings.step_points')</th><th>@t('warnings.step_action')</th><th><span class="visually-hidden">@t('common.actions')</span></th></tr></thead>
+      <tbody>
+      @foreach ($steps as $step)
+      <tr data-step="{{ $step->id }}">
+        <td class="num">{{ number($step->points) }}</td>
+        <td>{{ t($step->summaryKey(), ['days' => $step->days]) }}</td>
+        <td><form method="post" action="{{ route('admin.warnings.step.delete', ['id' => $step->id]) }}" data-confirm="@t('warnings.step_delete_confirm')">@csrf<button class="btn btn--small btn--danger" type="submit" aria-label="@t('warnings.step_delete', ['points' => $step->points])">@icon('trash')</button></form></td>
+      </tr>
+      @endforeach
+      </tbody>
+    </table>
+  </div>
+  @endif
+  <form class="card__body form warn-step-form" method="post" action="{{ route('admin.warnings.step.create') }}" novalidate data-step-form>
+    @csrf
+    <h3 class="case-file__subtitle">@t('warnings.step_add')</h3>
+    <div class="form-row">
+      <div class="field">
+        <label class="field__label" for="step-points">@t('warnings.step_points')</label>
+        <input class="input input--short" id="step-points" name="points" type="number" min="1" max="{{ $maxStepPoints }}" required value="{{ old('points', '') }}" @if ($__env->hasError('points'))aria-invalid="true" aria-describedby="points-error"@endif>
+        @include('partials/field-error', ['field' => 'points'])
+      </div>
+      <div class="field">
+        <label class="field__label" for="step-action">@t('warnings.step_action')</label>
+        <select class="select" id="step-action" name="action" @if ($__env->hasError('action'))aria-invalid="true" aria-describedby="action-error"@endif>
+          @foreach ($actions as $action)<option value="{{ $action }}" @selected(old('action', 'hold') === $action)>@t('warnings.step_action_' . $action)</option>@endforeach
+        </select>
+        @include('partials/field-error', ['field' => 'action'])
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="field">
+        <label class="field__label" for="step-duration">@t('warnings.step_duration')</label>
+        <select class="select" id="step-duration" name="duration" @if ($__env->hasError('duration'))aria-invalid="true" aria-describedby="duration-error"@endif>
+          @foreach ($durations as $duration)<option value="{{ $duration }}" @selected(old('duration', 'days') === $duration)>@t('warnings.step_duration_' . $duration)</option>@endforeach
+        </select>
+        @include('partials/field-error', ['field' => 'duration'])
+      </div>
+      <div class="field" data-step-days>
+        <label class="field__label" for="step-days">@t('warnings.step_days')</label>
+        <input class="input input--short" id="step-days" name="days" type="number" min="1" max="{{ $maxDays }}" value="{{ old('days', '7') }}" aria-describedby="step-days-hint @if ($__env->hasError('days'))days-error@endif" @if ($__env->hasError('days'))aria-invalid="true"@endif>
+        <p class="field__hint" id="step-days-hint">@t('warnings.step_days_hint')</p>
+        @include('partials/field-error', ['field' => 'days'])
+      </div>
+    </div>
+    <div class="form-actions"><button class="btn btn--primary" type="submit">@icon('plus') @t('warnings.step_add')</button></div>
+  </form>
+</section>
+@endsection

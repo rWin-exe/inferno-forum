@@ -1,0 +1,21 @@
+@extends('layouts/app')
+@section('title', t('moderation.reports'))
+@section('content')
+<div class="page-header">
+  <div class="page-header__main"><h1>@t('moderation.reports')</h1></div>
+  <div class="page-header__actions"><a class="btn" href="{{ route('mod.dashboard') }}">@icon('dashboard') @t('moderation.dashboard')</a></div>
+</div>
+<nav class="tabs" aria-label="@t('moderation.reports')">
+  @foreach ($filters as $item)
+  <a class="tabs__link" href="{{ route('mod.reports', [], ['filter' => $item === 'open' ? null : $item]) }}" @if ($filter === $item)aria-current="page"@endif>@t('moderation.reports_' . $item)@if (isset($counts[$item]) && $counts[$item] > 0) <span class="count">{{ number($counts[$item]) }}</span>@endif</a>
+  @endforeach
+</nav>
+<section class="card" aria-label="@t('moderation.reports_' . $filter)">
+  @if ($reports === [])
+  <div class="empty"><span class="empty__icon">@icon('check-check')</span><strong>@t('moderation.no_reports_' . $filter)</strong></div>
+  @else
+  @include('mod/_report-list', ['reports' => $reports, 'assignees' => $assignees])
+  @endif
+</section>
+<div class="pager-bar">@include('partials/pagination', ['page' => $page, 'pages' => $pages, 'route' => 'mod.reports', 'params' => [], 'query' => ['filter' => $filter === 'open' ? null : $filter]])</div>
+@endsection

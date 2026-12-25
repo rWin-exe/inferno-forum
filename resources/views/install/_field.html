@@ -1,0 +1,6 @@
+<div class="field">
+  <label class="field__label" for="{{ $name }}">{{ $label }}@if ($optional ?? false) <small>@t('common.optional')</small>@endif</label>
+  <input class="input" id="{{ $name }}" name="{{ $name }}" type="{{ $type ?? 'text' }}" value="{{ $value ?? '' }}" @if ($autocomplete ?? '')autocomplete="{{ $autocomplete }}"@endif @if (($hint ?? '') !== '' || isset($errors[$name]))aria-describedby="{{ trim((($hint ?? '') !== '' ? $name . '-hint ' : '') . (isset($errors[$name]) ? $name . '-error' : '')) }}"@endif @if (isset($errors[$name]))aria-invalid="true"@endif @if ($required ?? true)required @endif>
+  @if (($hint ?? '') !== '')<p class="field__hint" id="{{ $name }}-hint">{{ $hint }}</p>@endif
+  @if (isset($errors[$name]))<p class="field__error" id="{{ $name }}-error">{{ icon('alert-circle') }} {{ $errors[$name] }}</p>@endif
+</div>

@@ -1,0 +1,28 @@
+@extends('layouts/app')
+@section('title', t('thread_types.change'))
+@section('page_class', 'page--narrow')
+@section('robots', 'noindex')
+@section('content')
+@include('partials/breadcrumbs', ['crumbs' => $crumbs])
+<div class="page-header">
+  <div class="page-header__main">
+    <span class="pill pill--accent">@icon('shield') @t('common.moderation')</span>
+    <h1>@t('thread_types.change')</h1>
+    <p class="page-header__description">@t('thread_types.change_lead')</p>
+  </div>
+</div>
+@php($chosen = old('type', $thread->type->value))
+<form class="card card__body form" method="post" action="{{ route('thread.type', ['id' => $thread->id]) }}" novalidate>
+  @csrf
+  <fieldset class="field">
+    <legend class="field__label">@t('thread_types.label')</legend>
+    <div class="stack stack--tight">
+      @foreach ($types as $type)
+      <label class="check"><input type="radio" name="type" value="{{ $type->value }}" @checked($chosen === $type->value)><span class="check__text">{{ icon($type->icon()) }} @t('thread_types.' . $type->value)<small>@t('thread_types.about_' . $type->value)</small></span></label>
+      @endforeach
+    </div>
+    @include('partials/field-error', ['field' => 'type'])
+  </fieldset>
+  <div class="form-actions"><a class="btn btn--ghost" href="{{ route('thread', ['id' => $thread->id, 'slug' => $thread->slug()]) }}">@t('common.cancel')</a><button class="btn btn--primary" type="submit">@t('common.save')</button></div>
+</form>
+@endsection

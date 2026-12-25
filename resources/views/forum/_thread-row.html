@@ -1,0 +1,62 @@
+@php($threadUrl = route('thread', ['id' => $thread->id, 'slug' => $thread->slug()]))
+@php($pageCount = $thread->pageCount($perPage))
+<li @class(['thread-row', 'is-unread' => $thread->isUnread, 'is-sticky' => $thread->isSticky || ($isAnnouncement ?? false), 'is-moderated' => $thread->state->value === 'moderated', 'is-deleted' => $thread->state->value === 'deleted'])>
+  @if (($voteBoxes ?? false) && $thread->isSuggestion())
+  <div class="thread-row__avatar">@include('thread/_vote', ['thread' => $thread, 'voted' => $thread->hasVoted, 'mayVote' => $policy->canVoteSuggestion($visitor, $thread), 'returnUrl' => $returnUrl])</div>
+  @else
+  <div class="thread-row__avatar">{{ avatar($thread->starter, 'm', link: true) }}</div>
+  @endif
+  <div class="thread-row__main">
+    <div class="thread-row__title">
+      @if ($isAnnouncement ?? false)<span class="pill pill--sticky">@icon('megaphone') @t('announcements.badge')</span>@elseif ($thread->isSticky)<span class="pill pill--sticky">@icon('pin') @t('forum.sticky')</span>@endif
+      @if ($thread->isLocked)<span class="pill pill--locked">@icon('lock')<span class="visually-hidden">@t('forum.locked')</span></span>@endif
+      @if ($thread->isSunk)<span class="pill">@icon('chevrons-down') @t('forum.sunk')</span>@endif
+      @if ($thread->isSolved())<span class="pill pill--success">@icon('check-circle') @t('questions.solved')</span>@elseif ($thread->isQuestion())<span class="pill pill--question">@icon('question')<span class="visually-hidden">@t('questions.question')</span></span>@elseif ($thread->isSuggestion() && !(($voteBoxes ?? false) && $thread->suggestionStatus->value === 'open'))@include('thread/_suggestion-status', ['status' => $thread->suggestionStatus])@elseif ($thread->isArticle())<span class="pill">@icon('book')<span class="visually-hidden">@t('articles.article')</span></span>@endif
+      @if ($thread->state->value === 'moderated')<span class="pill pill--moderated">@t('forum.moderated')</span>@endif
+      @if ($thread->state->value === 'deleted')<span class="pill pill--deleted">@t('forum.deleted')</span>@endif
+      {{ prefix_label($thread->prefixId) }}
+      <a href="{{ $thread->isUnread ? route('thread.unread', ['id' => $thread->id]) : $threadUrl }}">{{ in_forum_language($thread->title, $thread->nodeId) }}@if ($thread->isUnread)<span class="visually-hidden"> (@t('forum.unread'))</span>@endif</a>
+      @if ($thread->hasPoll)<span class="subtle" title="@t('polls.poll')">{{ icon('poll', '', t('polls.poll')) }}</span>@endif
+      @if ($thread->isWatched)<span class="subtle" title="@t('forum.watching')">@icon('eye')</span>@endif
+    </div>
+    @if (($facts ?? []) !== [])@include('forum/_facts-line', ['facts' => $facts])@endif
+    <div class="thread-row__meta">
+      {{ user_link($thread->starter) }}
+      <span class="thread-row__dot"></span>
+      {{ ago($thread->createdAt) }}
+      @if (($inForum ?? null) !== null)
+      <span class="thread-row__dot"></span>
+      <a class="thread-row__forum" href="{{ route('forum', ['id' => $inForum->id, 'slug' => $inForum->slug]) }}">@icon('folder'){{ $inForum->title }}</a>
+      @endif
+      @if (($activity ?? null) !== null)
+      <span class="thread-row__dot"></span>
+      <span class="thread-row__activity">@icon('trending-up'){{ t('forum.popular_activity', ['replies' => $activity[0], 'reactions' => $activity[1]]) }}</span>
+      @endif
+      @if ($pageCount > 1)
+      <span class="mini-pager" aria-label="@t('common.pagination')">
+        @foreach (array_unique([2, ...range(max(2, $pageCount - 2), $pageCount)]) as $p)
+        <a href="{{ route('thread', ['id' => $thread->id, 'slug' => $thread->slug()], ['page' => $p]) }}">{{ $p }}</a>
+        @endforeach
+      </span>
+      @endif
+      <span class="thread-row__mobile-stats">
+        <span>@icon('message'){{ compact_number($thread->replyCount) }}</span>
+        <span>{{ ago($thread->lastPostAt) }}</span>
+      </span>
+    </div>
+  </div>
+  <div class="thread-row__stats">
+    <span>@t('forum.replies'): <strong>{{ compact_number($thread->replyCount) }}</strong></span>
+    <span>@t('forum.views'): <strong>{{ compact_number($thread->viewCount) }}</strong></span>
+  </div>
+  <div class="thread-row__last">
+    <div>
+      <a href="{{ route('thread.latest', ['id' => $thread->id]) }}">{{ ago($thread->lastPostAt) }}</a>
+      {{ user_link($thread->lastPoster) }}
+    </div>
+    {{ avatar($thread->lastPoster, 's') }}
+  </div>
+  @if ($selectable ?? false)
+  <div class="thread-row__select"><input type="checkbox" name="ids[]" value="{{ $thread->id }}" form="bulk-threads" data-bulk-item aria-label="@t('moderation.select_thread', ['title' => $thread->title])"></div>
+  @endif
+</li>

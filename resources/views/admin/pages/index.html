@@ -1,0 +1,33 @@
+@extends('admin/_layout')
+@section('title', t('pages.admin_title'))
+@section('heading', t('pages.admin_title'))
+@section('admin')
+<div class="card settings-section">
+  <div class="spread">
+    <p class="settings-section__lead">@t('pages.admin_lead')</p>
+    <a class="btn btn--primary" href="{{ route('admin.pages.create') }}">@icon('plus') @t('pages.add')</a>
+  </div>
+  @if ($pages === [])
+  <div class="empty"><span class="empty__icon">@icon('file')</span><strong>@t('pages.none')</strong><p class="muted">@t('pages.none_hint')</p></div>
+  @else
+  <div class="table-scroll">
+    <table class="data-table">
+      <thead><tr><th scope="col">@t('pages.title')</th><th scope="col">@t('pages.address')</th><th scope="col">@t('pages.audience')</th><th scope="col">@t('pages.placement')</th><th scope="col">@t('pages.languages')</th><th scope="col">@t('pages.state')</th></tr></thead>
+      <tbody>
+      @foreach ($pages as $page)
+      @php($text = $page->textFor($boardLocale, $boardLocale))
+      <tr>
+        <th scope="row" class="perm-row"><a href="{{ route('admin.pages.edit', ['id' => $page->id]) }}">{{ $text->title ?? $page->slug }}</a></th>
+        <td><a href="{{ route('page', ['slug' => $page->slug]) }}"><code>/pages/{{ $page->slug }}</code></a></td>
+        <td>@t('pages.audience_' . $page->audience->value)</td>
+        <td>@t('pages.placement_' . $page->placement->value)</td>
+        <td>@foreach (array_keys($page->texts) as $code)<span class="pill">{{ $languages[$code] ?? $code }}</span> @endforeach</td>
+        <td>@if ($page->isPublished)<span class="pill pill--success">@t('pages.published')</span>@else<span class="pill">@t('pages.draft')</span>@endif</td>
+      </tr>
+      @endforeach
+      </tbody>
+    </table>
+  </div>
+  @endif
+</div>
+@endsection

@@ -1,0 +1,20 @@
+@php($name = t('statistics.' . $series->measure->value))
+@php($total = number((int) round($series->total)))
+@php($peak = $series->peak())
+<section class="card chart-card">
+  <h2 class="chart-card__title">{{ $name }}</h2>
+  <p class="chart-card__total"><strong>{{ $total }}</strong>@if ($series->measure->isAverage()) <span class="subtle small">@t('statistics.per_day')</span>@endif</p>
+  <p class="chart-card__change subtle small">@if ($series->change === null)@t('statistics.change_unknown')@elseif (abs($series->change) < 0.005)@t('statistics.change_none_' . $range->value)@elseif ($series->change > 0)@icon('arrow-up') @t('statistics.change_up_' . $range->value, ['share' => round($series->change, 2)])@else@icon('arrow-down') @t('statistics.change_down_' . $range->value, ['share' => round(-$series->change, 2)])@endif</p>
+  <div class="chart" role="img" aria-label="{{ t($peak === null ? 'statistics.chart_label_empty' : 'statistics.chart_label', ['name' => $name, 'from' => $periods[0]->name, 'to' => $periods[array_key_last($periods)]->name, 'total' => $total, 'peak' => $peak === null ? '' : $periods[$peak]->name, 'most' => $peak === null ? '' : number((int) round((float) $series->values[$peak]))]) }}">
+    <div class="chart__scale"><span>{{ number($series->top) }}</span><span>{{ number(intdiv($series->top, 2)) }}</span><span>{{ number(0) }}</span></div>
+    <div class="chart__plot" data-chart>
+      @foreach ($periods as $i => $period)
+      @php($value = $series->values[$i])
+      @php($said = $value === null ? t('statistics.unknown') : number((int) round($value)))
+      @php($when = $period->isRunning ? t('statistics.name_so_far', ['name' => $period->name]) : $period->name)
+      <span class="chart__column" title="{{ $when }}: {{ $said }}" data-chart-name="{{ $when }}" data-chart-value="{{ $said }}">@if ($value === null)<span class="chart__gap"></span>@elseif ($value > 0)<svg @class(['chart__bar', 'is-running' => $period->isRunning]) height="{{ $series->height($value) }}"></svg>@endif</span>
+      @endforeach
+    </div>
+    <div class="chart__ends"><span>{{ $periods[0]->label }}</span>@if (count($periods) > 1)<span>{{ $periods[array_key_last($periods)]->label }}</span>@endif</div>
+  </div>
+</section>

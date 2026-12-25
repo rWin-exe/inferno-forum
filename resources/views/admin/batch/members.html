@@ -1,0 +1,84 @@
+@extends('admin/_layout')
+@section('title', t('batch.members_title'))
+@section('heading', t('batch.members_title'))
+@section('admin')
+<p class="muted">@t('batch.members_lead')</p>
+<form class="card settings-section form" id="batch-find" method="get" action="{{ route('admin.batch.members') }}" novalidate>
+  <h2 class="card__title">@t('batch.find')</h2>
+  <input type="hidden" name="preview" value="1">
+  @php($chosenGroups = array_map(intval(...), (array) ($query['group_ids'] ?? [])))
+  <fieldset class="field">
+    <legend class="field__label">@t('batch.groups')</legend>
+    <p class="field__hint">@t('batch.groups_hint')</p>
+    <div class="cluster">
+      @foreach ($groups as $id => $title)
+      <label class="check"><input type="checkbox" name="group_ids[]" value="{{ $id }}" @checked(in_array($id, $chosenGroups, true))><span class="check__text">{{ $title }}</span></label>
+      @endforeach
+    </div>
+  </fieldset>
+  <div class="form-row">
+    <div class="field"><label class="field__label" for="registered_from">@t('batch.registered_from')</label><input class="input" type="date" id="registered_from" name="registered_from" value="{{ (string) ($query['registered_from'] ?? '') }}"></div>
+    <div class="field"><label class="field__label" for="registered_to">@t('batch.registered_to')</label><input class="input" type="date" id="registered_to" name="registered_to" value="{{ (string) ($query['registered_to'] ?? '') }}"></div>
+    <div class="field"><label class="field__label" for="last_visit_before">@t('batch.last_visit_before')</label><input class="input" type="date" id="last_visit_before" name="last_visit_before" value="{{ (string) ($query['last_visit_before'] ?? '') }}"></div>
+  </div>
+  <div class="form-row">
+    <div class="field"><label class="field__label" for="min_messages">@t('batch.min_messages')</label><input class="input" type="number" min="0" id="min_messages" name="min_messages" value="{{ (string) ($query['min_messages'] ?? '') }}"></div>
+    <div class="field"><label class="field__label" for="max_messages">@t('batch.max_messages')</label><input class="input" type="number" min="0" id="max_messages" name="max_messages" value="{{ (string) ($query['max_messages'] ?? '') }}"></div>
+    <div class="field">
+      <label class="field__label" for="email_domain">@t('batch.email_domain')</label>
+      <input class="input" id="email_domain" name="email_domain" maxlength="253" placeholder="example.com" value="{{ (string) ($query['email_domain'] ?? '') }}" @if ($__env->hasError('email_domain'))aria-invalid="true" aria-describedby="email_domain-error"@endif>
+      @include('partials/field-error', ['field' => 'email_domain'])
+    </div>
+  </div>
+  <div class="form-row">
+    @php($banned = (string) ($query['banned'] ?? ''))
+    <div class="field">
+      <label class="field__label" for="banned">@t('batch.banned')</label>
+      <select class="select" id="banned" name="banned"><option value="">@t('batch.either')</option><option value="1" @selected($banned === '1')>@t('common.yes')</option><option value="0" @selected($banned === '0')>@t('common.no')</option></select>
+    </div>
+  </div>
+  <label class="check"><input type="checkbox" name="unconfirmed" value="1" @checked(($query['unconfirmed'] ?? '') === '1')><span class="check__text">@t('batch.unconfirmed')</span></label>
+  <p class="field__hint">@t('batch.staff_left_out')</p>
+  <div class="form-actions"><button class="btn btn--primary" type="submit">@icon('search') @t('batch.preview')</button></div>
+</form>
+
+@if ($preview !== null)
+<section class="card" aria-labelledby="batch-found">
+  <div class="card__header"><h2 class="card__title" id="batch-found">{{ t('batch.found_members', ['count' => $preview['count']]) }}</h2></div>
+  @if ($preview['samples'] !== [])
+  <ul class="result-list" role="list">
+    @foreach ($preview['samples'] as $member)
+    <li class="result"><div class="result__body"><a class="result__title" href="{{ route('admin.members.edit', ['id' => $member->id]) }}">{{ $member->username }}</a><div class="result__meta"><span>@t('batch.registered_on', ['date' => date_only($member->createdAt)])</span><span>{{ $member->lastActivityAt > 0 ? t('batch.last_seen', ['date' => date_only($member->lastActivityAt)]) : t('batch.never_seen') }}</span></div></div></li>
+    @endforeach
+  </ul>
+  @if ($preview['count'] > count($preview['samples']))<p class="card__body subtle">{{ t('batch.and_more', ['count' => $preview['count'] - count($preview['samples'])]) }}</p>@endif
+  <form class="card__body form" id="batch-start" method="post" action="{{ route('admin.batch.members') }}" novalidate>
+    @csrf
+    @foreach ($hidden as [$name, $value])<input type="hidden" name="{{ $name }}" value="{{ $value }}">@endforeach
+    <div class="form-row">
+      <div class="field">
+        <label class="field__label" for="action">@t('batch.action')</label>
+        <select class="select" id="action" name="action" required>
+          @foreach (['add_group', 'remove_group', 'primary_group', 'ban', 'delete'] as $type)<option value="{{ $type }}" @selected(old('action') === $type)>@t('batch.action_' . $type)</option>@endforeach
+        </select>
+        @include('partials/field-error', ['field' => 'action'])
+      </div>
+      <div class="field">
+        <label class="field__label" for="group_id">@t('batch.group')</label>
+        <select class="select" id="group_id" name="group_id"><option value="0">—</option>@foreach ($groups as $id => $title)<option value="{{ $id }}">{{ $title }}</option>@endforeach</select>
+        @include('partials/field-error', ['field' => 'group_id'])
+        @include('partials/field-error', ['field' => 'primary_group_id'])
+      </div>
+      <div class="field"><label class="field__label" for="days">@t('batch.ban_days')</label><input class="input" type="number" min="1" max="3650" id="days" name="days" value="{{ old('days', '30') }}">@include('partials/field-error', ['field' => 'days'])</div>
+    </div>
+    <div class="field"><label class="field__label" for="reason">@t('batch.reason')</label><input class="input" id="reason" name="reason" maxlength="255" value="{{ old('reason') }}"></div>
+    <label class="check"><input type="checkbox" name="remove_content" value="1"><span class="check__text">@t('batch.remove_content')<small>@t('batch.remove_content_hint')</small></span></label>
+    <label class="check"><input type="checkbox" name="confirm" value="1"><span class="check__text">{{ t('batch.confirm_members', ['count' => $preview['count']]) }}<small>@t('batch.confirm_hint_members')</small></span></label>
+    @include('partials/field-error', ['field' => 'confirm'])
+    <div class="form-actions"><button class="btn btn--primary" type="submit">@icon('layers') @t('batch.start')</button></div>
+  </form>
+  @endif
+</section>
+@endif
+@include('admin/batch/_recent', ['recent' => $recent])
+@endsection

@@ -1,0 +1,41 @@
+@extends('layouts/app')
+@section('title', t('approvals.reject_title', ['count' => count($entries)]))
+@section('page_class', 'page--narrow')
+@section('content')
+<div class="page-header">
+  <div class="page-header__main">
+    <span class="pill pill--accent">@icon('shield') @t('common.moderation')</span>
+    <h1>@t('approvals.reject_title', ['count' => count($entries)])</h1>
+    <p class="page-header__description">@t('approvals.reject_lead')</p>
+  </div>
+</div>
+<form class="card card__body stack" method="post" action="{{ route('mod.approvals.reject') }}">
+  @csrf
+  <input type="hidden" name="return" value="{{ $return }}">
+  <ul class="bulk-list" role="list">
+    @foreach ($entries as $entry)
+    <li class="bulk-list__item">
+      <input type="hidden" name="ids[]" value="{{ $entry['post']->id }}">
+      <div class="bulk-list__head">
+        {{ avatar($entry['post']->author, 's') }}
+        <strong>{{ $entry['post']->username }}</strong>
+        <span class="bulk-list__meta">{{ $entry['thread']->title }} · {{ ago($entry['post']->createdAt) }}</span>
+        <span class="pill">@t($entry['isThread'] ? 'approvals.new_thread' : 'approvals.reply')</span>
+      </div>
+      <p class="bulk-list__excerpt" dir="auto">{{ message_excerpt($entry['post']->messageHtml, 200) }}</p>
+    </li>
+    @endforeach
+  </ul>
+  <div class="field">
+    <label class="field__label" for="reason">@t('common.optional_reason')</label>
+    <input class="input" id="reason" name="reason" maxlength="{{ $reasonMax }}">
+  </div>
+  @if ($canTell)
+  <label class="check"><input type="checkbox" name="tell_author" value="1" checked><span class="check__text">@t(count($entries) > 1 ? 'moderation.tell_authors' : 'moderation.tell_author')</span></label>
+  @endif
+  <div class="form-actions">
+    <a class="btn btn--ghost" href="{{ $return }}">@t('common.cancel')</a>
+    <button class="btn btn--danger-solid" type="submit">@icon('x') @t('approvals.reject')</button>
+  </div>
+</form>
+@endsection

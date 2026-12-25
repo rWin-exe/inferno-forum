@@ -1,0 +1,43 @@
+@extends('layouts/app')
+@section('title', t('common.online_now'))
+@section('content')
+<div class="page-header">
+  <div class="page-header__main"><h1>@t('common.online_now')</h1></div>
+</div>
+<nav class="tabs" aria-label="@t('common.online_now')">
+  <a class="tabs__link" href="{{ route('online') }}" @if ($kind === '')aria-current="page"@endif>@icon('activity') @t('members.online_everyone')</a>
+  <a class="tabs__link" href="{{ route('online', [], ['show' => 'members']) }}" @if ($kind === 'members')aria-current="page"@endif>@icon('users') @t('common.members_count', ['count' => $summary['member_count']])</a>
+  <a class="tabs__link" href="{{ route('online', [], ['show' => 'guests']) }}" @if ($kind === 'guests')aria-current="page"@endif>@icon('eye') @t('common.guests_count', ['count' => $summary['guest_count']])</a>
+  <a class="tabs__link" href="{{ route('online', [], ['show' => 'robots']) }}" @if ($kind === 'robots')aria-current="page"@endif>@icon('globe') @t('common.robots_count', ['count' => $summary['robot_count']])</a>
+</nav>
+@if ($visitors === [])
+<div class="card"><div class="empty"><span class="empty__icon">@icon('users')</span><strong>@t('members.online_nobody')</strong></div></div>
+@else
+<div class="card table-scroll">
+  <table class="data-table">
+    <thead><tr><th>@t('members.visitor')</th><th>@t('members.doing')</th><th>@t('members.last_activity')</th>@if ($showIps)<th>IP</th>@endif</tr></thead>
+    <tbody>
+    @foreach ($visitors as $v)
+      <tr>
+        <td>@if ($v['user'])<span class="cluster">{{ avatar($v['user'], 's') }} {{ user_link($v['user']) }}</span>@elseif ($v['robot'] !== '')<span class="muted">@icon('globe') {{ ucfirst($v['robot']) }}</span>@else<span class="muted">@t('common.guest')</span>@endif</td>
+        <td class="online-doing">
+          @php($tid = (int) ($v['params']['id'] ?? 0))
+          @if (str_starts_with($v['route'], 'thread') && isset($threads[$tid]))
+            @t('members.viewing_thread') <a href="{{ route('thread', ['id' => $tid, 'slug' => $threads[$tid]->slug()]) }}">{{ $threads[$tid]->title }}</a>
+          @elseif ($v['route'] === 'forum' && $nodes->get($tid))
+            @t('members.viewing_forum') <a href="{{ route('forum', ['id' => $tid, 'slug' => $nodes->get($tid)->slug]) }}">{{ $nodes->get($tid)->title }}</a>
+          @elseif ($v['route'] === 'home')
+            @t('members.viewing_index')
+          @else
+            <span class="muted">@t('members.viewing_other')</span>
+          @endif
+        </td>
+        <td>{{ ago($v['last_activity_at']) }}</td>
+        @if ($showIps)<td class="subtle">{{ $v['ip'] }}</td>@endif
+      </tr>
+    @endforeach
+    </tbody>
+  </table>
+</div>
+@endif
+@endsection

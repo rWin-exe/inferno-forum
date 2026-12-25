@@ -1,0 +1,26 @@
+{{-- A reported member's profile as it is now, with the custom profile fields the visitor may read ($fields). Staff who may tidy up profiles ($parts is not null) get a remove button for each filled part. --}}
+<div class="card__body reported-member" data-reported-member>
+  <div class="reported-member__head">
+    {{ avatar($member, 'l') }}
+    <div class="reported-member__name"><strong>{{ user_link($member) }}</strong>@if ($member->customTitle !== '')<span class="subtle" dir="auto">{{ $member->customTitle }}</span>@endif</div>
+    @if ($parts !== null && in_array('avatar', $parts, true))@include('mod/_profile-remove', ['member' => $member, 'part' => 'avatar', 'label' => t('members.profile_part_avatar'), 'returnUrl' => $returnUrl])@endif
+  </div>
+  @if ($parts !== null)<p class="subtle">@t('members.profile_cleanup_lead', ['name' => $member->username])</p>@endif
+  <dl class="profile-fields">
+    @foreach (['custom_title' => $member->customTitle, 'location' => $member->location, 'website' => $member->website] as $part => $value)
+    @if ($value !== '')
+    <div class="profile-fields__row"><dt>@t('members.profile_part_' . $part)</dt><dd class="reported-member__value"><span>{{ $value }}</span>@if ($parts !== null && in_array($part, $parts, true))@include('mod/_profile-remove', ['member' => $member, 'part' => $part, 'label' => t('members.profile_part_' . $part), 'returnUrl' => $returnUrl])@endif</dd></div>
+    @endif
+    @endforeach
+    @if ($member->about !== '')
+    <div class="profile-fields__row"><dt>@t('members.profile_part_about')</dt><dd class="reported-member__value"><div class="message-body" dir="auto">{!! nl2br(e($member->about)) !!}</div>@if ($parts !== null && in_array('about', $parts, true))@include('mod/_profile-remove', ['member' => $member, 'part' => 'about', 'label' => t('members.profile_part_about'), 'returnUrl' => $returnUrl])@endif</dd></div>
+    @endif
+    @if ($member->signatureHtml !== '')
+    <div class="profile-fields__row"><dt>@t('members.profile_part_signature')</dt><dd class="reported-member__value"><div class="message-body" dir="auto">{{ message_html($member->signatureHtml) }}</div>@if ($parts !== null && in_array('signature', $parts, true))@include('mod/_profile-remove', ['member' => $member, 'part' => 'signature', 'label' => t('members.profile_part_signature'), 'returnUrl' => $returnUrl])@endif</dd></div>
+    @endif
+    @foreach ($fields as $entry)
+    <div class="profile-fields__row" data-reported-field><dt>{{ $entry['field']->title }}</dt><dd class="reported-member__value"><span class="report-snapshot__text" dir="auto">{{ $entry['field']->shown($entry['value']) }}</span>@if ($parts !== null && in_array('field_' . $entry['field']->id, $parts, true))@include('mod/_profile-remove', ['member' => $member, 'part' => 'field_' . $entry['field']->id, 'label' => $entry['field']->title, 'returnUrl' => $returnUrl])@endif</dd></div>
+    @endforeach
+  </dl>
+  @if ($parts === [])<p class="muted">@t('members.profile_nothing')</p>@endif
+</div>

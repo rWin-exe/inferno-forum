@@ -1,0 +1,34 @@
+@extends('admin/_layout')
+@section('title', t('thread_fields.admin_title'))
+@section('heading', t('thread_fields.admin_title'))
+@section('actions')
+@if (count($fields) < $max)<a class="btn btn--primary" href="{{ route('admin.thread_fields.create') }}">@icon('plus') @t('thread_fields.add')</a>@endif
+@endsection
+@section('admin')
+<p class="muted">@t('thread_fields.admin_lead')</p>
+@if ($fields === [])
+<div class="card card__body center"><p class="muted">@t('thread_fields.none')</p></div>
+@else
+<div class="card table-scroll">
+  <table class="data-table">
+    <thead><tr><th>@t('thread_fields.field')</th><th>@t('thread_fields.type')</th><th>@t('thread_fields.forums')</th><th class="num">@t('thread_fields.answered')</th><th><span class="visually-hidden">@t('common.actions')</span></th></tr></thead>
+    <tbody>
+    @foreach ($fields as $field)
+    <tr>
+      <td class="data-table__text"><span class="cluster cluster--tight"><strong dir="auto">{{ $field->label() }}</strong>@if ($field->isRequired)<span class="pill">@t('thread_fields.required_pill')</span>@endif @if ($field->showInLists)<span class="pill">@t('thread_fields.in_lists_pill')</span>@endif @if ($field->isFilterable)<span class="pill">@t('thread_fields.filter_pill')</span>@endif</span>@if ($field->options !== [])<div class="subtle">{{ \Inferno\Support\Str::limit(implode(', ', $field->options), 120) }}</div>@elseif ($field->description !== '')<div class="subtle" dir="auto">{{ $field->description }}</div>@endif</td>
+      <td>@t('thread_fields.type_' . $field->type->value)</td>
+      <td class="subtle">{{ $forums[$field->id] === [] ? t('thread_fields.no_forums') : implode(', ', $forums[$field->id]) }}</td>
+      <td class="num">{{ number($answers[$field->id] ?? 0) }}</td>
+      <td>
+        <div class="cluster">
+          <a class="btn btn--small" href="{{ route('admin.thread_fields.edit', ['id' => $field->id]) }}" aria-label="@t('thread_fields.edit', ['field' => $field->title])">@icon('edit') @t('common.edit')</a>
+          <form method="post" action="{{ route('admin.thread_fields.delete', ['id' => $field->id]) }}" data-confirm="@t('thread_fields.delete_confirm', ['field' => $field->title, 'count' => $answers[$field->id] ?? 0])">@csrf<button class="btn btn--small btn--danger" type="submit" aria-label="@t('thread_fields.delete', ['field' => $field->title])">@icon('trash')</button></form>
+        </div>
+      </td>
+    </tr>
+    @endforeach
+    </tbody>
+  </table>
+</div>
+@endif
+@endsection

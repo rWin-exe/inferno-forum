@@ -1,0 +1,7 @@
+/*
+ * Installer and updater only. They answer their forms directly instead of
+ * redirecting, and Chromium abandons a cross-document view transition
+ * between such pages with an error in the console. These pages gain
+ * nothing from a transition.
+ */
+@view-transition { navigation: none; }

@@ -1,0 +1,34 @@
+@extends('admin/_layout')
+@section('title', t('profile_fields.admin_title'))
+@section('heading', t('profile_fields.admin_title'))
+@section('actions')
+@if (count($fields) < $max)<a class="btn btn--primary" href="{{ route('admin.profile_fields.create') }}">@icon('plus') @t('profile_fields.add')</a>@endif
+@endsection
+@section('admin')
+<p class="muted">@t('profile_fields.admin_lead')</p>
+@if ($fields === [])
+<div class="card card__body center"><p class="muted">@t('profile_fields.none')</p></div>
+@else
+<div class="card table-scroll">
+  <table class="data-table">
+    <thead><tr><th>@t('profile_fields.field')</th><th>@t('profile_fields.type')</th><th>@t('profile_fields.audience')</th><th class="num">@t('profile_fields.filled')</th><th><span class="visually-hidden">@t('common.actions')</span></th></tr></thead>
+    <tbody>
+    @foreach ($fields as $field)
+    <tr>
+      <td><span class="cluster cluster--tight"><strong dir="auto">{{ $field->title }}</strong>@if ($field->isRequired)<span class="pill">@t('profile_fields.required_pill')</span>@endif @if ($field->showInPosts)<span class="pill">@t('profile_fields.in_posts_pill')</span>@endif</span>@if ($field->description !== '')<div class="subtle" dir="auto">{{ $field->description }}</div>@endif</td>
+      <td>@t('profile_fields.type_' . $field->type)</td>
+      <td>@t('profile_fields.audience_' . $field->audience)</td>
+      <td class="num">{{ number($filled[$field->id] ?? 0) }}</td>
+      <td>
+        <div class="cluster">
+          <a class="btn btn--small" href="{{ route('admin.profile_fields.edit', ['id' => $field->id]) }}" aria-label="@t('profile_fields.edit', ['field' => $field->title])">@icon('edit') @t('common.edit')</a>
+          <form method="post" action="{{ route('admin.profile_fields.delete', ['id' => $field->id]) }}" data-confirm="@t('profile_fields.delete_confirm', ['field' => $field->title, 'count' => number($filled[$field->id] ?? 0)])">@csrf<button class="btn btn--small btn--danger" type="submit" aria-label="@t('profile_fields.delete', ['field' => $field->title])">@icon('trash')</button></form>
+        </div>
+      </td>
+    </tr>
+    @endforeach
+    </tbody>
+  </table>
+</div>
+@endif
+@endsection

@@ -1,0 +1,7 @@
+@extends('layouts/app')
+@section('title', t('moderation.log'))
+@section('content')
+<div class="page-header"><div class="page-header__main"><h1>@t('moderation.log')</h1></div></div>
+<div class="card">@include('mod/_log-table', ['entries' => $entries])</div>
+<div class="pager-bar">@include('partials/pagination', ['page' => $page, 'pages' => $pages, 'route' => 'mod.log', 'params' => []])</div>
+@endsection

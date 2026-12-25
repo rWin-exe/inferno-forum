@@ -1,0 +1,7 @@
+@extends('layouts/app')
+@section('title', t('posting.edit_post_title'))
+@section('page_class', 'page--narrow')
+@section('content')
+<div class="page-header"><div class="page-header__main"><h1>@t('posting.edit_post_title')</h1><p class="page-header__description" dir="auto">{{ $thread->title }}</p></div></div>
+<div class="card card__body">@include('post/_edit-form', ['post' => $post, 'thread' => $thread, 'canEditTitle' => $canEditTitle, 'files' => $files])</div>
+@endsection

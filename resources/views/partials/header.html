@@ -1,0 +1,106 @@
+<header class="app-header">
+  <div class="app-header__inner">
+    <button type="button" class="icon-button app-header__menu" popovertarget="nav-drawer" aria-label="@t('common.open_menu')">@icon('menu')</button>
+    @include('partials/brand')
+    <nav class="primary-nav" aria-label="@t('common.main_navigation')">
+      @include('partials/nav-links')
+    </nav>
+    <form class="header-search" role="search" action="{{ route('search') }}" method="get">
+      @icon('search')
+      <label class="visually-hidden" for="header-search-input">@t('common.search')</label>
+      <input id="header-search-input" type="search" name="q" placeholder="@t('common.search_placeholder')" autocomplete="off" enterkeyhint="search" value="{{ $searchQuery ?? '' }}">
+      <kbd aria-hidden="true">/</kbd>
+    </form>
+    <div class="app-header__actions">
+      <button type="button" class="icon-button" popovertarget="theme-menu" aria-label="@t('common.toggle_theme')" data-theme-trigger>
+        @if ($theme === 'dark')@icon('moon')@elseif ($theme === 'light')@icon('sun')@else@icon('monitor')@endif
+      </button>
+      <div id="theme-menu" class="menu" popover data-anchored>
+        <div class="menu__label">@t('common.theme')</div>
+        @foreach (['auto' => 'monitor', 'light' => 'sun', 'dark' => 'moon'] as $mode => $modeIcon)
+        <form method="post" action="{{ route('theme.set') }}">
+          @csrf
+          <input type="hidden" name="theme" value="{{ $mode }}">
+          <button type="submit" class="menu__item" data-theme-choice="{{ $mode }}" aria-pressed="{{ $theme === $mode ? 'true' : 'false' }}">@icon($modeIcon) @t('common.theme_' . $mode)@if ($theme === $mode) <span class="subtle">✓</span>@endif</button>
+        </form>
+        @endforeach
+      </div>
+      @guest
+        <a class="btn btn--ghost" href="{{ $loginUrl ?? route('login') }}">@t('common.log_in')</a>
+        @if ($registrationOffered ?? true)<a class="btn btn--primary app-header__register" href="{{ $registerUrl ?? route('register') }}">@t('common.register')</a>@endif
+      @endguest
+      @auth
+        @php($conversationCount = $conversationsUnread ?? $visitor->user->conversationsUnread)
+        @php($alertCount = $alertsUnread ?? $visitor->user->alertsUnread)
+        @php($seesBoard = $visitor->can(Permission::ViewBoard))
+        @if ($seesBoard)
+        {{-- The labels carry the exact count; alerts.js keeps them and the badges current. --}}
+        <a class="icon-button" href="{{ route('conversations') }}" aria-label="{{ $conversationCount > 0 ? t('common.label_unread', ['label' => t('common.conversations'), 'count' => $conversationCount]) : t('common.conversations') }}" data-label="@t('common.conversations')" data-count="{{ $conversationCount }}" data-conversations-link>
+          @icon('mail')
+          @if ($conversationCount > 0)<span class="badge-count" data-conversations-count aria-hidden="true">{{ $conversationCount > 99 ? '99+' : $conversationCount }}</span>@endif
+        </a>
+        <a class="icon-button" href="{{ route('alerts') }}" data-alerts-trigger aria-label="{{ $alertCount > 0 ? t('common.label_unread', ['label' => t('common.alerts'), 'count' => $alertCount]) : t('common.alerts') }}" data-label="@t('common.alerts')" data-count="{{ $alertCount }}" aria-haspopup="dialog" aria-controls="alerts-popover">
+          @icon('bell')
+          @if ($alertCount > 0)<span class="badge-count" data-alerts-count aria-hidden="true">{{ $alertCount > 99 ? '99+' : $alertCount }}</span>@endif
+        </a>
+        <div id="alerts-popover" class="menu alerts-popover" popover data-anchored role="dialog" aria-label="@t('common.alerts')"></div>
+        @endif
+        @if (($staffWork ?? null) !== null)
+        <a class="icon-button" href="{{ route('mod.dashboard') }}" aria-label="{{ $staffWork > 0 ? t('moderation.work_waiting', ['count' => $staffWork]) : t('common.moderation') }}" data-staff-work>
+          @icon('shield-check')
+          @if ($staffWork > 0)<span class="badge-count" aria-hidden="true">{{ $staffWork > 99 ? '99+' : $staffWork }}</span>@endif
+        </a>
+        @endif
+        <button type="button" class="icon-button" popovertarget="user-menu" aria-label="@t('common.account_menu')">
+          {{ avatar($visitor->user, 's') }}
+        </button>
+        <div id="user-menu" class="menu" popover data-anchored>
+          <div class="menu__header">
+            {{ avatar($visitor->user, 'm') }}
+            <div><strong>{{ $visitor->user->username }}</strong><span class="user-title" dir="auto">{{ $visitor->user->title }}</span></div>
+          </div>
+          @if ($seesBoard)
+          <a class="menu__item" href="{{ member_url($visitor->user) }}">@icon('user') @t('common.your_profile')</a>
+          <a class="menu__item" href="{{ route('account') }}">@icon('settings') @t('common.account_settings')</a>
+          <a class="menu__item" href="{{ route('conversations') }}">@icon('mail') @t('common.conversations')</a>
+          <a class="menu__item" href="{{ route('account.watched') }}">@icon('eye') @t('common.watched_threads')</a>
+          @if ($visitor->isModerator())
+          <a class="menu__item" href="{{ route('mod.dashboard') }}">@icon('shield') @t('common.moderation')</a>
+          @endif
+          @can(Permission::AdminAccess)
+          <a class="menu__item" href="{{ route('admin.dashboard') }}">@icon('dashboard') @t('common.admin_cp')</a>
+          @endcan
+          @else
+          {{-- The board is closed to this account; only its own data stays in reach. --}}
+          <a class="menu__item" href="{{ route('account.privacy') }}">@icon('database') @t('privacy.title')</a>
+          @endif
+          <div class="menu__separator"></div>
+          <form method="post" action="{{ route('logout') }}">
+            @csrf
+            <button type="submit" class="menu__item menu__item--danger">@icon('log-out') @t('common.log_out')</button>
+          </form>
+        </div>
+      @endauth
+    </div>
+  </div>
+</header>
+<div id="nav-drawer" class="drawer" popover>
+  <div class="spread">
+    @include('partials/brand')
+    <button type="button" class="icon-button" popovertarget="nav-drawer" popovertargetaction="hide" aria-label="@t('common.close')">@icon('x')</button>
+  </div>
+  <form class="drawer__search" role="search" action="{{ route('search') }}" method="get">
+    <label class="visually-hidden" for="drawer-search">@t('common.search')</label>
+    <input id="drawer-search" class="input" type="search" name="q" placeholder="@t('common.search_placeholder')">
+  </form>
+  <nav class="drawer__nav" aria-label="@t('common.main_navigation')">
+    @include('partials/nav-links')
+  </nav>
+  @guest
+  {{-- On the narrowest phones the header keeps only "Log in"; both are here as well. --}}
+  <div class="drawer__account">
+    <a class="btn" href="{{ $loginUrl ?? route('login') }}">@icon('log-in') @t('common.log_in')</a>
+    @if ($registrationOffered ?? true)<a class="btn btn--primary" href="{{ $registerUrl ?? route('register') }}">@icon('user-plus') @t('common.register')</a>@endif
+  </div>
+  @endguest
+</div>

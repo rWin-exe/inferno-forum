@@ -1,0 +1,15 @@
+{{-- The browser's colours and the site icon, for every page with the board's look. --}}
+@php($browserColours = $appearance['colours'] ?? ['light' => '#faf8f5', 'dark' => '#1b1917'])
+@php($pageScheme = $theme ?? 'auto')
+@php($lightMedia = match ($pageScheme) { 'light' => 'all', 'dark' => 'not all', default => '(prefers-color-scheme: light)' })
+@php($darkMedia = match ($pageScheme) { 'dark' => 'all', 'light' => 'not all', default => '(prefers-color-scheme: dark)' })
+<meta name="theme-color" content="{{ $browserColours['light'] }}" media="{{ $lightMedia }}" data-theme-color="light">
+<meta name="theme-color" content="{{ $browserColours['dark'] }}" media="{{ $darkMedia }}" data-theme-color="dark">
+@if (($appearance['icon'] ?? null) !== null)
+<link rel="icon" href="{{ $appearance['icon']['32'] }}" sizes="32x32" type="image/png">
+<link rel="icon" href="{{ $appearance['icon']['192'] }}" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="{{ $appearance['icon']['180'] }}">
+@else
+<link rel="icon" href="{{ asset('img/favicon.svg') }}" type="image/svg+xml">
+<link rel="apple-touch-icon" href="{{ asset('img/app-icon-180.png') }}">
+@endif

@@ -1,0 +1,56 @@
+<?php
+
+declare(strict_types=1);
+
+return [
+    'title' => 'E-mail log',
+    'week' => 'The last 7 days',
+    'status' => 'Status',
+    'status_sent' => 'Sent',
+    'status_filed' => 'Written to a file',
+    'status_failed' => 'Failed',
+    'status_bounced' => 'Came back',
+    'unreachable_members' => 'Members who cannot be reached',
+    'filed_notice' => 'This board writes its e-mails to storage/mail instead of sending them.',
+    'mailbox_off' => 'The board only hears of e-mails that come back if the mail server refuses them at once: no mailbox for them is set up (docs/DEPLOYMENT.md, "E-mails that come back").',
+    'mailbox_error' => 'The mailbox for returned e-mails could not be read: {error}',
+    'kept' => 'Entries are kept for {days, plural, one {# day} other {# days}}, without the subject and the text.',
+    'search' => 'Address or member',
+    'empty' => 'No e-mails to show.',
+    'recipient' => 'Recipient',
+    'kind' => 'Kind',
+    'when' => 'When',
+    'attempts' => '{count} attempts',
+
+    // What kind of e-mail it was, by its template.
+    'kind_account_deletion' => 'Account deletion requested',
+    'kind_api_key_created' => 'New API key',
+    'kind_confirm' => 'Confirming who someone is',
+    'kind_contact_reply' => 'Reply to a contact message',
+    'kind_digest' => 'Summary of what is new',
+    'kind_email_changed' => 'Address changed',
+    'kind_forum_thread' => 'New message in a watched forum',
+    'kind_missed' => 'What a member missed',
+    'kind_password_reset' => 'Password reset',
+    'kind_password_set' => 'Setting a password',
+    'kind_provider_connected' => 'Sign-in provider connected',
+    'kind_registration_approved' => 'Registration approved',
+    'kind_registration_rejected' => 'Registration rejected',
+    'kind_sign_in' => 'Sign-in from a new browser',
+    'kind_staff_alert' => 'Work for the team',
+    'kind_test' => 'Test e-mail',
+    'kind_thread_reply' => 'Reply in a watched thread',
+    'kind_verify_email' => 'Confirming an address',
+
+    // Addresses that do not work. The reasons end a sentence after a colon.
+    'unreachable' => 'Not reachable',
+    'unreachable_notice' => 'E-mails to your address come back: {reason}. That is why you no longer get notifications by e-mail.',
+    'unreachable_check' => 'Check your address',
+    'unreachable_hint' => 'E-mails to this address have come back since {date}: {reason}. Notifications are no longer sent there. Enter another address, or have a link sent to this one: once you open it, notifications go there again.',
+    'unreachable_member' => 'E-mails to this address have come back since {date}: {reason}. The board sends no more notifications there; the member sees a notice about it. If the address works again, say so here.',
+    'reachable' => 'The address works again',
+    'reachable_done' => 'Notifications for {name} go out by e-mail again.',
+    'reason_unknown' => 'there is no such mailbox',
+    'reason_full' => 'the mailbox is full',
+    'reason_refused' => 'the mail server there does not accept them',
+];

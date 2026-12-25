@@ -1,0 +1,91 @@
+@extends('admin/_layout')
+@section('title', $member->username)
+@section('heading', $member->username)
+@section('actions')<a class="btn" href="{{ member_url($member) }}">@icon('external-link') @t('common.your_profile')</a>@endsection
+@section('admin')
+<form class="card settings-section form" method="post" action="{{ route('admin.members.update', ['id' => $member->id]) }}">
+  @csrf
+  <div class="cluster">{{ avatar($member, 'l') }}<div class="stack-s"><strong>{{ $member->username }}</strong><span class="muted small">#{{ $member->id }} · @t('common.joined') {{ date_only($member->createdAt) }} · {{ number($member->messageCount) }} @t('common.messages')</span></div></div>
+  <div class="form-row">
+    <div class="field"><label class="field__label" for="username">@t('auth.username')</label><input class="input" id="username" name="username" required maxlength="50" value="{{ old('username', $member->username) }}">@include('partials/field-error', ['field' => 'username'])</div>
+    <div class="field"><label class="field__label" for="email">@t('auth.email')</label><input class="input" id="email" name="email" type="email" required value="{{ old('email', $member->email) }}">@include('partials/field-error', ['field' => 'email'])</div>
+  </div>
+  <div class="form-row">
+    <div class="field"><label class="field__label" for="state">@t('admin.state')</label>
+      <select class="select" id="state" name="state">@foreach (['valid', 'email_pending', 'moderated', 'disabled'] as $st)<option value="{{ $st }}" @selected($member->state->value === $st)>@t('admin.state_' . $st)</option>@endforeach</select>@include('partials/field-error', ['field' => 'state'])</div>
+    <div class="field"><label class="field__label" for="primary_group_id">@t('admin.primary_group')</label>
+      <select class="select" id="primary_group_id" name="primary_group_id">@foreach ($groups as $gid => $gtitle)<option value="{{ $gid }}" @selected($member->primaryGroupId === $gid)>{{ $gtitle }}</option>@endforeach</select></div>
+  </div>
+  <fieldset class="field"><legend class="field__label">@t('admin.secondary_groups')</legend>
+    <div class="cluster">@foreach ($groups as $gid => $gtitle)<label class="check"><input type="checkbox" name="secondary_groups[]" value="{{ $gid }}" @checked(in_array($gid, $member->groupIds, true) && $gid !== $member->primaryGroupId)><span class="check__text">{{ $gtitle }}</span></label>@endforeach</div>
+  </fieldset>
+  <div class="form-row">
+    <div class="field"><label class="field__label" for="custom_title">@t('account.custom_title')</label><input class="input" id="custom_title" name="custom_title" maxlength="100" value="{{ old('custom_title', $member->customTitle) }}"></div>
+    <div class="field"><label class="field__label" for="password">@t('admin.set_password')</label><input class="input" id="password" name="password" type="password" autocomplete="new-password" placeholder="@t('admin.leave_blank')">@include('partials/field-error', ['field' => 'password'])</div>
+  </div>
+  <div class="form-actions"><button class="btn btn--primary" type="submit">@t('common.save_changes')</button></div>
+</form>
+@if ($member->emailUnreachableAt > 0)
+<section class="card settings-section" aria-labelledby="unreachable">
+  <h2 class="settings-section__title" id="unreachable">@icon('mail') @t('mail.unreachable')</h2>
+  <p class="settings-section__lead">@t('mail.unreachable_member', ['date' => date_only($member->emailUnreachableAt), 'reason' => t('mail.reason_' . ($member->emailBounce->value ?? 'refused'))])</p>
+  <form method="post" action="{{ route('admin.members.reachable', ['id' => $member->id]) }}">@csrf<button class="btn" type="submit">@icon('check') @t('mail.reachable')</button></form>
+</section>
+@endif
+<section class="card settings-section">
+  <h2 class="settings-section__title">@icon('ban') @t('moderation.ban')</h2>
+  @if ($ban)
+    <p class="notice notice--danger">@icon('ban')<span class="notice__body">{{ $ban['reason'] !== '' ? $ban['reason'] : t('common.banned') }} — {{ (int) $ban['expires_at'] === 0 ? t('moderation.ban_permanent') : datetime((int) $ban['expires_at']) }}</span></p>
+    <form method="post" action="{{ route('admin.members.ban', ['id' => $member->id]) }}">@csrf<input type="hidden" name="lift" value="1"><button class="btn" type="submit">@icon('check') @t('moderation.unban')</button></form>
+  @else
+  <form class="form" method="post" action="{{ route('admin.members.ban', ['id' => $member->id]) }}">
+    @csrf
+    <div class="form-row">
+      <div class="field"><label class="field__label" for="reason">@t('moderation.ban_reason')</label><input class="input" id="reason" name="reason" maxlength="255">@include('partials/field-error', ['field' => 'reason'])</div>
+      <div class="field"><label class="field__label" for="days">@t('moderation.ban_length')</label><select class="select" id="days" name="days">@foreach ([1, 3, 7, 30, 90, 365, 0] as $d)<option value="{{ $d }}">{{ $d === 0 ? t('moderation.ban_permanent') : t('moderation.ban_days', ['days' => $d]) }}</option>@endforeach</select></div>
+    </div>
+    <div class="form-actions"><button class="btn btn--danger" type="submit">@icon('ban') @t('moderation.ban')</button></div>
+  </form>
+  @endif
+</section>
+@if ($member->hasTwoFactor)
+<section class="card settings-section"><h2 class="settings-section__title">@icon('smartphone') @t('account.two_factor')</h2>
+  @if ($canResetTwoFactor)
+  <p class="settings-section__lead">@t('admin.reset_2fa_hint')</p>
+  <form method="post" action="{{ route('admin.members.reset-2fa', ['id' => $member->id]) }}" data-confirm="@t('admin.reset_2fa_confirm')">@csrf<button class="btn btn--danger" type="submit">@t('admin.reset_2fa')</button></form>
+  @else
+  <p class="settings-section__lead">{{ $member->id === $visitor->id ? t('admin.cannot_reset_own_two_factor') : t('admin.reset_2fa_full_admin') }}</p>
+  @endif
+</section>
+@endif
+<section class="card settings-section">
+  <h2 class="settings-section__title">@icon('trash') @t('admin.delete_member')</h2>
+  @if ($deletionDueAt > 0)
+  <p class="notice notice--warning">@icon('clock')<span class="notice__body">@t('admin.deletion_requested', ['date' => date_only($deletionDueAt)])</span></p>
+  @endif
+  @if ($deletionRefusal !== null)
+  <p class="subtle">{{ $deletionRefusal }}</p>
+  @else
+  <p class="settings-section__lead">@t('admin.delete_member_lead')</p>
+  <form class="form" method="post" action="{{ route('admin.members.delete', ['id' => $member->id]) }}">
+    @csrf
+    <div class="field">
+      <label class="field__label" for="confirm_username">@t('admin.delete_member_confirm', ['name' => $member->username])</label>
+      <input class="input" id="confirm_username" name="confirm_username" autocomplete="off" required @if ($__env->hasError('confirm_username'))aria-invalid="true"@endif>
+      @include('partials/field-error', ['field' => 'confirm_username'])
+    </div>
+    <div class="form-actions"><button class="btn btn--danger-solid" type="submit">@icon('trash') @t('admin.delete_member')</button></div>
+  </form>
+  @endif
+</section>
+@if ($formerNames !== [])
+<section class="card" id="name-history"><div class="card__header"><h2 class="card__title">@t('admin.name_history')</h2></div>
+  <div class="table-scroll"><table class="data-table"><tbody>
+  @foreach ($formerNames as $change)<tr><td><bdi>{{ $change['old_name'] }}</bdi> @icon('arrow-right', 'icon--in-text', t('logs.changed_to')) <bdi>{{ $change['new_name'] }}</bdi></td><td class="subtle">{{ $change['by_member'] ? t('admin.name_changed_by_member') : t('admin.name_changed_by_team') }}</td><td>{{ date_only($change['changed_at']) }}</td></tr>@endforeach
+  </tbody></table></div></section>
+@endif
+<section class="card"><div class="card__header"><h2 class="card__title">@t('account.login_history')</h2></div>
+  <div class="table-scroll"><table class="data-table"><tbody>
+  @foreach ($logins as $login)<tr><td>@if ($login['success'])<span class="pill pill--success">@t('account.login_ok')</span>@else<span class="pill pill--deleted" dir="auto">{{ $login['reason'] }}</span>@endif</td><td class="subtle">{{ $login['ip'] }}</td><td>{{ ago((int) $login['created_at']) }}</td></tr>@endforeach
+  </tbody></table></div></section>
+@endsection

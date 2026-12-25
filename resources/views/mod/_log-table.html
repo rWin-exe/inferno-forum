@@ -1,0 +1,15 @@
+<div class="table-scroll"><table class="data-table">
+  <thead><tr><th>@t('moderation.action')</th><th>@t('moderation.content')</th><th>@t('moderation.moderator')</th><th>@t('account.when')</th></tr></thead>
+  <tbody>
+  @foreach ($entries as $entry)
+  <tr>
+    <td><span class="pill">{{ log_action((string) $entry['action']) }}</span></td>
+    <td><div>@if ($entry['content_type'] === 'thread')<a href="{{ route('thread', ['id' => $entry['content_id']]) }}">{{ $entry['content_title'] }}</a>@elseif ($entry['content_type'] === 'post')<a href="{{ route('post', ['id' => $entry['content_id']]) }}">{{ $entry['content_title'] }}</a>@if (in_array($entry['action'], ['post_edit', 'post_revert'], true)) <a class="subtle small" href="{{ route('post.history', ['id' => $entry['content_id']]) }}">@t('history.title')</a>@endif@elseif (isset($entry['details']['profile_post']))<a href="{{ route('profile-post', ['id' => (int) $entry['details']['profile_post']]) }}">@t('profile_posts.on_profile_of', ['name' => $entry['content_title']])</a>@else{{ $entry['content_title'] }}@endif</div>
+      @php($details = array_diff_key($entry['details'] ?? [], ['profile_post' => true]))
+      @if ($details !== [])<div class="admin-log__details subtle small">@foreach ($details as $key => $value)<span>{{ log_field((string) $key) }}: {{ log_value((string) $key, $value) }}</span>@endforeach</div>@endif</td>
+    <td>{{ $entry['username'] !== '' ? $entry['username'] : t('moderation.by_board') }}</td>
+    <td>{{ ago((int) $entry['created_at']) }}</td>
+  </tr>
+  @endforeach
+  </tbody>
+</table></div>

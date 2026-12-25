@@ -1,0 +1,84 @@
+@extends('layouts/app')
+@section('title', t('auth.register_title'))
+@section('page_class', 'page--form')
+@section('content')
+<div class="card auth-card">
+  <div class="auth-card__header">
+    @include('partials/auth-mark')
+    <h1>@t('auth.register_title')</h1>
+    <p class="muted">@t('auth.register_lead')</p>
+  </div>
+  @include('auth/_invitation', ['invitation' => $invitation, 'openWithout' => $openWithout, 'sparesApproval' => $sparesApproval])
+  @include('early/_kept', ['kept' => $kept, 'keptEditable' => $keptEditable, 'confirms' => $confirms, 'approves' => $approves, 'returnTo' => route('register')])
+  @if ($refusal !== null)
+  <div class="notice notice--warning">@icon('lock')<div class="notice__body">{{ $refusal }}</div></div>
+  @else
+  <form class="form" method="post" action="{{ route('register') }}" novalidate @if ($powChallenge !== '')data-pow="{{ $powChallenge }}" data-pow-bits="{{ $powBits }}"@endif>
+    @csrf
+    <input type="hidden" name="timezone" value="{{ old('timezone') }}" data-browser-zone>
+    <input type="hidden" name="_form" value="{{ $formToken }}">
+    <div class="field">
+      <label class="field__label" for="username">@t('auth.username')</label>
+      <input class="input" id="username" name="username" type="text" autocomplete="username" required maxlength="50" value="{{ old('username') }}" aria-describedby="username-hint @if ($__env->hasError('username'))username-error@endif" @if ($__env->hasError('username'))aria-invalid="true"@endif>
+      <p class="field__hint" id="username-hint">@t('auth.username_hint')</p>
+      @include('partials/field-error', ['field' => 'username'])
+    </div>
+    <div class="field">
+      <label class="field__label" for="email">@t('auth.email')</label>
+      <input class="input" id="email" name="email" type="email" autocomplete="email" required value="{{ old('email') }}" aria-describedby="email-hint" @if ($__env->hasError('email'))aria-invalid="true"@endif>
+      <p class="field__hint" id="email-hint">@t('auth.email_hint')</p>
+      @include('partials/field-error', ['field' => 'email'])
+    </div>
+    <div class="field">
+      <label class="field__label" for="password">@t('auth.password')</label>
+      <input class="input" id="password" name="password" type="password" autocomplete="new-password" required minlength="{{ $minPassword }}" aria-describedby="password-hint" @if ($__env->hasError('password'))aria-invalid="true"@endif>
+      <p class="field__hint" id="password-hint">@t('auth.password_hint', ['min' => $minPassword])</p>
+      @include('partials/field-error', ['field' => 'password'])
+    </div>
+    <div class="field">
+      <label class="field__label" for="password_confirmation">@t('auth.password_confirm')</label>
+      <input class="input" id="password_confirmation" name="password_confirmation" type="password" autocomplete="new-password" required @if ($__env->hasError('password_confirmation'))aria-invalid="true"@endif>
+      @include('partials/field-error', ['field' => 'password_confirmation'])
+    </div>
+    @if ($noteMax > 0)
+    <div class="field">
+      <label class="field__label" for="note">@t('auth.note_label') <small>@t('common.optional')</small></label>
+      <textarea class="textarea" id="note" name="note" rows="3" maxlength="{{ $noteMax }}" aria-describedby="note-hint" @if ($__env->hasError('note'))aria-invalid="true"@endif>{{ old('note') }}</textarea>
+      <p class="field__hint" id="note-hint">@t('auth.note_hint')</p>
+      @include('partials/field-error', ['field' => 'note'])
+    </div>
+    @endif
+    @include('partials/legal-accept', ['legal' => $legal])
+    @if ($powChallenge !== '')
+    <input type="hidden" name="pow_challenge" value="{{ $powChallenge }}">
+    <input type="hidden" name="pow" value="">
+    <noscript>
+      @if ($checkQuestion !== '')
+      <div class="field">
+        <label class="field__label" for="check_answer">{{ $checkQuestion }}</label>
+        <input class="input" id="check_answer" name="check_answer" autocomplete="off" required aria-describedby="check-answer-hint">
+        <p class="field__hint" id="check-answer-hint">@t('auth.check_question_hint')</p>
+        @include('partials/field-error', ['field' => 'check_answer'])
+      </div>
+      @else
+      <div class="notice notice--warning">@icon('alert-circle')<div class="notice__body">@t('auth.check_needs_js')</div></div>
+      @endif
+    </noscript>
+    @include('partials/field-error', ['field' => 'pow'])
+    @endif
+    <div class="visually-hidden" aria-hidden="true">
+      <label for="website">Website</label>
+      <input id="website" name="website" type="text" tabindex="-1" autocomplete="off">
+    </div>
+    <button class="btn btn--primary btn--large btn--block" type="submit">@t('auth.register_submit')</button>
+  </form>
+  @if ($providers !== [])
+  <div class="auth-card__alternative">
+    <span class="auth-card__or">@t('passkeys.or')</span>
+    @include('partials/provider-buttons', ['providers' => $providers, 'signUp' => true])
+  </div>
+  @endif
+  @endif
+  <p class="auth-card__footer">@t('auth.have_account') <a href="{{ route('login') }}">@t('common.log_in')</a></p>
+</div>
+@endsection

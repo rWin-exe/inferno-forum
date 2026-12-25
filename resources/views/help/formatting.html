@@ -1,0 +1,65 @@
+@extends('layouts/app')
+@section('title', t('help.formatting_title'))
+@section('page_class', 'page--narrow')
+@section('content')
+<div class="page-header">
+  <div class="page-header__main">
+    <h1>@t('help.formatting_title')</h1>
+    <p class="page-header__description">@t('help.formatting_intro')</p>
+  </div>
+</div>
+<nav class="help-toc" aria-label="@t('help.contents')">
+  <ul>
+    @foreach ($sections as $section)<li><a href="#help-{{ $section['id'] }}">{{ $section['title'] }}</a></li>@endforeach
+    <li><a href="#help-keyboard">@t('help.section_keyboard')</a></li>
+  </ul>
+</nav>
+@foreach ($sections as $section)
+<section class="card help-section" aria-labelledby="help-{{ $section['id'] }}">
+  <h2 class="help-section__title" id="help-{{ $section['id'] }}">{{ $section['title'] }}</h2>
+  <table class="syntax-table" role="table">
+    <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">@t('help.you_type')</th><th scope="col" role="columnheader">@t('help.you_get')</th></tr></thead>
+    <tbody role="rowgroup">
+      @foreach ($section['rows'] as $row)
+      <tr role="row">
+        <td class="syntax-table__source" role="cell"><pre><code>{{ $row['source'] }}</code></pre></td>
+        <td class="syntax-table__result" role="cell">
+          @if ($row['html'] !== null)<div class="message-body" dir="auto">{{ $row['html'] }}</div>@endif
+          @if ($row['note'] !== '')<p class="syntax-table__note" dir="auto">{{ $row['note'] }}</p>@endif
+        </td>
+      </tr>
+      @endforeach
+    </tbody>
+  </table>
+  @if ($section['id'] === 'text')
+  @if ($ownEmoji !== [])
+  <details class="emoji-list">
+    <summary>@t('help.emoji_own', ['count' => count($ownEmoji)])</summary>
+    <ul>
+      @foreach ($ownEmoji as $item)<li><img class="emoji" src="{{ $item->stillUrl() ?? $item->url() }}" alt="{{ $item->label() }}" width="{{ $item->width }}" height="{{ $item->height }}" loading="lazy" decoding="async"> <code>:{{ $item->shortcode }}:</code></li>@endforeach
+    </ul>
+  </details>
+  @endif
+  <details class="emoji-list">
+    <summary>@t('help.emoji_all', ['count' => count($emoji)])</summary>
+    <ul>
+      @foreach ($emoji as $name => $character)<li><span class="emoji-list__character">{{ $character }}</span> <code>:{{ $name }}:</code></li>@endforeach
+    </ul>
+  </details>
+  @endif
+</section>
+@endforeach
+<section class="card help-section" aria-labelledby="help-keyboard">
+  <h2 class="help-section__title" id="help-keyboard">@t('help.section_keyboard')</h2>
+  <dl class="key-list">
+    <div><dt><kbd>Ctrl</kbd> + <kbd>B</kbd></dt><dd>@t('help.key_bold')</dd></div>
+    <div><dt><kbd>Ctrl</kbd> + <kbd>I</kbd></dt><dd>@t('help.key_italic')</dd></div>
+    <div><dt><kbd>Ctrl</kbd> + <kbd>K</kbd></dt><dd>@t('help.key_link')</dd></div>
+    <div><dt><kbd>Ctrl</kbd> + <kbd>Enter</kbd></dt><dd>@t('help.key_send')</dd></div>
+    <div><dt><kbd>@</kbd></dt><dd>@t('help.key_mention')</dd></div>
+    <div><dt><kbd>:</kbd></dt><dd>@t('help.key_emoji')</dd></div>
+  </dl>
+  <p class="help-section__note">@t('help.key_mac')</p>
+</section>
+<p class="help-footnote">@t('help.signature_note') @t('help.max_length', ['count' => $maxLength])</p>
+@endsection

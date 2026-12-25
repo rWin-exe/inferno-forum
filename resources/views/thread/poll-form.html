@@ -1,0 +1,20 @@
+@extends('layouts/app')
+@section('title', $poll !== null ? t('polls.edit_title') : t('polls.add_title'))
+@section('page_class', 'page--narrow')
+@section('content')
+@include('partials/breadcrumbs', ['crumbs' => $crumbs])
+<div class="page-header">
+  <div class="page-header__main">
+    <h1>{{ $poll !== null ? t('polls.edit_title') : t('polls.add_title') }}</h1>
+    <p class="page-header__description" dir="auto">{{ $thread->title }}</p>
+  </div>
+</div>
+<form class="form card card__body" method="post" action="{{ $poll !== null ? route('poll.edit', ['id' => $thread->id]) : route('poll.create', ['id' => $thread->id]) }}" novalidate>
+  @csrf
+  @include('thread/_poll-fields', ['poll' => $poll])
+  <div class="form-actions form-actions--end">
+    <a class="btn btn--ghost" href="{{ route('thread', ['id' => $thread->id, 'slug' => $thread->slug()]) }}">@t('common.cancel')</a>
+    <button class="btn btn--primary" type="submit">@icon('check') @t('common.save')</button>
+  </div>
+</form>
+@endsection

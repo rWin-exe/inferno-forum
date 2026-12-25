@@ -1,0 +1,34 @@
+@extends('admin/_layout')
+@section('title', t('admin.nav_prefixes'))
+@section('heading', t('admin.nav_prefixes'))
+@section('actions')
+<a class="btn btn--primary" href="{{ route('admin.prefixes.create') }}">@icon('plus') @t('admin.add_prefix')</a>
+@endsection
+@section('admin')
+<p class="muted">@t('admin.prefixes_lead')</p>
+@if ($prefixes === [])
+<div class="card card__body center"><p class="muted">@t('admin.no_prefixes')</p></div>
+@else
+<div class="card table-scroll">
+  <table class="data-table">
+    <thead><tr><th>@t('admin.prefix')</th><th>@t('admin.prefix_forums')</th><th class="num">@t('admin.display_order')</th><th><span class="visually-hidden">@t('common.actions')</span></th></tr></thead>
+    <tbody>
+    @foreach ($prefixes as $entry)
+    @php($p = $entry['prefix'])
+    <tr>
+      <td>{{ prefix_label($p->id) }}</td>
+      <td class="subtle">{{ $entry['forums'] === [] ? t('admin.prefix_no_forums') : implode(', ', $entry['forums']) }}</td>
+      <td class="num">{{ number($p->displayOrder) }}</td>
+      <td>
+        <div class="cluster">
+          <a class="btn btn--small" href="{{ route('admin.prefixes.edit', ['id' => $p->id]) }}">@icon('edit') @t('common.edit')</a>
+          <form method="post" action="{{ route('admin.prefixes.delete', ['id' => $p->id]) }}" data-confirm="@t('admin.prefix_delete_confirm')">@csrf<button class="btn btn--small btn--danger" type="submit" aria-label="@t('common.delete')">@icon('trash')</button></form>
+        </div>
+      </td>
+    </tr>
+    @endforeach
+    </tbody>
+  </table>
+</div>
+@endif
+@endsection

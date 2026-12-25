@@ -1,0 +1,16 @@
+@if ($members !== [])
+<section class="card widget">
+  <h2 class="widget__title">@t('example/welcome-wall::wall.title') <a href="{{ route('welcome-wall') }}">@t('forum.view_all')</a></h2>
+  <ul class="mini-feed">
+    @foreach ($members as $entry)
+    <li>
+      {{ avatar($entry['member'], 's') }}
+      <div class="mini-feed__body">
+        {{ user_link($entry['member'], 'mini-feed__title') }}
+        <span>{{ ago($entry['joined_at']) }}</span>
+      </div>
+    </li>
+    @endforeach
+  </ul>
+</section>
+@endif

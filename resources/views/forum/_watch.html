@@ -1,0 +1,32 @@
+{{-- The watch button and its menu: a forum, with its subforums when it has any and the member asks, or a whole category. --}}
+<button type="button" @class(['btn', 'is-active' => $forumWatch !== null]) popovertarget="forum-watch">{{ icon($forumWatch !== null ? 'bell' : 'bell-plus') }} {{ $forumWatch !== null ? t('forum.watching_forum') : t($category ? 'forum.watch_category' : 'forum.watch_forum') }} @icon('chevron-down')</button>
+<div id="forum-watch" class="menu menu--form" popover data-anchored>
+  <form class="stack stack--tight" method="post" action="{{ route('forum.watch', ['id' => $node->id]) }}">
+    @csrf
+    @if ($category)<p class="field__hint">@t('forum.category_watch_hint')</p>@endif
+    <fieldset class="field">
+      <legend class="field__label">@t('forum.notify_about')</legend>
+      <label class="check"><input type="radio" name="notify_on" value="thread" @checked(($forumWatch['notify_on'] ?? 'thread') === 'thread')><span class="check__text">@t('forum.notify_threads')</span></label>
+      <label class="check"><input type="radio" name="notify_on" value="message" @checked(($forumWatch['notify_on'] ?? '') === 'message')><span class="check__text">@t('forum.notify_messages')</span></label>
+    </fieldset>
+    @if ($hasSubforums && !$category)
+    <label class="check"><input type="checkbox" name="children" value="1" @checked($forumWatch['children'] ?? false)><span class="check__text">@t('forum.notify_children')</span></label>
+    @endif
+    <div>
+      <label class="check"><input type="checkbox" name="email" value="1" aria-describedby="forum-watch-email-hint" @checked($forumWatch['email'] ?? false)><span class="check__text">@t('forum.notify_email')</span></label>
+      <p class="field__hint" id="forum-watch-email-hint">@t('forum.notify_email_hint')</p>
+    </div>
+    <div class="cluster">
+      <button class="btn btn--primary btn--small" type="submit">{{ $forumWatch !== null ? t('common.save') : t($category ? 'forum.watch_category' : 'forum.watch_forum') }}</button>
+      @if ($forumWatch !== null)<button class="btn btn--small btn--ghost" type="submit" name="notify_on" value="">@icon('bell-off') @t('forum.stop_watching')</button>@endif
+    </div>
+  </form>
+  @if (!$category)
+  <form class="menu__aside" method="post" action="{{ route('forum.ignore', ['id' => $node->id]) }}" data-forum-ignore>
+    @csrf
+    <input type="hidden" name="ignore" value="1">
+    <button class="btn btn--small btn--ghost" type="submit" aria-describedby="forum-ignore-hint">@icon('eye-off') @t('forum.ignore_forum')</button>
+    <p class="field__hint" id="forum-ignore-hint">@t('forum.ignore_forum_hint')</p>
+  </form>
+  @endif
+</div>

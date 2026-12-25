@@ -1,0 +1,165 @@
+@php($author = $post->author)
+@php($isFirst = $post->id === $thread->firstPostId)
+@php($canEdit = $policy->canEditPost($visitor, $post, $thread))
+@php($canDelete = $policy->canDeletePost($visitor, $post, $thread))
+@php($canReact = $policy->canReact($visitor, $post, $thread))
+@php($mine = $myReactions[$post->id] ?? null)
+@php($canReport = $policy->canReport($visitor, $post->userId))
+@php($canApprove = $post->state->value === 'moderated' && $policy->canApprove($visitor, $thread->nodeId))
+@php($canRestore = $post->state->value === 'deleted' && $policy->canRestore($visitor, $thread->nodeId))
+@php($canPurge = $post->state->value === 'deleted' && $policy->canHardDelete($visitor, $thread->nodeId))
+@php($isSolution = $thread->isSolved() && $thread->solutionPostId === $post->id)
+@php($canSolve = !$isFirst && $post->state->value === 'visible' && $policy->canMarkSolution($visitor, $thread))
+@php($canHistory = $post->editCount > 0 && $policy->canViewHistory($visitor, $post, $thread))
+@php($isBookmarked = isset($bookmarked[$post->id]))
+@php($isIgnored = isset($ignored[$post->userId]))
+@php($canVote = $policy->canVoteAnswer($visitor, $post, $thread))
+@php($voted = isset(($myVotes ?? [])[$post->id]))
+@php($showVotes = !$canVote && $post->voteCount > 0 && $thread->isQuestion() && !$isFirst)
+@php($expert = $author ? (($experts ?? [])[$author->id] ?? null) : null)
+@php($hasFooter = $post->reactionCounts !== [] || $canReact || $canVote || $showVotes || ($canReply ?? false) || ($canBranch ?? false) || $canEdit || $canDelete || $canReport || $canApprove || $canRestore || $canPurge || $canSolve || !$visitor->isGuest)
+@if ($isIgnored)
+<details class="ignored-post" id="ignored-{{ $post->id }}">
+<summary>@icon('eye-off') @t('ignore.post_hidden', ['name' => $post->username]) <span class="ignored-post__show">@t('ignore.show_post')</span></summary>
+@endif
+<article id="post-{{ $post->id }}" @class(['post', 'post--article' => $isFirst && ($article ?? null) !== null, 'post--with-contents' => $isFirst && ($article['contents'] ?? []) !== [], 'is-solution' => $isSolution, 'is-moderated' => $post->state->value === 'moderated', 'is-deleted' => $post->state->value === 'deleted', 'is-new' => $isNew ?? false, 'is-unread' => $isUnread ?? false]) data-post="{{ $post->id }}" data-author="{{ $post->username }}" aria-labelledby="post-{{ $post->id }}-author">
+  <div class="post__layout">
+    <header class="post__author">
+      <span @class(['avatar-wrap', 'online-dot' => $author?->isOnline])>{{ avatar($author, 'm', link: true) }}</span>
+      <div class="post__author-info">
+        <div class="post__author-name" id="post-{{ $post->id }}-author">{{ user_link($author) }}</div>
+        @if ($author && $author->title !== '')<span class="user-title" dir="auto">{{ $author->title }}</span>@endif
+        @if ($author && $author->isStaff && $author->styleClass !== '')<span class="staff-badge staff-badge--{{ $author->styleClass }}">@t('common.staff')</span>@endif
+        @if ($expert !== null)@php($expertDetail = t('experts.badge_detail', ['record' => expert_record($expert['solutions'], $expert['votes'])]))<span class="expert-badge" title="{{ $expertDetail }}">@icon('award') @t('experts.badge')<span class="visually-hidden"> ({{ $expertDetail }})</span></span>@endif
+        @if ($author && $author->id > 0)
+        <dl class="post__author-stats">
+          <dt>@t('common.joined')</dt><dd>{{ month_year($author->joinedAt) }}</dd>
+          <dt>@t('common.messages')</dt><dd>{{ number($author->messageCount) }}</dd>
+          <dt>@t('common.reactions')</dt><dd>{{ number($author->reactionScore) }}</dd>
+          @if ($author->solutionCount > 0)<dt>@t('questions.solutions')</dt><dd>{{ number($author->solutionCount) }}</dd>@endif
+          @if ($author->trophyPoints > 0)<dt>@t('trophies.points')</dt><dd><a href="{{ route('member', ['id' => $author->id, 'slug' => \Inferno\Support\Str::slug($author->username)], ['tab' => 'trophies']) }}">{{ number($author->trophyPoints) }}</a></dd>@endif
+          @foreach ($authorFields[$author->id] ?? [] as $entry)<dt>{{ $entry['field']->title }}</dt><dd class="post__author-field">@include('members/_field-value', ['entry' => $entry])</dd>@endforeach
+        </dl>
+        @endif
+        @hook('post.author', ['post' => $post, 'thread' => $thread, 'author' => $author])
+      </div>
+    </header>
+    <div class="post__main">
+      <div class="post__header">
+        <span class="cluster cluster--tight">
+          <a href="{{ route('post', ['id' => $post->id]) }}" class="nowrap">{{ ago($post->createdAt) }}</a>
+          @if (!$isFirst && $post->userId > 0 && $post->userId === $thread->userId)<span class="pill">{{ $thread->isArticle() ? t('articles.author') : t('forum.thread_starter') }}</span>@endif
+          @if ($isUnread ?? false)<span class="pill pill--accent">@t('forum.new')</span>@endif
+          @if ($isSolution)<span class="pill pill--success">@icon('check-circle') @t('questions.solution')</span>@endif
+        </span>
+        <div class="post__header-right">
+          @if ($showIps && $post->ip !== '')<span class="subtle" title="IP">@icon('globe') {{ $post->ip }}</span>@endif
+          <a href="{{ route('post', ['id' => $post->id]) }}" data-copy-link aria-label="@t('posting.share_post', ['number' => $post->position + 1])">@t('posting.post_number', ['number' => $post->position + 1])</a>
+          @if ($policy->bulkPostActions($visitor, $thread->nodeId) !== [])<input class="post__select" type="checkbox" name="ids[]" value="{{ $post->id }}" form="bulk-posts" data-bulk-item aria-label="@t('moderation.select_post', ['author' => $post->username, 'number' => $post->position + 1])">@endif
+        </div>
+      </div>
+      @if ($post->state->value === 'moderated')
+      @php($waitingFor = $canApprove ? hold_reason($post->holdReason) : null)
+      <div class="notice notice--warning post__notice">@icon('clock')<div class="notice__body"><p>@t('forum.post_moderated_notice')</p>@if ($waitingFor !== null)<p class="notice__more" data-hold-reason>{{ $waitingFor }}</p>@endif</div></div>
+      @elseif ($post->state->value === 'deleted')
+      @php($deletion = $deletions[$post->id] ?? null)
+      <div class="notice notice--danger post__notice">@icon('trash')<div class="notice__body">@t('forum.post_deleted_notice')@if ($deletion && $deletion['username'] !== '') @t('forum.deleted_by', ['name' => $deletion['username']])@endif @if ($deletion && $deletion['reason'] !== '') · @t('forum.deleted_reason', ['reason' => $deletion['reason']])@endif</div></div>
+      @endif
+      @if ($isFirst && ($article ?? null) !== null)
+      @include('thread/_article', ['article' => $article, 'thread' => $thread])
+      @else
+      <div class="post__body message-body" data-post-body dir="auto"{{ content_lang($thread->nodeId) }}>{{ $post->html() }}</div>
+      @endif
+      {{-- The cover stands above the article already. --}}
+      @php($files = array_values(array_filter($attachments[$post->id] ?? [], static fn ($file): bool => !$isFirst || $file->id !== (($article ?? null)['cover'] ?? null)?->id)))
+      @if ($files !== [])
+      <div class="post__attachments" aria-label="@t('posting.attachments')">@include('thread/_attachments', ['files' => $files])</div>
+      @endif
+      @if ($post->warningNote !== '')
+      <div class="post__body"><p class="post__warning" data-warning-note>@icon('gavel')<span><span class="visually-hidden">@t('warnings.post_note'): </span>{{ $post->warningNote }}</span></p></div>
+      @endif
+      @hook('post.after_message', ['post' => $post, 'thread' => $thread])
+      @if ($post->editCount > 0 && $post->lastEditAt - $post->createdAt > 180)
+      <p class="post__edited post__body">{{ t_html('posting.last_edited', ['time' => moment($post->lastEditAt, 'short')]) }}</p>
+      @endif
+      @if ($author && $author->signatureHtml !== '' && ($showSignatures ?? true))
+      <div class="post__signature message-body" aria-label="@t('posting.signature')" dir="auto">{{ message_html($author->signatureHtml) }}</div>
+      @endif
+      @if ($hasFooter)
+      <footer class="post__footer">
+        <div data-reaction-summary>@include('thread/_reaction-summary', ['post' => $post, 'allReactions' => $allReactions, 'names' => $reactedBy[$post->id] ?? [], 'mine' => $mine !== null])</div>
+        <div class="post__actions">
+          @if ($canVote)
+          <form method="post" action="{{ route('post.helpful', ['id' => $post->id]) }}" data-helpful-form>@csrf<input type="hidden" name="helpful" value="{{ $voted ? '0' : '1' }}"><button @class(['post-action', 'is-active' => $voted]) type="submit" aria-pressed="{{ $voted ? 'true' : 'false' }}">@icon('thumbs-up') @t('questions.helpful') <span class="post-action__count" data-helpful-count @if ($post->voteCount === 0)hidden@endif>{{ $post->voteCount > 0 ? $post->voteCount : '' }}</span></button></form>
+          @elseif ($showVotes)
+          <span class="post-stat">@icon('thumbs-up') @t('questions.found_helpful', ['count' => $post->voteCount])</span>
+          @endif
+          @if ($canReact)
+          <button type="button" @class(['post-action', 'is-active' => $mine !== null]) popovertarget="react-{{ $post->id }}" data-react-trigger>
+            <span data-react-default @if ($mine !== null)hidden@endif>@icon('smile-plus') @t('posting.react')</span>
+            <span data-react-current @if ($mine === null)hidden@endif><span class="reaction-emoji" data-react-emoji>{{ $mine !== null ? ($allReactions[$mine]->emoji ?? '') : '' }}</span> <span data-react-title>{{ $mine !== null ? reaction_name($allReactions[$mine] ?? null) : '' }}</span></span>
+          </button>
+          <div id="react-{{ $post->id }}" class="menu" popover data-anchored>
+            <div class="reaction-picker" role="group" aria-label="@t('posting.react')">
+              {{-- A retired reaction the member gave stays in the picker, so they can take it back. --}}
+              @foreach ($mine !== null && isset($allReactions[$mine]) && !$allReactions[$mine]->isActive ? $reactions + [$mine => $allReactions[$mine]] : $reactions as $reaction)
+              @php($reactionName = reaction_name($reaction))
+              <form method="post" action="{{ route('post.react', ['id' => $post->id]) }}" data-react-form>
+                @csrf
+                <input type="hidden" name="reaction_id" value="{{ $reaction->id }}">
+                <button type="submit" @class(['is-selected' => $mine === $reaction->id]) title="{{ $reactionName }}" aria-label="{{ $reactionName }}" aria-pressed="{{ $mine === $reaction->id ? 'true' : 'false' }}">{{ $reaction->emoji }}</button>
+              </form>
+              @endforeach
+            </div>
+          </div>
+          @endif
+          @if ($canReply ?? false)
+          <a class="post-action" href="{{ route('post.quote', ['id' => $post->id]) }}" data-quote="{{ $post->id }}">@icon('quote') @t('posting.quote')</a>
+          <button class="post-action js-only" type="button" data-multi-quote-toggle="{{ $post->id }}" aria-pressed="false" title="@t('posting.multi_quote')">@icon('quote-plus')<span class="visually-hidden">@t('posting.multi_quote')</span></button>
+          @endif
+          @if (($canBranch ?? false) && $post->state->value === 'visible')
+          <a class="post-action" href="{{ route('post.new_thread', ['id' => $post->id]) }}" title="@t('posting.reply_as_thread')" data-reply-as-thread>@icon('split')<span class="visually-hidden">@t('posting.reply_as_thread')</span></a>
+          @endif
+          @if ($canEdit)
+          <a class="post-action" href="{{ route('post.edit', ['id' => $post->id]) }}" data-inline-edit="{{ $post->id }}">@icon('edit') @t('common.edit')</a>
+          @endif
+          @if ($canHistory)
+          <a class="post-action" href="{{ route('post.history', ['id' => $post->id]) }}">@icon('history')<span class="visually-hidden">@t('history.title')</span></a>
+          @endif
+          @auth
+          <form method="post" action="{{ route('post.bookmark', ['id' => $post->id]) }}" data-bookmark-form>@csrf<button @class(['post-action', 'is-active' => $isBookmarked]) type="submit" aria-pressed="{{ $isBookmarked ? 'true' : 'false' }}" data-label-on="@t('bookmarks.bookmarked')" data-label-off="@t('bookmarks.bookmark')">{{ icon($isBookmarked ? 'bookmark-check' : 'bookmark') }}<span class="visually-hidden" data-bookmark-label>{{ $isBookmarked ? t('bookmarks.bookmarked') : t('bookmarks.bookmark') }}</span></button></form>
+          @endauth
+          @if ($canSolve)
+          <form method="post" action="{{ route('post.solution', ['id' => $post->id]) }}">@csrf<input type="hidden" name="mark" value="{{ $isSolution ? '0' : '1' }}"><button @class(['post-action', 'is-active' => $isSolution]) type="submit" aria-pressed="{{ $isSolution ? 'true' : 'false' }}">@icon('check-circle') {{ $isSolution ? t('questions.unmark_solution') : t('questions.mark_solution') }}</button></form>
+          @endif
+          @if ($canApprove)
+          <form method="post" action="{{ route('post.approve', ['id' => $post->id]) }}">@csrf<button class="post-action" type="submit">@icon('check') @t('posting.approve')</button></form>
+          <a class="post-action" href="{{ route('mod.approvals.reject', [], ['ids' => $post->id, 'return' => route('thread', ['id' => $thread->id, 'slug' => $thread->slug()])]) }}">@icon('x') @t('moderation.bulk_reject')</a>
+          @endif
+          @if ($canRestore)
+          <form method="post" action="{{ route('post.restore', ['id' => $post->id]) }}">@csrf<button class="post-action" type="submit">@icon('refresh') @t('posting.restore')</button></form>
+          @endif
+          @if ($canDelete || $canPurge)
+          <button type="button" class="post-action" data-dialog-open="delete-dialog" data-action="{{ route('post.delete', ['id' => $post->id]) }}" data-title="{{ $isFirst ? t('posting.delete_thread') : t('posting.delete_post') }}" @if ($post->userId === 0 || $post->userId === $visitor->id)data-own@endif>@icon('trash')<span class="visually-hidden">@t('common.delete')</span></button>
+          @endif
+          @if ($author && $author->id > 0 && $author->id !== $visitor->id && !$author->isStaff && $visitor->can(Permission::ModWarnMembers))
+          <a class="post-action" href="{{ route('mod.warn', ['id' => $author->id], ['post' => $post->id]) }}">@icon('gavel')<span class="visually-hidden">@t('warnings.give')</span></a>
+          @endif
+          @if ($author && $author->id > 0 && $author->id !== $visitor->id && !$author->isStaff && $visitor->can(Permission::ModReplyBan, $thread->nodeId))
+          <a class="post-action" href="{{ route('thread.reply_bans', ['id' => $thread->id], ['member' => $author->username]) }}">@icon('user-x')<span class="visually-hidden">@t('moderation.reply_ban_post_action')</span></a>
+          @endif
+          @if ($author && $author->id > 0 && $author->id !== $visitor->id && !$author->isStaff && $visitor->can(Permission::ModBanMembers))
+          <a class="post-action" href="{{ route('mod.spam', ['id' => $author->id]) }}">@icon('ban')<span class="visually-hidden">@t('spam.title')</span></a>
+          @endif
+          @if ($canReport)
+          <a class="post-action" href="{{ route('post.report', ['id' => $post->id]) }}" data-report="{{ $post->id }}">@icon('flag')<span class="visually-hidden">@t('posting.report')</span></a>
+          @endif
+        </div>
+      </footer>
+      @endif
+    </div>
+  </div>
+</article>
+@if ($isIgnored)
+</details>
+@endif

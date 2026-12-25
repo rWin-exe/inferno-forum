@@ -1,0 +1,2 @@
+{{-- By whose invitation someone came. $origin: InvitationOrigin --}}
+@if ($origin->inviter !== null){{ t_html('invitations.invited_by', ['name' => user_link($origin->inviter)]) }}@elseif ($origin->link !== '')@t('invitations.came_by_link', ['title' => $origin->link])@else@t('invitations.came_invited')@endif

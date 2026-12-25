@@ -1,0 +1,18 @@
+@extends('layouts/app')
+@section('title', t('common.alerts'))
+@section('page_class', 'page--narrow')
+@section('content')
+<div class="page-header"><div class="page-header__main"><h1>@t('common.alerts')</h1></div></div>
+<div class="card">
+  @if ($alerts === [])
+  <div class="empty"><span class="empty__icon">@icon('bell')</span><strong>@t('alerts.none')</strong><span>@t('alerts.none_lead')</span></div>
+  @else
+  <ul class="alert-list" role="list">
+    @foreach ($alerts as $item)
+      @include('alerts/_item', ['item' => $item])
+    @endforeach
+  </ul>
+  @endif
+</div>
+<div class="pager-bar">@include('partials/pagination', ['page' => $page, 'pages' => $pages, 'route' => 'alerts', 'params' => []])</div>
+@endsection

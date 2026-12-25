@@ -1,0 +1,34 @@
+@extends('layouts/app')
+@section('title', t('scheduled.edit_title'))
+@section('page_class', 'page--narrow')
+@section('content')
+@include('partials/breadcrumbs', ['crumbs' => $crumbs])
+<div class="page-header">
+  <div class="page-header__main">
+    <h1>@t('scheduled.edit_title')</h1>
+    <p class="page-header__description">@t('scheduled.edit_in', ['forum' => $node->title])@if ($scheduled->userId !== $visitor->id && $scheduled->author !== null) {{ t_html('scheduled.by', ['name' => user_link($scheduled->author)]) }}@endif</p>
+  </div>
+</div>
+@if ($scheduled->hasFailed())
+<div class="notice notice--warning" data-scheduled-failed>@icon('alert-circle')<div class="notice__body"><strong>@t('scheduled.failed').</strong> {{ t('scheduled.failure_' . $scheduled->failure) }} @t('scheduled.failed_hint')</div></div>
+@endif
+<form class="form card card__body" method="post" action="{{ route('scheduled.edit', ['id' => $scheduled->id]) }}" novalidate>
+  @csrf
+  @if ($forumFilter > 0)<input type="hidden" name="forum" value="{{ $forumFilter }}">@endif
+  @include('thread/_thread-fields', [
+    'node' => $node, 'prefixes' => $prefixes, 'fields' => $fields, 'canTag' => $canTag, 'maxTags' => $maxTags, 'canCreatePoll' => $canCreatePoll,
+    'titleValue' => $scheduled->title, 'messageValue' => $scheduled->message, 'draftKey' => '', 'files' => $files,
+    'similar' => false, 'autofocusTitle' => false,
+  ])
+  <div class="field">
+    <label class="field__label" for="publish_at">@t('scheduled.publish_at')</label>
+    <input class="input input--auto" type="datetime-local" id="publish_at" name="publish_at" required min="{{ $schedule['earliest'] }}" max="{{ $schedule['latest'] }}" value="{{ old('publish_at', '') }}" aria-describedby="publish_at-hint @if ($__env->hasError('publish_at'))publish_at-error@endif" @if ($__env->hasError('publish_at'))aria-invalid="true"@endif>
+    <p class="field__hint" id="publish_at-hint">@t('scheduled.publish_at_hint_edit', ['zone' => $schedule['timezone']])</p>
+    @include('partials/field-error', ['field' => 'publish_at'])
+  </div>
+  <div class="form-actions form-actions--end">
+    <a class="btn btn--ghost" href="{{ route('scheduled', [], $forumFilter > 0 ? ['forum' => $forumFilter] : []) }}">@t('common.cancel')</a>
+    <button class="btn btn--primary btn--large" type="submit">@icon('check') @t('common.save')</button>
+  </div>
+</form>
+@endsection

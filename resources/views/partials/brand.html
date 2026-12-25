@@ -1,0 +1,12 @@
+<a class="brand" href="{{ route('home') }}">
+@if (($appearance['logo'] ?? null) !== null)
+  @php($logoAlt = ($appearance['showTitle'] ?? false) ? '' : $board['title'])
+  <img @class(['brand__logo', 'brand__logo--light' => $appearance['logoDark'] !== null]) src="{{ $appearance['logo']['url'] }}" width="{{ $appearance['logo']['width'] }}" height="{{ $appearance['logo']['height'] }}" alt="{{ $logoAlt }}">
+  @if ($appearance['logoDark'] !== null)
+  <img class="brand__logo brand__logo--dark" src="{{ $appearance['logoDark']['url'] }}" width="{{ $appearance['logoDark']['width'] }}" height="{{ $appearance['logoDark']['height'] }}" alt="{{ $logoAlt }}">
+  @endif
+  @if ($appearance['showTitle'] ?? false)<span class="brand__name" dir="auto">{{ $board['title'] }}</span>@endif
+@else
+  <span class="brand__mark">@include('partials/flame')</span><span class="brand__name" dir="auto">{{ $board['title'] }}</span>
+@endif
+</a>

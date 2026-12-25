@@ -1,0 +1,6 @@
+@if ($visitor->viewingAs !== null)
+<div class="view-as-bar" role="region" aria-label="@t('view_as.region')">
+  <p>@icon('eye') @t('view_as.banner', ['group' => $visitor->viewingAs])</p>
+  <form method="post" action="{{ route('view-as.stop') }}">@csrf<button class="btn btn--small" type="submit">@icon('x') @t('view_as.stop')</button></form>
+</div>
+@endif

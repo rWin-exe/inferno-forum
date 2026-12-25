@@ -1,0 +1,5 @@
+@if (($appearance['icon'] ?? null) !== null)
+<img class="auth-card__icon" src="{{ $appearance['icon']['192'] }}" width="48" height="48" alt="">
+@else
+<span class="brand__mark">@include('partials/flame')</span>
+@endif

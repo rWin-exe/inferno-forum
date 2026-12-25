@@ -1,0 +1,14 @@
+@extends('layouts/app')
+@section('title', t('oidc.continue_title', ['provider' => $provider->name]))
+@section('page_class', 'page--form')
+@section('content')
+<div class="card auth-card">
+  <div class="auth-card__header">
+    @include('partials/auth-mark')
+    <h1>{{ t('oidc.continue_title', ['provider' => $provider->name]) }}</h1>
+    <p class="muted">{{ t('oidc.continue_lead', ['provider' => $provider->name]) }}</p>
+  </div>
+  <a class="btn btn--primary btn--large btn--block" href="{{ $url }}" rel="noreferrer" data-auto-continue>@icon('external-link') {{ t('oidc.continue_button', ['provider' => $provider->name]) }}</a>
+  <p class="auth-card__footer"><a href="{{ route('account.security', [], [], 'providers') }}">@t('common.cancel')</a></p>
+</div>
+@endsection

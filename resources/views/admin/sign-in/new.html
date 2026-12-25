@@ -1,0 +1,15 @@
+@extends('admin/_layout')
+@php($service = $kind->defaultName())
+@php($heading = $service !== '' ? t('oidc.admin_add', ['provider' => $service]) : t('oidc.admin_add_oidc'))
+@section('title', $heading)
+@section('heading', $heading)
+@section('admin')
+@include('admin/sign-in/_register', ['kind' => $kind, 'steps' => true, 'callbackUrl' => $callbackUrl, 'settingsFile' => $settingsFile])
+<form class="card settings-section form" method="post" action="{{ route('admin.sign-in.create') }}" aria-labelledby="form-title">
+  @csrf
+  <input type="hidden" name="kind" value="{{ $kind->value }}">
+  <div><h2 class="settings-section__title" id="form-title">@t('oidc.admin_then')</h2><p class="settings-section__lead">{{ $service !== '' ? t('oidc.admin_then_lead', ['provider' => $service]) : t('oidc.admin_then_lead_oidc') }}</p></div>
+  @include('admin/sign-in/_fields', ['provider' => null, 'kind' => $kind])
+  <div class="form-actions"><a class="btn btn--ghost" href="{{ route('admin.sign-in') }}">@t('common.cancel')</a><button class="btn btn--primary" type="submit">@icon('plus') @t('oidc.admin_create')</button></div>
+</form>
+@endsection

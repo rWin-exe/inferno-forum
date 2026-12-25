@@ -1,0 +1,19 @@
+@extends('layouts/app')
+@section('title', t('posting.report'))
+@section('page_class', 'page--narrow')
+@section('content')
+<div class="page-header"><div class="page-header__main"><h1>@t('posting.report')</h1><p class="page-header__description"><a href="{{ route('profile-post', ['id' => $post->id]) }}">@t('profile_posts.on_profile_of', ['name' => $owner->username])</a></p></div></div>
+<div class="card card__body stack">
+  <blockquote class="message-body report-quote" dir="auto">{{ $post->html() }}</blockquote>
+  <form class="form" method="post" action="{{ route('profile-post.report', ['id' => $post->id]) }}" novalidate>
+    @csrf
+    <p class="muted">@t('moderation.report_lead')</p>
+    <div class="field">
+      <label class="field__label" for="report-reason">@t('common.reason')</label>
+      <textarea class="textarea" id="report-reason" name="reason" minlength="5" maxlength="2000" required @if ($__env->hasError('reason'))aria-invalid="true" aria-describedby="reason-error"@endif>{{ old('reason') }}</textarea>
+      @include('partials/field-error', ['field' => 'reason'])
+    </div>
+    <div class="form-actions form-actions--end"><button class="btn btn--primary" type="submit">@icon('flag') @t('posting.report')</button></div>
+  </form>
+</div>
+@endsection

@@ -1,0 +1,7 @@
+<div class="cluster cluster--tight">
+  <span class="pill" title="@t('groups.access_' . $group->access->value . '_hint')">@icon($group->access->icon()) @t('groups.access_' . $group->access->value)</span>
+  @if ($standing->isLeader)<span class="pill pill--accent">@icon('award') @t('groups.status_leader')</span>@endif
+  @if ($standing->isMember)<span class="pill pill--success">@icon('check') @t('groups.status_member')</span>@endif
+  @if ($standing->isInvited())<span class="pill pill--question">@icon('mail') @t('groups.status_invited')</span>@endif
+  @if ($standing->hasRequested())<span class="pill pill--moderated">@icon('clock') @t('groups.status_requested')</span>@endif
+</div>

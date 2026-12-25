@@ -1,0 +1,17 @@
+@extends('admin/_layout')
+@section('title', t('batch.job_title'))
+@section('heading', t('batch.job_title'))
+@section('admin')
+@php($finished = in_array($job['state'], ['done', 'failed'], true))
+<section class="card card__body batch-job" data-batch-status="{{ $finished ? '' : route('admin.batch.status', ['id' => (int) $job['id']]) }}">
+  <p>{{ t('batch.job_lead', ['action' => t('batch.action_' . $action->type), 'name' => (string) $job['username'], 'date' => datetime((int) $job['created_at'])]) }}</p>
+  <p><strong>@t('batch.state'):</strong> <span class="pill" data-batch-state>@t('batch.state_' . $job['state'])</span></p>
+  <label class="field__label" for="batch-progress">@t('batch.progress')</label>
+  <progress id="batch-progress" class="progress-bar" max="{{ max(1, (int) $job['total']) }}" value="{{ (int) $job['processed'] }}" data-batch-bar>{{ (int) $job['processed'] }} / {{ (int) $job['total'] }}</progress>
+  <p aria-live="polite" data-batch-counts>{{ t('batch.counts', ['processed' => (int) $job['processed'], 'total' => (int) $job['total'], 'changed' => (int) $job['changed'], 'skipped' => (int) $job['skipped']]) }}</p>
+  @if ($job['state'] === 'failed')<div class="notice notice--warning">@icon('alert-circle')<div class="notice__body">{{ t((string) $job['error'] === 'lost_rights' ? 'batch.stopped_lost_rights' : 'batch.stopped_error') }}</div></div>@endif
+  @if (!$finished)<p class="subtle small" data-batch-refresh>@t('batch.running_hint') <a href="{{ route('admin.batch.job', ['id' => (int) $job['id']]) }}">@t('batch.refresh')</a></p>@endif
+  <p class="subtle small">@t('batch.skipped_hint')</p>
+</section>
+<p><a href="{{ route($job['kind'] === 'threads' ? 'admin.batch.threads' : 'admin.batch.members') }}">@icon('arrow-left') @t('batch.back')</a></p>
+@endsection

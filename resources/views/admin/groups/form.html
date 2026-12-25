@@ -1,0 +1,97 @@
+@extends('admin/_layout')
+@section('title', $group ? $group['title'] : t('admin.add_group'))
+@section('heading', $group ? $group['title'] : t('admin.add_group'))
+@section('actions')@if ($group !== null)@include('admin/_translate', ['kind' => 'group', 'id' => (int) $group['id']])@endif @endsection
+@section('admin')
+<form class="card settings-section form" method="post" action="{{ $group ? route('admin.groups.edit', ['id' => $group['id']]) : route('admin.groups.create') }}">
+  @csrf
+  <div class="form-row">
+    <div class="field"><label class="field__label" for="title">@t('posting.title')</label><input class="input" id="title" name="title" required maxlength="100" value="{{ old('title', $group['title'] ?? '') }}">@include('partials/field-error', ['field' => 'title'])</div>
+    <div class="field"><label class="field__label" for="user_title">@t('admin.user_title')</label><input class="input" id="user_title" name="user_title" maxlength="100" value="{{ old('user_title', $group['user_title'] ?? '') }}"></div>
+  </div>
+  <div class="field"><label class="field__label" for="display_priority">@t('admin.display_priority')</label><input class="input input--short" id="display_priority" name="display_priority" type="number" min="0" value="{{ old('display_priority', $group['display_priority'] ?? 100) }}"></div>
+  <fieldset class="field" aria-describedby="style-hint">
+    <legend class="field__label">@t('admin.display_style')</legend>
+    <p class="field__hint" id="style-hint">@t('admin.display_style_hint')</p>
+    @php($currentStyle = (string) old('style', $group['style'] ?? ''))
+    <div class="style-choices">
+      @foreach ($styles as $style)
+      <label class="style-choice"><input type="radio" name="style" value="{{ $style->value }}" @checked($currentStyle === $style->value)><span @class(['username', 'username--' . $style->value => $style->value !== ''])>@t('admin.style_' . ($style->value !== '' ? $style->value : 'none'))</span></label>
+      @endforeach
+    </div>
+    @include('partials/field-error', ['field' => 'style'])
+  </fieldset>
+  <label class="switch"><input type="checkbox" name="is_staff" value="1" @checked((bool) ($group['is_staff'] ?? false))><span class="check__text">@t('admin.is_staff')<small>@t('admin.is_staff_hint')</small></span></label>
+  <label class="switch"><input type="checkbox" name="ladder_titles" value="1" @checked((bool) ($group['ladder_titles'] ?? false))><span class="check__text">@t('admin.ladder_titles')<small>@t('admin.ladder_titles_hint')</small></span></label>
+  <h2 class="settings-section__title" id="access">@icon('users') @t('admin.group_access_heading')</h2>
+  @if ($closedBecause !== null)
+  <p class="muted">@t('admin.group_access_closed_' . $closedBecause)</p>
+  @if ($group['access'] !== 'internal')<input type="hidden" name="access" value="internal">@endif
+  @else
+  <fieldset class="field">
+    <legend class="field__label">@t('admin.group_access')</legend>
+    @php($currentAccess = (string) old('access', $group['access'] ?? 'internal'))
+    @foreach ($accesses as $access)
+    <label class="check"><input type="radio" name="access" value="{{ $access->value }}" @checked($currentAccess === $access->value)><span class="check__text">@t('admin.choice_access_' . $access->value)<small>@t('admin.group_access_hint_' . $access->value)</small></span></label>
+    @endforeach
+    @include('partials/field-error', ['field' => 'access'])
+  </fieldset>
+  <div class="field">
+    <label class="field__label" for="description">@t('admin.group_description') <small>@t('common.optional')</small></label>
+    <textarea class="textarea" id="description" name="description" rows="5" maxlength="5000" aria-describedby="description-hint" @if ($__env->hasError('description'))aria-invalid="true"@endif>{{ old('description', $group['description'] ?? '') }}</textarea>
+    <p class="field__hint" id="description-hint">@t('admin.group_description_hint')</p>
+    @include('partials/field-error', ['field' => 'description'])
+  </div>
+  @endif
+  <h2 class="settings-section__title">@icon('paperclip') @t('admin.group_uploads_heading')</h2>
+  <div class="field">
+    <label class="field__label" for="upload_quota_mb">@t('admin.group_upload_quota')</label>
+    <input class="input input--short" id="upload_quota_mb" name="upload_quota_mb" type="number" inputmode="numeric" min="0" max="1000000" aria-describedby="upload_quota_mb-hint" @if ($__env->hasError('upload_quota_mb'))aria-invalid="true"@endif value="{{ old('upload_quota_mb', $group['upload_quota_mb'] ?? 0) }}">
+    <p class="field__hint" id="upload_quota_mb-hint">@t('admin.group_upload_quota_hint')</p>
+    @include('partials/field-error', ['field' => 'upload_quota_mb'])
+  </div>
+  <h2 class="settings-section__title">@icon('at-sign') @t('admin.group_mention_heading')</h2>
+  <div class="form-row">
+    <div class="field">
+      <label class="field__label" for="mention_name">@t('admin.group_mention_name') <small>@t('common.optional')</small></label>
+      <input class="input" id="mention_name" name="mention_name" maxlength="50" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="mention_name-hint" @if ($__env->hasError('mention_name'))aria-invalid="true"@endif value="{{ old('mention_name', $group['mention_name'] ?? '') }}">
+      <p class="field__hint" id="mention_name-hint">@t('admin.group_mention_name_hint')</p>
+      @include('partials/field-error', ['field' => 'mention_name'])
+    </div>
+    <div class="field"><label class="field__label" for="mentionable_by">@t('admin.group_mentionable_by')</label>
+      <select class="select" id="mentionable_by" name="mentionable_by">@foreach (['staff', 'members'] as $by)<option value="{{ $by }}" @selected(old('mentionable_by', $group['mentionable_by'] ?? 'staff') === $by)>@t('admin.choice_mentionable_by_' . $by)</option>@endforeach</select></div>
+  </div>
+  <p class="field__hint">@t('admin.group_mention_limit_hint', ['max' => $mentionMax, 'per_hour' => $mentionPerHour])</p>
+  <div class="form-actions"><a class="btn btn--ghost" href="{{ route('admin.groups') }}">@t('common.cancel')</a><button class="btn btn--primary" type="submit">@t('common.save')</button></div>
+</form>
+@if ($group !== null && $closedBecause === null)
+<section class="card settings-section" id="leaders" aria-labelledby="leaders-heading">
+  <h2 class="settings-section__title" id="leaders-heading">@icon('award') @t('groups.leaders')</h2>
+  <p class="muted">@t('admin.group_leaders_lead')</p>
+  @if ($leaders !== [])
+  <ul class="staff-list group-people" role="list">
+    @foreach ($leaders as $leader)
+    <li class="staff-list__item" data-leader="{{ $leader->id }}">
+      <span class="staff-list__avatar">{{ avatar($leader, 's') }}</span>
+      <span class="staff-list__body"><span class="staff-list__name">{{ user_link($leader) }}</span></span>
+      <form method="post" action="{{ route('admin.groups.leaders.remove', ['id' => $group['id'], 'userId' => $leader->id]) }}">@csrf<button class="btn btn--small btn--ghost" type="submit">@icon('user-x') @t('groups.remove')<span class="visually-hidden">: {{ $leader->username }}</span></button></form>
+    </li>
+    @endforeach
+  </ul>
+  @endif
+  @if ($group['access'] === 'internal')
+  <p class="subtle">@t('admin.group_leaders_internal')</p>
+  @else
+  <form class="form mt-4" method="post" action="{{ route('admin.groups.leaders', ['id' => $group['id']]) }}">
+    @csrf
+    <div class="field">
+      <label class="field__label" for="leader">@t('admin.group_leader_name')</label>
+      <input class="input" id="leader" name="leader" maxlength="50" required autocomplete="off" spellcheck="false" data-member-name value="{{ old('leader') }}" @if ($__env->hasError('leader'))aria-invalid="true" aria-describedby="leader-error"@endif>
+      @include('partials/field-error', ['field' => 'leader'])
+    </div>
+    <div class="form-actions"><button class="btn" type="submit">@icon('user-plus') @t('admin.group_leader_add')</button></div>
+  </form>
+  @endif
+</section>
+@endif
+@endsection

@@ -1,0 +1,31 @@
+@extends('admin/_layout')
+@section('title', t('webhooks.title'))
+@section('heading', t('webhooks.title'))
+@section('admin')
+<p class="muted">@t('webhooks.lead')</p>
+@if ($secret !== null)@include('admin/webhooks/_secret', ['secret' => $secret])@endif
+@if ($webhooks !== [])
+<div class="card table-scroll">
+  <table class="data-table">
+    <thead><tr><th>@t('webhooks.url')</th><th>@t('webhooks.events')</th><th>@t('webhooks.last_delivery')</th><th><span class="visually-hidden">@t('common.actions')</span></th></tr></thead>
+    <tbody>
+    @foreach ($webhooks as $webhook)
+    @php($last = $latest[$webhook->id] ?? null)
+    <tr>
+      <td><code class="truncate">{{ $webhook->url }}</code>@if (!$webhook->isActive) <span class="pill">@t('admin.inactive')</span>@endif @if ($webhook->disabledReason !== '')<span class="pill pill--deleted">@t('webhooks.turned_off_pill')</span>@endif</td>
+      <td class="subtle">{{ implode(', ', array_map(static fn ($e) => $e->value, $webhook->events)) }}</td>
+      <td>@if ($last === null)<span class="subtle">@t('webhooks.never')</span>@else @include('admin/webhooks/_status', ['delivery' => $last]) <span class="subtle small">{{ ago((int) $last['created_at']) }}</span>@endif</td>
+      <td><a class="btn btn--small" href="{{ route('admin.webhooks.edit', ['id' => $webhook->id]) }}">@icon('edit') @t('common.edit')</a></td>
+    </tr>
+    @endforeach
+    </tbody>
+  </table>
+</div>
+@endif
+<form class="card settings-section form" method="post" action="{{ route('admin.webhooks.create') }}">
+  @csrf
+  <div><h2 class="settings-section__title">@t('webhooks.new')</h2></div>
+  @include('admin/webhooks/_fields', ['webhook' => null, 'events' => $events])
+  <div class="form-actions"><button class="btn btn--primary" type="submit">@icon('plus') @t('webhooks.create')</button></div>
+</form>
+@endsection

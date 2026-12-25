@@ -1,0 +1,62 @@
+@extends('account/_layout')
+@section('title', t('attachments.mine_title'))
+@section('settings')
+<section class="settings-section" aria-labelledby="attachments-title">
+  <div>
+    <h2 class="settings-section__title" id="attachments-title">@t('attachments.mine_title')</h2>
+    <p class="settings-section__lead" data-attachment-usage>@t('attachments.mine_lead', ['count' => $usage['count'], 'size' => bytes($usage['bytes'])])</p>
+    @if ($quota > 0)
+    <div class="quota" data-upload-quota>
+      <p class="quota__text">@t('attachments.quota_used', ['used' => bytes($usage['bytes']), 'quota' => bytes($quota), 'share' => min(1, $usage['bytes'] / $quota)])@if ($usage['bytes'] >= $quota * 0.9) <strong>@t($usage['bytes'] >= $quota ? 'attachments.quota_full_note' : 'attachments.quota_nearly_full')</strong>@endif</p>
+      <meter class="quota__bar" min="0" max="{{ $quota }}" low="{{ intdiv($quota * 3, 4) }}" high="{{ intdiv($quota * 9, 10) }}" optimum="0" value="{{ min($usage['bytes'], $quota) }}" aria-hidden="true"></meter>
+    </div>
+    @endif
+  </div>
+  @if ($entries === [])
+  <div class="empty"><span class="empty__icon">@icon('paperclip')</span><strong>@t('attachments.mine_none')</strong><span>@t('attachments.mine_none_lead')</span></div>
+  @else
+  <ul class="file-list" role="list">
+    @foreach ($entries as $entry)
+    @php($file = $entry['file'])
+    <li class="file-list__item" data-attachment="{{ $file->id }}">
+      <span class="file-list__thumb">@if ($entry['viewable'] && $file->isImage)<img src="{{ route('attachment.thumbnail', ['id' => $file->id]) }}" alt="" width="48" height="48" loading="lazy" decoding="async">@else @icon($file->isImage ? 'image' : 'file') @endif</span>
+      <span class="file-list__body">
+        @if ($entry['viewable'])<a class="file-list__name" href="{{ route('attachment', ['id' => $file->id]) }}">{{ $file->filename }}</a>@else<span class="file-list__name">{{ $file->filename }}</span>@endif
+        <span class="file-list__meta">{{ bytes($file->fileSize) }} · {{ ago($file->createdAt) }}@if ($file->viewCount > 0) · @t('attachments.views', ['count' => $file->viewCount])@endif</span>
+        <span class="file-list__where">
+          @if ($entry['scheduled'])
+          @icon('calendar-clock') @t('attachments.in_scheduled') <a href="{{ route('scheduled') }}">@t('scheduled.title')</a>
+          @elseif ($entry['draft'])
+          @icon('edit') @t('attachments.in_draft')
+          @elseif ($entry['pending'])
+          @icon('clock') @t('attachments.not_posted')
+          @elseif ($entry['message_id'] > 0)
+          @icon('mail') @t('attachments.in_conversation') <a href="{{ route('conversation.message', ['id' => $entry['message_id']]) }}">{{ $entry['conversation_title'] }}</a>
+          @elseif ($entry['private'])
+          @icon('mail') @t('attachments.in_left_conversation')
+          @elseif ($entry['available'])
+          @icon('message') @t('attachments.in_post') <a href="{{ route('post', ['id' => $entry['post_id']]) }}">{{ $entry['thread_title'] }}</a>
+          @else
+          @icon('eye-off') @t('attachments.in_hidden_post')
+          @endif
+        </span>
+      </span>
+      @if ($entry['pending'])
+      <form method="post" action="{{ route('account.attachments.delete', ['id' => $file->id], $page > 1 ? ['page' => $page] : []) }}">
+        @csrf
+        <button class="btn btn--small btn--ghost" type="submit" aria-label="@t('attachments.delete_named', ['name' => $file->filename])">@icon('trash') <span class="file-list__action">@t('common.delete')</span></button>
+      </form>
+      @elseif ($entry['removable'])
+      <form method="post" action="{{ route('account.attachments.delete', ['id' => $file->id], $page > 1 ? ['page' => $page] : []) }}" data-confirm="{{ t($entry['private'] ? 'attachments.remove_from_message_confirm' : 'attachments.remove_from_post_confirm', ['name' => $file->filename]) }}">
+        @csrf
+        <button class="btn btn--small btn--ghost" type="submit" aria-label="{{ t($entry['private'] ? 'attachments.remove_from_message_named' : 'attachments.remove_from_post_named', ['name' => $file->filename]) }}">@icon('trash') <span class="file-list__action">{{ t($entry['private'] ? 'attachments.remove_from_message' : 'attachments.remove_from_post') }}</span></button>
+      </form>
+      @endif
+    </li>
+    @endforeach
+  </ul>
+  <p class="field__hint">@t('attachments.mine_hint')</p>
+  @if ($pages > 1)<div class="pager-bar">@include('partials/pagination', ['page' => $page, 'pages' => $pages, 'route' => 'account.attachments', 'params' => [], 'query' => []])</div>@endif
+  @endif
+</section>
+@endsection

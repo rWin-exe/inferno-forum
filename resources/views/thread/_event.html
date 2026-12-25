@@ -1,0 +1,4 @@
+<div class="thread-event" id="event-{{ $event->id }}">
+  <span class="thread-event__icon">{{ icon($event->icon) }}</span>
+  <p class="thread-event__text">{{ $event->text }} <span class="thread-event__meta">· {{ ago($event->createdAt) }}@if ($event->scheduled) <span class="pill">@t('thread_events.scheduled')</span>@endif</span></p>
+</div>

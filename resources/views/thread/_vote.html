@@ -1,0 +1,12 @@
+{{-- How many members support a suggestion, with the button to join them where the visitor may ($mayVote, $voted, $returnUrl). --}}
+@php($unit = t('suggestions.votes_unit', ['count' => $thread->voteCount]))
+@if ($mayVote)
+<form class="vote" method="post" action="{{ route('thread.vote', ['id' => $thread->id]) }}" data-vote-form>
+  @csrf
+  <input type="hidden" name="support" value="{{ $voted ? '0' : '1' }}">
+  <input type="hidden" name="return" value="{{ $returnUrl }}">
+  <button type="submit" @class(['vote__box', 'vote__box--button', 'is-active' => $voted]) aria-pressed="{{ $voted ? 'true' : 'false' }}" title="{{ $voted ? t('suggestions.withdraw') : t('suggestions.support') }}" data-label-on="@t('suggestions.withdraw')" data-label-off="@t('suggestions.support')">@icon('arrow-up') <strong class="vote__count" data-vote-count>{{ compact_number($thread->voteCount) }}</strong> <span class="vote__unit" data-vote-unit>{{ $unit }}</span><span class="visually-hidden">: @t('suggestions.support_thread', ['title' => $thread->title])</span></button>
+</form>
+@else
+<div class="vote"><div class="vote__box"><strong class="vote__count">{{ compact_number($thread->voteCount) }}</strong> <span class="vote__unit">{{ $unit }}</span></div></div>
+@endif

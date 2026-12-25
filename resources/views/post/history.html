@@ -1,0 +1,39 @@
+@extends('layouts/app')
+@section('title', t('history.title'))
+@section('page_class', 'page--narrow')
+@section('content')
+@include('partials/breadcrumbs', ['crumbs' => $crumbs])
+<div class="page-header">
+  <div class="page-header__main">
+    <h1>@t('history.title')</h1>
+    <p class="page-header__description">@t('history.lead', ['name' => $post->username, 'count' => count($revisions)])</p>
+  </div>
+  <div class="page-header__actions"><a class="btn" href="{{ route('post', ['id' => $post->id]) }}">@icon('arrow-left') @t('history.back_to_post')</a></div>
+</div>
+@if ($revisions === [])
+<div class="card card__body center"><p class="muted">@t('history.none')</p></div>
+@else
+<p class="muted mb-4">@t('history.legend')</p>
+<ol class="history" role="list">
+  <li class="card history__version">
+    <div class="history__head">
+      <span class="pill pill--success">@t('history.current')</span>
+      <span class="subtle">@t('history.written_by', ['name' => $editor, 'time' => datetime($post->lastEditAt !== 0 ? $post->lastEditAt : $post->createdAt)])</span>
+    </div>
+    <div class="diff" dir="auto">{{ diff_html($revisions[0]->message, $post->message) }}</div>
+  </li>
+  @foreach ($revisions as $i => $revision)
+  <li class="card history__version">
+    <div class="history__head">
+      <span class="pill">@t('history.version', ['number' => count($revisions) - $i])</span>
+      <span class="subtle">@t('history.written_by', ['name' => $revision->username, 'time' => datetime($revision->createdAt)])</span>
+      @if ($canRestore)
+      <form class="history__restore" method="post" action="{{ route('post.history.restore', ['id' => $post->id, 'revision' => $revision->id]) }}" data-confirm="@t('history.restore_confirm')">@csrf<button class="btn btn--small" type="submit">@icon('history') @t('history.restore')</button></form>
+      @endif
+    </div>
+    <div class="diff">@if (isset($revisions[$i + 1])){{ diff_html($revisions[$i + 1]->message, $revision->message) }}@else{{ $revision->message }}@endif</div>
+  </li>
+  @endforeach
+</ol>
+@endif
+@endsection

@@ -1,0 +1,47 @@
+@extends('account/_layout')
+@section('title', t('account.two_factor'))
+@section('settings')
+<section class="settings-section stack">
+  <div><h2 class="settings-section__title">@t('account.two_factor')</h2><p class="settings-section__lead">@t('account.two_factor_lead')</p></div>
+  @if ($codes)
+  <div class="notice notice--success">@icon('key')<div class="notice__body"><strong>@t('account.recovery_codes')</strong><p>@t('account.recovery_codes_lead')</p>
+    <ul class="code-grid mt-4">@foreach ($codes as $code)<li>{{ $code }}</li>@endforeach</ul></div></div>
+  @endif
+  @if (!$user->hasTwoFactor && !$user->state->isActive())
+  <p class="notice">@icon('info')<span class="notice__body">@t('account.setup_after_activation')</span></p>
+  @elseif (!$user->hasTwoFactor)
+  <ol class="stack">
+    <li>@t('account.two_factor_step1')</li>
+    <li>@t('account.two_factor_step2')<div class="cluster mt-4"><div class="qr-panel">{{ $qr }}</div><div class="stack-s"><span class="muted small">@t('account.two_factor_manual')</span><code class="secret-code">{{ $secret }}</code></div></div></li>
+    <li>@t('account.two_factor_step3')</li>
+  </ol>
+  <form class="form" method="post" action="{{ route('account.two-factor.update') }}">
+    @csrf
+    <input type="hidden" name="action" value="enable">
+    <div class="form-row">
+      <div class="field"><label class="field__label" for="code">@t('auth.two_factor_code')</label><input class="input tabular" id="code" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required>@include('partials/field-error', ['field' => 'code'])</div>
+    </div>
+    @if (!$user->hasPassword())<p class="field__hint">@t('account.password_needed_first')</p>@endif
+    <div class="form-actions"><button class="btn btn--primary" type="submit" @disabled(!$user->hasPassword())>@icon('shield-check') @t('account.two_factor_enable')</button></div>
+  </form>
+  @else
+  <p><span class="pill pill--success">@icon('shield-check') @t('account.two_factor_on')</span> <span class="subtle small">@t('account.recovery_left', ['count' => $recoveryCodesLeft])</span></p>
+  <form class="form" method="post" action="{{ route('account.two-factor.update') }}">
+    @csrf
+    <p class="field__hint">@t('account.two_factor_manage_hint')</p>
+    <div class="form-row">
+      <div class="field"><label class="field__label" for="tf_code">@t('account.two_factor_current_code')</label><input class="input tabular" id="tf_code" name="code" autocomplete="one-time-code" maxlength="32" required>@include('partials/field-error', ['field' => 'code'])</div>
+    </div>
+    <div class="form-actions">
+      <button class="btn" type="submit" name="action" value="regenerate">@icon('refresh') @t('account.recovery_regenerate')</button>
+      @if (!$requiredForStaff)
+      <button class="btn btn--danger" type="submit" name="action" value="disable">@icon('x') @t('account.two_factor_disable')</button>
+      @endif
+    </div>
+    @if ($requiredForStaff)
+    <p class="field__hint">@t('account.two_factor_required_for_staff')</p>
+    @endif
+  </form>
+  @endif
+</section>
+@endsection

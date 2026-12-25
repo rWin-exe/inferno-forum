@@ -1,0 +1,80 @@
+@extends('layouts/app')
+@section('title', $keywords !== '' ? t('search.results_for', ['query' => $keywords]) : t('common.search'))
+@section('content')
+<div class="page-header"><div class="page-header__main"><h1>{{ $keywords !== '' ? t('search.results_for', ['query' => $keywords]) : t('common.search') }}</h1></div><div class="page-header__actions"><a class="btn btn--ghost" href="{{ route('tags') }}">@icon('tag') @t('tags.browse')</a></div></div>
+<form class="card search-panel" method="get" action="{{ route('search') }}" role="search">
+  <div class="search-panel__main">
+    <label class="visually-hidden" for="q">@t('search.keywords')</label>
+    <input class="input input--large" id="q" type="search" name="q" value="{{ $keywords }}" placeholder="@t('common.search_placeholder')" maxlength="200" autofocus>
+    <button class="btn btn--primary btn--large" type="submit">@icon('search') @t('common.search')</button>
+  </div>
+  <div class="search-panel__filters">
+    @if ($thread !== null)
+    <div class="field" data-search-thread>
+      <span class="field__label">@t('search.in_thread')</span>
+      <input type="hidden" name="thread" value="{{ $thread->id }}">
+      <span class="search-thread"><a href="{{ route('thread', ['id' => $thread->id, 'slug' => $thread->slug()]) }}">{{ $thread->title }}</a> <a class="search-thread__remove" href="{{ route('search', [], ['q' => $keywords !== '' ? $keywords : null, 'author' => $authorName !== '' ? $authorName : null, 'type' => $type !== '' ? $type : null, 'order' => $order->value !== 'relevance' ? $order->value : null]) }}" aria-label="@t('search.anywhere')" title="@t('search.anywhere')">@icon('x')</a></span>
+    </div>
+    @else
+    <div class="field">
+      <label class="field__label" for="search-forum">@t('search.in_forum')</label>
+      <select class="select" id="search-forum" name="forum">
+        <option value="">@t('search.all_forums')</option>
+        @foreach ($forums as $entry)
+        <option value="{{ $entry['node']->id }}" @selected($selectedForum === $entry['node']->id)>{{ str_repeat('— ', max(0, $entry['depth'] - 1)) }}{{ $entry['node']->title }}</option>
+        @endforeach
+      </select>
+    </div>
+    @endif
+    <div class="field">
+      <label class="field__label" for="search-author">@t('search.by_member')</label>
+      <input class="input" id="search-author" name="author" value="{{ $authorName }}" maxlength="50" autocomplete="off">
+    </div>
+    <div class="field">
+      <label class="field__label" for="search-type">@t('search.type')</label>
+      <select class="select" id="search-type" name="type">
+        <option value="">@t('search.type_posts')</option>
+        <option value="threads" @selected($type === 'threads')>@t('search.type_threads')</option>
+        <option value="titles" @selected($type === 'titles')>@t('search.type_titles')</option>
+      </select>
+    </div>
+    <div class="field">
+      <label class="field__label" for="search-order">@t('common.sort_by')</label>
+      <select class="select" id="search-order" name="order">
+        <option value="relevance" @selected($order->value === 'relevance')>@t('search.order_relevance')</option>
+        <option value="date" @selected($order->value === 'date')>@t('search.order_date')</option>
+      </select>
+    </div>
+  </div>
+</form>
+
+@if ($authorMissing)
+<div class="notice notice--warning mt-6">@icon('alert-circle')<div class="notice__body">@t('search.unknown_member', ['name' => $authorName])</div></div>
+@elseif ($results !== null)
+<div class="spread mt-6 mb-4"><p class="muted">@t('search.result_count', ['count' => $results->total])@if ($results->capped) · @t('search.capped')@endif</p></div>
+<div class="card">
+  @if ($results->hits === [])
+  <div class="empty"><span class="empty__icon">@icon('search')</span><strong>@t('search.no_results')</strong><span>@t('search.no_results_lead')</span></div>
+  @else
+  <ol class="result-list" role="list">
+    @foreach ($results->hits as $hit)
+    <li class="result">
+      {{ avatar($hit->author, 'm') }}
+      <div class="result__body">
+        <a class="result__title" href="{{ route('post', ['id' => $hit->postId]) }}">{{ highlight($hit->threadTitle, $results->highlight, 200) }}</a>
+        <p class="result__snippet" dir="auto">{{ highlight($hit->body, $results->highlight) }}</p>
+        <div class="result__meta">
+          <span>{{ user_link($hit->author) }}</span>
+          <span>{{ ago($hit->createdAt) }}</span>
+          <span>@t('forum.posted_in', ['forum' => $nodeTitles[$hit->nodeId] ?? ''])</span>
+          @if ($hit->isFirstPost)<span class="pill">@t('search.thread')</span>@endif
+        </div>
+      </div>
+    </li>
+    @endforeach
+  </ol>
+  @endif
+</div>
+<div class="pager-bar">@include('partials/pagination', ['page' => $page, 'pages' => $pages, 'route' => 'search', 'params' => [], 'query' => array_filter(['q' => $keywords, 'forum' => $selectedForum ?: null, 'author' => $authorName, 'type' => $type, 'order' => $order->value === 'relevance' ? null : $order->value])])</div>
+@endif
+@endsection

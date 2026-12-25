@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="{{ lang_tag($locale ?? 'en') }}" dir="{{ text_direction($locale ?? 'en') }}" data-theme="{{ $theme ?? 'auto' }}" class="no-js">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>@yield('title') · {{ $board['title'] }}</title>
+<meta name="robots" content="noindex">
+<base target="_top">
+<link rel="stylesheet" href="{{ asset('css/app.css') }}">
+@if (($appearance['theme'] ?? null) !== null)<link rel="stylesheet" href="{{ $appearance['theme'] }}">
+@endif
+@if (($appearance['custom'] ?? null) !== null)<link rel="stylesheet" href="{{ $appearance['custom'] }}">
+@endif
+<script type="importmap" @nonce>{!! json(['imports' => module_map()]) !!}</script>
+<script type="module" src="{{ asset('js/frame.js') }}" @nonce></script>
+</head>
+<body class="comments-frame">
+<main class="comments-frame__page">
+@yield('content')
+</main>
+<script type="application/json" id="inferno-config" @nonce>@json($jsConfig ?? [])</script>
+</body>
+</html>

@@ -1,0 +1,191 @@
+@extends('layouts/app')
+@section('title', $group->title)
+@section('page_class', 'page--narrow')
+@section('content')
+<div class="page-header">
+  <div class="page-header__main">
+    <h1><span @class(['username', 'username--' . $group->style => $group->style !== ''])>{{ $group->title }}</span></h1>
+    @include('groups/_pills', ['group' => $group, 'standing' => $standing])
+  </div>
+  <div class="page-header__actions">
+    @can(Permission::AdminGroups)<a class="btn btn--ghost" href="{{ route('admin.groups.edit', ['id' => $group->id]) }}">@icon('edit') @t('groups.edit')</a>@endcan
+    <a class="btn" href="{{ route('groups') }}">@icon('users') @t('groups.all')</a>
+  </div>
+</div>
+@if ($html !== '')
+<section class="card card__body message-body" aria-label="@t('groups.about')" dir="auto">{{ message_html($html) }}</section>
+@endif
+
+<section class="card card__body stack-s" id="joining" aria-labelledby="joining-title" data-group-standing>
+  <h2 class="card__title" id="joining-title">@t('groups.joining')</h2>
+  @if ($standing->isInvited())
+  <p>@t('groups.invited_text')</p>
+  @if ($standing->reason !== '')<blockquote class="registration__note" dir="auto">{{ $standing->reason }}</blockquote>@endif
+  <div class="cluster">
+    <form method="post" action="{{ route('group.join', ['id' => $group->id]) }}">@csrf<button class="btn btn--primary" type="submit">@icon('user-check') @t('groups.accept_invitation')</button></form>
+    <form method="post" action="{{ route('group.refuse', ['id' => $group->id]) }}">@csrf<button class="btn btn--ghost" type="submit">@t('groups.refuse_invitation')</button></form>
+  </div>
+  @elseif ($standing->isMember)
+  <p>{{ $standing->isMainGroup ? t('groups.member_main') : t('groups.member_text') }}</p>
+  @if ($standing->canLeave)
+  <form method="post" action="{{ route('group.leave', ['id' => $group->id]) }}" data-confirm="@t('groups.leave_confirm_' . ($group->access->value === 'open' ? 'open' : 'closed'))">@csrf<button class="btn" type="submit">@icon('log-out') @t('groups.leave')</button></form>
+  @endif
+  @elseif ($standing->canJoin)
+  <p>{{ $group->access->value === 'open' ? t('groups.access_open_hint') : t('groups.leader_may_join') }}</p>
+  <form method="post" action="{{ route('group.join', ['id' => $group->id]) }}">@csrf<button class="btn btn--primary" type="submit">@icon('user-plus') @t('groups.join')</button></form>
+  @elseif ($standing->hasRequested())
+  <p>@t('groups.requested_text')</p>
+  <form method="post" action="{{ route('group.withdraw', ['id' => $group->id]) }}">@csrf<button class="btn" type="submit">@t('groups.withdraw')</button></form>
+  @elseif ($standing->canRequest)
+  <p>@t('groups.access_request_hint')</p>
+  <form class="form" method="post" action="{{ route('group.request', ['id' => $group->id]) }}">
+    @csrf
+    <div class="field">
+      <label class="field__label" for="request-note">@t('groups.request_note') <small>@t('common.optional')</small></label>
+      <textarea class="textarea" id="request-note" name="note" rows="3" maxlength="{{ $noteMax }}" aria-describedby="request-note-hint{{ $__env->hasError('note') ? ' note-error' : '' }}" @if ($__env->hasError('note'))aria-invalid="true"@endif>{{ old('note') }}</textarea>
+      <p class="field__hint" id="request-note-hint">@t('groups.request_note_hint')</p>
+      @include('partials/field-error', ['field' => 'note'])
+    </div>
+    <div class="form-actions"><button class="btn btn--primary" type="submit">@icon('send') @t('groups.ask')</button></div>
+  </form>
+  @elseif ($standing->waitsUntil > 0)
+  <p>{{ $standing->state->value === 'removed' ? t('groups.removed_text') : t('groups.declined_text') }}</p>
+  @if ($standing->reason !== '')<blockquote class="registration__note" dir="auto">{{ $standing->reason }}</blockquote>@endif
+  @if (in_array($group->access->value, ['open', 'request'], true))<p class="subtle">{{ t_html('groups.wait_until', ['date' => date_only($standing->waitsUntil)]) }}</p>@endif
+  @elseif ($visitor->isGuest && in_array($group->access->value, ['open', 'request'], true))
+  <p>@t('groups.access_' . $group->access->value . '_hint') @t('groups.guests')</p>
+  <div class="cluster"><a class="btn btn--primary" href="{{ $loginUrl }}">@icon('log-in') @t('common.log_in')</a></div>
+  @else
+  <p>@t('groups.access_' . $group->access->value . '_hint')</p>
+  @endif
+</section>
+
+@if ($standing->canManage)
+<section class="card" id="requests" aria-labelledby="requests-title">
+  <div class="card__header"><h2 class="card__title" id="requests-title">@t('groups.requests') <span class="count">{{ number($requestCount) }}</span></h2></div>
+  @if ($requests === [])
+  <div class="empty"><span class="empty__icon">@icon('check-check')</span><strong>@t('groups.requests_none')</strong></div>
+  @else
+  <ul class="result-list" role="list">
+    @foreach ($requests as $entry)
+    <li class="result" data-request="{{ $entry['user']->id }}">
+      {{ avatar($entry['user'], 'm', link: true) }}
+      <div class="result__body">
+        <strong class="result__title">{{ user_link($entry['user']) }}</strong>
+        <div class="result__meta">
+          <span>{{ t_html('groups.asked_ago', ['time' => ago($entry['at'])]) }}</span>
+          <span>@t('common.joined') {{ date_only($entry['joined']) }}</span>
+          <span>@t('groups.message_count', ['count' => $entry['messages']])</span>
+        </div>
+        @if ($entry['note'] !== '')<blockquote class="registration__note" dir="auto">{{ $entry['note'] }}</blockquote>@endif
+        <div class="decision cluster">
+          <form method="post" action="{{ route('group.accept', ['id' => $group->id, 'userId' => $entry['user']->id]) }}">
+            @csrf
+            <button class="btn btn--primary" type="submit">@icon('check') @t('groups.accept')<span class="visually-hidden">: {{ $entry['user']->username }}</span></button>
+          </form>
+          <details class="decision__reject">
+            <summary class="btn">@icon('x') @t('groups.decline')<span class="visually-hidden">: {{ $entry['user']->username }}</span></summary>
+            <form class="form" method="post" action="{{ route('group.decline', ['id' => $group->id, 'userId' => $entry['user']->id]) }}">
+              @csrf
+              <div class="field">
+                <label class="field__label" for="decline-{{ $entry['user']->id }}">@t('groups.reason') <small>@t('common.optional')</small></label>
+                <input class="input" id="decline-{{ $entry['user']->id }}" name="reason" maxlength="{{ $reasonMax }}" aria-describedby="decline-hint-{{ $entry['user']->id }}">
+                <p class="field__hint" id="decline-hint-{{ $entry['user']->id }}">@t('groups.decline_hint')</p>
+              </div>
+              <button class="btn btn--danger" type="submit">@t('groups.decline_confirm')</button>
+            </form>
+          </details>
+        </div>
+      </div>
+    </li>
+    @endforeach
+  </ul>
+  @endif
+</section>
+
+<section class="card card__body" id="invite" aria-labelledby="invite-title">
+  <h2 class="card__title" id="invite-title">@t('groups.invite')</h2>
+  <p class="muted">@t('groups.invite_lead')</p>
+  <form class="form mt-4" method="post" action="{{ route('group.invite', ['id' => $group->id]) }}">
+    @csrf
+    <div class="form-row">
+      <div class="field">
+        <label class="field__label" for="username">@t('groups.member')</label>
+        <input class="input" id="username" name="username" maxlength="50" required autocomplete="off" spellcheck="false" data-member-name value="{{ old('username') }}" @if ($__env->hasError('username'))aria-invalid="true" aria-describedby="username-error"@endif>
+        @include('partials/field-error', ['field' => 'username'])
+      </div>
+      <div class="field">
+        <label class="field__label" for="invite-note">@t('groups.invite_note') <small>@t('common.optional')</small></label>
+        <input class="input" id="invite-note" name="note" maxlength="{{ $reasonMax }}" value="{{ old('note') }}">
+      </div>
+    </div>
+    <div class="form-actions"><button class="btn btn--primary" type="submit">@icon('mail') @t('groups.invite_submit')</button></div>
+  </form>
+  @if ($invitations !== [])
+  <h3 class="group-people__title">@t('groups.invitations')</h3>
+  <ul class="staff-list group-people" role="list">
+    @foreach ($invitations as $entry)
+    <li class="staff-list__item" data-invitation="{{ $entry['user']->id }}">
+      <span class="staff-list__avatar">{{ avatar($entry['user'], 's', link: true) }}</span>
+      <span class="staff-list__body"><span class="staff-list__name">{{ user_link($entry['user']) }}</span><span class="subtle small">{{ $entry['by'] !== null ? t_html('groups.invited_by', ['name' => user_link($entry['by']), 'time' => ago($entry['at'])]) : ago($entry['at']) }}</span></span>
+      <form method="post" action="{{ route('group.revoke', ['id' => $group->id, 'userId' => $entry['user']->id]) }}">@csrf<button class="btn btn--small btn--ghost" type="submit">@t('groups.revoke')<span class="visually-hidden">: {{ $entry['user']->username }}</span></button></form>
+    </li>
+    @endforeach
+  </ul>
+  @endif
+</section>
+@endif
+
+<section class="card card__body" aria-labelledby="leaders-title">
+  <h2 class="card__title" id="leaders-title">@t('groups.leaders')</h2>
+  @if ($leaders === [])
+  <p class="muted">@t('groups.leaders_none')</p>
+  @else
+  <ul class="staff-list group-people" role="list">
+    @foreach ($leaders as $leader)
+    <li class="staff-list__item">
+      <span class="staff-list__avatar">{{ avatar($leader, 'm', link: true) }}</span>
+      <span class="staff-list__body"><span class="staff-list__name">{{ user_link($leader) }}</span></span>
+      @if ($leader->id === $visitor->id)<form method="post" action="{{ route('group.step_down', ['id' => $group->id]) }}" data-confirm="@t('groups.step_down_confirm')">@csrf<button class="btn btn--small btn--ghost" type="submit">@t('groups.step_down')</button></form>@endif
+    </li>
+    @endforeach
+  </ul>
+  @endif
+</section>
+
+<section class="card card__body" aria-labelledby="members-title">
+  <h2 class="card__title" id="members-title">@t('common.members') <span class="count">{{ number($count) }}</span></h2>
+  @if (!$showsMembers)
+  <p class="muted">@t('groups.members_hidden')</p>
+  @elseif ($members === [])
+  <p class="muted">@t('groups.members_none')</p>
+  @else
+  <ul class="staff-list group-people" role="list" data-group-members>
+    @foreach ($members as $member)
+    <li class="staff-list__item" data-member="{{ $member['user']->id }}">
+      <span class="staff-list__avatar">{{ avatar($member['user'], 'm', link: true) }}</span>
+      <span class="staff-list__body">
+        <span class="staff-list__name">{{ user_link($member['user']) }}@if ($member['leads']) <span class="pill pill--accent">@t('groups.leader')</span>@endif</span>
+        @if ($member['title'] !== '')<span class="user-title" dir="auto">{{ $member['title'] }}</span>@endif
+      </span>
+      @if ($member['removable'])
+      <details class="decision__reject group-people__remove">
+        <summary class="btn btn--small btn--ghost">@icon('user-x') @t('groups.remove')<span class="visually-hidden">: {{ $member['user']->username }}</span></summary>
+        <form class="form" method="post" action="{{ route('group.remove', ['id' => $group->id, 'userId' => $member['user']->id]) }}">
+          @csrf
+          <div class="field">
+            <label class="field__label" for="remove-{{ $member['user']->id }}">@t('groups.reason') <small>@t('common.optional')</small></label>
+            <input class="input" id="remove-{{ $member['user']->id }}" name="reason" maxlength="{{ $reasonMax }}" aria-describedby="remove-hint-{{ $member['user']->id }}">
+            <p class="field__hint" id="remove-hint-{{ $member['user']->id }}">@t('groups.remove_hint')</p>
+          </div>
+          <button class="btn btn--danger" type="submit">@t('groups.remove_confirm')</button>
+        </form>
+      </details>
+      @endif
+    </li>
+    @endforeach
+  </ul>
+  @endif
+</section>
+@if ($showsMembers && $pages > 1)<div class="pager-bar">@include('partials/pagination', ['page' => $page, 'pages' => $pages, 'route' => 'group', 'params' => ['id' => $group->id, 'slug' => $group->slug()], 'query' => []])</div>@endif
+@endsection

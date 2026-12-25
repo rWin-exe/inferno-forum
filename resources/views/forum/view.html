@@ -1,0 +1,171 @@
+@extends('layouts/app')
+@section('title', $node->title . ($page > 1 ? ' · ' . t('common.page_x', ['page' => $page]) : ''))
+@section('description', $node->description)
+@push('head')
+@if ($feedUrl !== null)<link rel="alternate" type="application/atom+xml" title="@t('feeds.subscribe')" href="{{ $feedUrl }}">
+@endif
+@endpush
+@section('content')
+@include('partials/breadcrumbs', ['crumbs' => $crumbs])
+<div class="page-header">
+  <div class="page-header__main">
+    <h1>{{ $node->title }}</h1>
+    @if ($node->description !== '')<p class="page-header__description" dir="auto">{{ $node->description }}</p>@endif
+  </div>
+  <div class="page-header__actions">
+    @auth
+    <form method="post" action="{{ route('forum.mark-read', ['id' => $node->id]) }}">@csrf<button class="btn" type="submit">@icon('check-check') @t('forum.mark_read')</button></form>
+    @if ($ignoredBy === null)
+    @include('forum/_watch', ['node' => $node, 'forumWatch' => $forumWatch, 'category' => false, 'hasSubforums' => $hasSubforums])
+    @elseif ($ignoredBy->id === $node->id)
+    <form method="post" action="{{ route('forum.ignore', ['id' => $node->id]) }}" data-forum-ignore>@csrf<input type="hidden" name="ignore" value="0"><button class="btn" type="submit">@icon('eye') @t('forum.stop_ignoring')</button></form>
+    @endif
+    @endauth
+    @if ($feedUrl !== null)<a class="btn btn--ghost btn--icon" href="{{ $feedUrl }}" type="application/atom+xml" title="@t('feeds.subscribe')" aria-label="@t('feeds.subscribe')">@icon('rss')</a>@endif
+    @if ($canPost || $offersEarlyThread)
+    <a class="btn btn--primary" href="{{ route('thread.create', ['id' => $node->id]) }}">@icon('message-plus') {{ t($node->mode->startPhrase()) }}</a>
+    @elseif ($visitor->isGuest && $visitor->can(Permission::ViewThreads, $node->id))
+    <a class="btn btn--primary" href="{{ $loginUrl ?? route('login') }}">@icon('message-plus') {{ t($node->mode->startPhrase()) }}</a>
+    @endif
+  </div>
+</div>
+
+@if ($ignoredBy !== null)
+<div class="notice" data-forum-ignored>@icon('eye-off')<div class="notice__body">@if ($ignoredBy->id === $node->id)@t('forum.ignoring_forum')@else{{ t_html('forum.ignoring_with', ['forum' => new \Inferno\View\SafeHtml('<a href="' . e(route('forum', ['id' => $ignoredBy->id, 'slug' => $ignoredBy->slug])) . '">' . e($ignoredBy->title) . '</a>')]) }}@endif</div></div>
+@endif
+@if (!$node->allowPosting)
+<div class="notice notice--warning">@icon('lock')<div class="notice__body">@t('forum.posting_closed')</div></div>
+@endif
+@if ($scheduledCount > 0)
+<div class="notice" data-scheduled-notice>@icon('calendar-clock')<div class="notice__body">{{ t($scheduledOwn ? 'scheduled.forum_notice_own' : 'scheduled.forum_notice', ['count' => $scheduledCount]) }} <a href="{{ route('scheduled', [], ['forum' => $node->id]) }}">@t('scheduled.show')</a></div></div>
+@endif
+
+@if ($children !== [])
+<div class="mb-4">@include('forum/_node-rows', ['sections' => $children, 'posters' => $posters])</div>
+@endif
+
+@include('forum/_rules', ['node' => $node, 'open' => $mustAcceptRules])
+@if ($canViewThreads)
+@if ($ownThreadsOnly)
+<p class="notice">@icon('user-check')<span class="notice__body">{{ $visitor->isGuest ? t('forum.own_threads_only_guest') : t('forum.own_threads_only') }}</span></p>
+@endif
+<div class="pager-bar">
+  @include('partials/pagination', ['page' => $page, 'pages' => $pages, 'route' => 'forum', 'params' => ['id' => $node->id, 'slug' => $node->slug], 'query' => $sortQuery])
+  <span></span>
+</div>
+<div class="card thread-list-container">
+  <div class="list-header">
+    <span class="list-header__title">@if ($node->mode->hasArticles())@icon('book') @t('articles.count', ['count' => $total])@else@icon('messages') @t('forum.threads_count', ['count' => $total])@endif</span>
+    <form class="sort-form" method="get" action="{{ route('forum', ['id' => $node->id, 'slug' => $node->slug]) }}" data-autosubmit>
+      <label class="visually-hidden" for="sort">@t('common.sort_by')</label>
+      <select class="select" id="sort" name="sort">
+        @foreach ($sorts as $option)
+        <option value="{{ $option->value }}" @selected($sort === $option)>@t('forum.sort_' . $option->value)</option>
+        @endforeach
+      </select>
+      <label class="visually-hidden" for="dir">@t('common.sort_by')</label>
+      <select class="select" id="dir" name="dir">
+        <option value="desc" @selected($direction === SortDirection::Descending)>@t('common.descending')</option>
+        <option value="asc" @selected($direction === SortDirection::Ascending)>@t('common.ascending')</option>
+      </select>
+      @if ($prefixFilter > 0)<input type="hidden" name="prefix" value="{{ $prefixFilter }}">@endif
+      @if ($unsolvedFilter)<input type="hidden" name="unsolved" value="1">@endif
+      @if ($sortQuery['status'] ?? null)<input type="hidden" name="status" value="{{ $sortQuery['status'] }}">@endif
+      @foreach ($fieldFilter->query() as $name => $value)<input type="hidden" name="{{ $name }}" value="{{ $value }}">@endforeach
+      <noscript><button class="btn btn--small" type="submit">@t('common.go')</button></noscript>
+    </form>
+  </div>
+  @if ($suggestionFilter !== null)
+  <nav class="prefix-filter" aria-label="@t('suggestions.filter')">
+    @foreach (\Inferno\Forum\SuggestionFilter::cases() as $option)
+    @if ($option->value === 'mine' ? !$visitor->isGuest : in_array($option->value, ['active', 'all'], true) || $suggestionCounts === [] || $suggestionCounts[$option->value] > 0 || $suggestionFilter === $option)
+    <a href="{{ route('forum', ['id' => $node->id, 'slug' => $node->slug], [...array_diff_key($sortQuery, ['status' => 1]), ...($option->value === 'active' ? [] : ['status' => $option->value])]) }}" @class(['prefix-filter__all', 'is-active' => $suggestionFilter === $option]) @if ($suggestionFilter === $option)aria-current="true"@endif>@t('suggestions.filter_' . $option->value)@if (isset($suggestionCounts[$option->value])) <span class="count-pill">{{ compact_number($suggestionCounts[$option->value]) }}</span>@endif</a>
+    @endif
+    @endforeach
+  </nav>
+  @if ($votesLeft !== null)<p class="votes-left" data-votes-left>{{ t('suggestions.votes_left', ['left' => $votesLeft, 'limit' => $node->voteLimit]) }}</p>@endif
+  @endif
+  @if ($node->mode->hasQuestions())
+  <nav class="prefix-filter" aria-label="@t('questions.filter')">
+    <a href="{{ route('forum', ['id' => $node->id, 'slug' => $node->slug], array_diff_key($sortQuery, ['unsolved' => 1])) }}" @class(['prefix-filter__all', 'is-active' => !$unsolvedFilter]) @if (!$unsolvedFilter)aria-current="true"@endif>@t('questions.all_threads')</a>
+    <a href="{{ route('forum', ['id' => $node->id, 'slug' => $node->slug], [...$sortQuery, 'unsolved' => '1']) }}" @class(['prefix-filter__all', 'is-active' => $unsolvedFilter]) @if ($unsolvedFilter)aria-current="true"@endif>@icon('question') @t('questions.unsolved_filter')</a>
+  </nav>
+  @endif
+  @if ($prefixes !== [])
+  <nav class="prefix-filter" aria-label="@t('prefixes.filter')">
+    <a href="{{ route('forum', ['id' => $node->id, 'slug' => $node->slug], array_diff_key($sortQuery, ['prefix' => 1])) }}" @class(['prefix-filter__all', 'is-active' => $prefixFilter === 0]) @if ($prefixFilter === 0)aria-current="true"@endif>@t('prefixes.all')</a>
+    @foreach ($prefixes as $prefix)
+    <a href="{{ route('forum', ['id' => $node->id, 'slug' => $node->slug], [...$sortQuery, 'prefix' => $prefix->id]) }}" @class(['prefix-filter__option', 'is-active' => $prefixFilter === $prefix->id]) @if ($prefixFilter === $prefix->id)aria-current="true"@endif>{{ prefix_label($prefix->id) }}</a>
+    @endforeach
+  </nav>
+  @endif
+  @if ($fieldFilter->fields !== [])
+  @include('forum/_field-filter', ['filter' => $fieldFilter, 'query' => $sortQuery, 'node' => $node])
+  @endif
+  @if ($announced === [] && $waiting === [] && $stickies === [] && $threads === [])
+  <div class="empty">
+    <span class="empty__icon">@icon('message-plus')</span>
+    <strong>{{ match (true) {
+      $fieldFilter->isActive() => t('thread_fields.nothing_found'),
+      $unsolvedFilter => t('questions.no_unsolved'),
+      $prefixFilter > 0 => t('prefixes.no_threads'),
+      $node->mode->hasArticles() => t('articles.none_yet'),
+      $suggestionFilter === null => t('forum.no_threads'),
+      $suggestionFilter->value === 'mine' => t('suggestions.none_mine'),
+      $suggestionFilter->value === 'active' && ($suggestionCounts['all'] ?? 0) > 0 => t('suggestions.none_open'),
+      in_array($suggestionFilter->value, ['active', 'all'], true) => t('suggestions.none_yet'),
+      default => t('suggestions.none_with_status'),
+    } }}</strong>
+    @if ($fieldFilter->isActive())<a class="btn" href="{{ route('forum', ['id' => $node->id, 'slug' => $node->slug], array_diff_key($sortQuery, $fieldFilter->query())) }}">@t('thread_fields.reset')</a>
+    @elseif ($canPost || $offersEarlyThread)<a class="btn btn--primary" href="{{ route('thread.create', ['id' => $node->id]) }}">{{ t($node->mode->fixedType() === null ? 'forum.start_discussion' : $node->mode->startPhrase()) }}</a>@endif
+  </div>
+  @else
+  @if (!$node->mode->hasArticles() || $announced !== [] || $waiting !== [])
+  <ul @class(['thread-list', 'thread-list--selectable' => $bulkActions !== []]) role="list">
+    @foreach ($announced as $thread)
+      @include('forum/_thread-row', ['thread' => $thread, 'perPage' => $perPage, 'selectable' => false, 'isAnnouncement' => true, 'inForum' => $announcedFrom[$thread->nodeId] ?? null, 'facts' => $facts[$thread->id] ?? []])
+    @endforeach
+    @foreach ($waiting as $thread)
+      @include('forum/_thread-row', ['thread' => $thread, 'perPage' => $perPage, 'selectable' => false, 'voteBoxes' => $node->mode->hasSuggestions(), 'policy' => $policy, 'returnUrl' => $returnUrl, 'facts' => $facts[$thread->id] ?? []])
+    @endforeach
+    @if (!$node->mode->hasArticles())
+    @foreach ($stickies as $thread)
+      @include('forum/_thread-row', ['thread' => $thread, 'perPage' => $perPage, 'selectable' => $bulkActions !== [], 'voteBoxes' => $node->mode->hasSuggestions(), 'policy' => $policy, 'returnUrl' => $returnUrl, 'facts' => $facts[$thread->id] ?? []])
+    @endforeach
+    @foreach ($threads as $thread)
+      @include('forum/_thread-row', ['thread' => $thread, 'perPage' => $perPage, 'selectable' => $bulkActions !== [], 'voteBoxes' => $node->mode->hasSuggestions(), 'policy' => $policy, 'returnUrl' => $returnUrl, 'facts' => $facts[$thread->id] ?? []])
+    @endforeach
+    @endif
+  </ul>
+  @endif
+  @if ($node->mode->hasArticles() && ($stickies !== [] || $threads !== []))
+  <ul class="article-list" role="list">
+    @foreach ([...$stickies, ...$threads] as $thread)
+      @include('forum/_article-card', ['thread' => $thread, 'article' => $articles[$thread->id] ?? null, 'selectable' => $bulkActions !== [], 'facts' => $facts[$thread->id] ?? []])
+    @endforeach
+  </ul>
+  @endif
+  @endif
+</div>
+@if ($bulkActions !== [] && ($stickies !== [] || $threads !== []))
+@include('partials/bulk-bar', ['formId' => 'bulk-threads', 'action' => route('mod.threads'), 'actions' => $bulkActions, 'macros' => $bulkMacros, 'return' => $returnUrl, 'threadId' => 0, 'label' => t('moderation.selected_threads')])
+@endif
+<div class="pager-bar">
+  @include('partials/pagination', ['position' => 'bottom', 'page' => $page, 'pages' => $pages, 'route' => 'forum', 'params' => ['id' => $node->id, 'slug' => $node->slug], 'query' => $sortQuery])
+</div>
+@if ($experts !== [])
+<section class="card experts-card" aria-labelledby="experts-title">
+  <h2 class="experts-card__title" id="experts-title">@icon('award') @t('experts.forum_title')</h2>
+  <p class="subtle small">@t('experts.forum_lead')</p>
+  <ul class="experts-list" role="list">
+    @foreach ($experts as $expert)
+    <li class="experts-list__item">{{ avatar($expert['user'], 's', link: true) }}<span class="experts-list__who">{{ user_link($expert['user']) }}<span class="subtle small">{{ expert_record($expert['solutions'], $expert['votes']) }}</span></span></li>
+    @endforeach
+  </ul>
+</section>
+@endif
+@else
+<div class="notice" data-threads-hidden>@icon('lock')<div class="notice__body">@if ($visitor->isGuest)@t('forum.threads_hidden_guest') <a href="{{ $loginUrl ?? route('login') }}">@t('common.log_in')</a>@else@t('forum.threads_hidden_member')@endif</div></div>
+@endif
+@include('partials/readers', ['readers' => $readers, 'title' => t('forum.readers_forum')])
+@endsection

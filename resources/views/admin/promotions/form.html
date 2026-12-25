@@ -1,0 +1,32 @@
+@extends('admin/_layout')
+@section('title', $promotion ? $promotion->title : t('admin.add_promotion'))
+@section('heading', $promotion ? t('admin.edit_promotion', ['promotion' => $promotion->title]) : t('admin.add_promotion'))
+@section('admin')
+<form class="card settings-section form" method="post" action="{{ $promotion ? route('admin.promotions.edit', ['id' => $promotion->id]) : route('admin.promotions.create') }}">
+  @csrf
+  @if ($groups === [])
+  <div class="notice">@icon('info')<div class="notice__body">@t('admin.promotion_no_groups') <a href="{{ route('admin.groups.create') }}">@t('admin.promotion_create_group')</a></div></div>
+  @endif
+  <div class="form-row">
+    <div class="field"><label class="field__label" for="title">@t('admin.promotion_title')</label><input class="input" id="title" name="title" required maxlength="100" value="{{ old('title', $promotion?->title ?? '') }}">@include('partials/field-error', ['field' => 'title'])</div>
+    <div class="field">
+      <label class="field__label" for="group_id">@t('admin.promotion_group')</label>
+      @php($currentGroup = (int) old('group_id', $promotion?->groupId ?? 0))
+      <select class="select" id="group_id" name="group_id" required aria-describedby="group-hint">
+        <option value="">@t('admin.promotion_choose_group')</option>
+        @foreach ($groups as $groupId => $groupTitle)<option value="{{ $groupId }}" @selected($currentGroup === $groupId)>{{ $groupTitle }}</option>@endforeach
+      </select>
+      <p class="field__hint" id="group-hint">@t('admin.promotion_group_hint')</p>
+      @include('partials/field-error', ['field' => 'group_id'])
+    </div>
+  </div>
+  <fieldset class="field">
+    <legend class="field__label">@t('admin.trophy_requirements')</legend>
+    <p class="field__hint">@t('admin.promotion_criteria_hint')</p>
+    @include('partials/field-error', ['field' => 'min_messages'])
+    @include('admin/_criteria', ['criteria' => $promotion?->criteria, 'withTrophyPoints' => true])
+  </fieldset>
+  <label class="check"><input type="checkbox" name="is_active" value="1" @checked(old('is_active', $promotion?->isActive ?? true))><span class="check__text">@t('admin.promotion_active')<small>@t('admin.promotion_active_hint')</small></span></label>
+  <div class="form-actions"><a class="btn btn--ghost" href="{{ route('admin.promotions') }}">@t('common.cancel')</a><button class="btn btn--primary" type="submit">@t('common.save')</button></div>
+</form>
+@endsection

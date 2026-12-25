@@ -1,0 +1,16 @@
+{
+    "id": "example/welcome-wall",
+    "name": "Welcome wall",
+    "description": "Greets new members: a box on the start page, a badge next to their posts for their first two weeks, and a page listing everyone who joined lately.",
+    "version": "1.0.0",
+    "author": "Inferno Forum",
+    "namespace": "Example\\WelcomeWall\\",
+    "class": "Example\\WelcomeWall\\WelcomeWall",
+    "requires": {
+        "inferno": "^0.1",
+        "php": ">=8.6"
+    },
+    "hooks": {
+        "layout.head": "head"
+    }
+}

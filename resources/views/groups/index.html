@@ -1,0 +1,42 @@
+@extends('layouts/app')
+@section('title', t('groups.title'))
+@section('page_class', 'page--narrow')
+@section('content')
+<div class="page-header">
+  <div class="page-header__main">
+    <h1>@t('groups.title')</h1>
+    <p class="page-header__description">@t('groups.lead')</p>
+  </div>
+</div>
+@if ($groups === [])
+<div class="card"><div class="empty"><span class="empty__icon">@icon('users')</span><strong>@t('groups.none')</strong></div></div>
+@else
+<ul class="group-list" role="list">
+  @foreach ($groups as $group)
+  @php($standing = $standings[$group->id])
+  <li class="card group-card" data-group="{{ $group->id }}">
+    <div class="group-card__main">
+      <h2 class="group-card__title"><a href="{{ route('group', ['id' => $group->id, 'slug' => $group->slug()]) }}"><span @class(['username', 'username--' . $group->style => $group->style !== ''])>{{ $group->title }}</span></a></h2>
+      @include('groups/_pills', ['group' => $group, 'standing' => $standing])
+      @if ($html[$group->id] !== '')<p class="group-card__text">{{ message_excerpt($html[$group->id], 240) }}</p>@endif
+      <p class="group-card__meta">@t('common.members_count', ['count' => $counts[$group->id]])@if ($leaders[$group->id] !== []) · @t('groups.led_by') <span class="people-list">@foreach ($leaders[$group->id] as $leader)<span class="people-list__item">{{ user_link($leader) }}</span>@endforeach</span>@endif</p>
+    </div>
+    <div class="group-card__actions">
+      @if (isset($waiting[$group->id]))
+      <a class="btn btn--primary" href="{{ route('group', ['id' => $group->id, 'slug' => $group->slug()]) }}#requests">@icon('user-plus') @t('groups.requests_waiting', ['count' => $waiting[$group->id]])</a>
+      @endif
+      @if ($standing->canJoin)
+      <form method="post" action="{{ route('group.join', ['id' => $group->id]) }}">@csrf<button @class(['btn', 'btn--primary' => $standing->isInvited()]) type="submit">@icon('user-plus') {{ $standing->isInvited() ? t('groups.accept_invitation') : t('groups.join') }}<span class="visually-hidden">: {{ $group->title }}</span></button></form>
+      @endif
+      @if ($standing->isInvited())
+      <form method="post" action="{{ route('group.refuse', ['id' => $group->id]) }}">@csrf<button class="btn btn--ghost" type="submit">@t('groups.refuse_invitation')<span class="visually-hidden">: {{ $group->title }}</span></button></form>
+      @endif
+      @if ($standing->canRequest)
+      <a class="btn" href="{{ route('group', ['id' => $group->id, 'slug' => $group->slug()]) }}#joining">@icon('user-plus') @t('groups.ask')<span class="visually-hidden">: {{ $group->title }}</span></a>
+      @endif
+    </div>
+  </li>
+  @endforeach
+</ul>
+@endif
+@endsection

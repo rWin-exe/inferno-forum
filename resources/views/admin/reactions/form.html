@@ -1,0 +1,24 @@
+@extends('admin/_layout')
+@section('title', $reaction ? reaction_name($reaction) : t('reactions.add'))
+@section('heading', $reaction ? t('reactions.edit', ['name' => reaction_name($reaction)]) : t('reactions.add'))
+@section('actions')@if ($reaction !== null && $reaction->phrase === '')@include('admin/_translate', ['kind' => 'reaction', 'id' => $reaction->id])@endif @endsection
+@section('admin')
+<form class="card settings-section form" method="post" action="{{ $reaction ? route('admin.reactions.edit', ['id' => $reaction->id]) : route('admin.reactions.create') }}">
+  @csrf
+  <div class="form-row">
+    <div class="field"><label class="field__label" for="title">@t('reactions.name')</label><input class="input" id="title" name="title" required maxlength="{{ $maxTitle }}" value="{{ old('title', $reaction?->title ?? '') }}" @if ($reaction && $reaction->phrase !== '')aria-describedby="title-hint{{ $__env->hasError('title') ? ' title-error' : '' }}"@elseif ($__env->hasError('title'))aria-describedby="title-error"@endif @if ($__env->hasError('title'))aria-invalid="true"@endif>@if ($reaction && $reaction->phrase !== '')<p class="field__hint" id="title-hint">@t('reactions.builtin_hint', ['name' => reaction_name($reaction)])</p>@endif @include('partials/field-error', ['field' => 'title'])</div>
+    <div class="field"><label class="field__label" for="emoji">@t('reactions.emoji')</label><input class="input input--emoji" id="emoji" name="emoji" required maxlength="64" autocomplete="off" spellcheck="false" value="{{ old('emoji', $reaction?->emoji ?? '') }}" aria-describedby="emoji-hint{{ $__env->hasError('emoji') ? ' emoji-error' : '' }}" @if ($__env->hasError('emoji'))aria-invalid="true"@endif><p class="field__hint" id="emoji-hint">@t('reactions.emoji_hint')</p>@include('partials/field-error', ['field' => 'emoji'])</div>
+  </div>
+  <fieldset class="field">
+    <legend class="field__label">@t('reactions.weight')</legend>
+    @php($currentWeight = old('weight', $reaction?->weight() ?? 'positive'))
+    <div class="stack-s">
+      @foreach ($weights as $weight)
+      <label class="check"><input type="radio" name="weight" value="{{ $weight }}" @checked($currentWeight === $weight)><span class="check__text">@t('reactions.weight_' . $weight)<small>@t('reactions.weight_hint_' . $weight)</small></span></label>
+      @endforeach
+    </div>
+  </fieldset>
+  <div class="field"><label class="field__label" for="display_order">@t('admin.display_order')</label><input class="input input--short" id="display_order" name="display_order" type="number" min="0" value="{{ old('display_order', $reaction?->displayOrder ?? 100) }}" aria-describedby="display-order-hint"><p class="field__hint" id="display-order-hint">@t('reactions.order_hint')</p></div>
+  <div class="form-actions"><a class="btn btn--ghost" href="{{ route('admin.reactions') }}">@t('common.cancel')</a><button class="btn btn--primary" type="submit">@t('common.save')</button></div>
+</form>
+@endsection

@@ -1,0 +1,23 @@
+@extends('layouts/app')
+@section('title', t('example/welcome-wall::wall.page_title'))
+@section('content')
+<div class="page-header">
+  <div class="page-header__main">
+    <h1>@t('example/welcome-wall::wall.page_title')</h1>
+    <p class="page-header__description">@t('example/welcome-wall::wall.lead')</p>
+  </div>
+</div>
+@if ($entries === [])
+<div class="card empty"><span class="empty__icon">@icon('sparkles')</span><strong>@t('example/welcome-wall::wall.empty')</strong></div>
+@else
+<ul class="welcome-wall" role="list">
+  @foreach ($entries as $entry)
+  <li class="card welcome-wall__member">
+    {{ avatar($entry['member'], 'l', link: true) }}
+    {{ user_link($entry['member']) }}
+    <span class="subtle small">{{ ago($entry['joined_at']) }}</span>
+  </li>
+  @endforeach
+</ul>
+@endif
+@endsection

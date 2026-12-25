@@ -1,0 +1,9 @@
+@extends('emails/layout')
+@section('body')
+<p>@t('emails.greeting', ['name' => $name])</p>
+<p>@t('emails.registration_rejected_body', ['board' => $board_name])</p>
+@if ($reason !== '')
+<p>@t('emails.registration_rejected_reason', ['reason' => $reason])</p>
+@endif
+<p style="color:#8c837a;font-size:13px;">@t('emails.registration_rejected_free')</p>
+@endsection

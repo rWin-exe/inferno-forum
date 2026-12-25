@@ -1,0 +1,10 @@
+parameters:
+    level: 10
+    phpVersion: 80600
+    paths:
+        - src
+        - bin/inferno
+        - public/index.php
+        - database/migrations
+        - examples/extensions
+    tmpDir: storage/cache/phpstan

@@ -1,0 +1,10 @@
+@if ($post->reactionCounts !== [])
+<a class="reaction-summary" href="{{ route('post.reactions', ['id' => $post->id]) }}" data-reactions-list>
+  <span class="reaction-summary__emojis" aria-hidden="true">
+    @foreach ($post->topReactions(3) as $reactionId => $count)
+    <span>{{ $allReactions[$reactionId]->emoji ?? '❔' }}</span>
+    @endforeach
+  </span>
+  <span class="reaction-summary__names"><span class="visually-hidden">@t('posting.reactions'): </span>{{ reacted_by($post->totalReactions(), $mine, $names) }}</span>
+</a>
+@endif

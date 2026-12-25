@@ -1,0 +1,33 @@
+@extends('layouts/app')
+@section('title', t('members.staff_title'))
+@section('page_class', 'page--narrow')
+@section('content')
+<div class="page-header">
+  <div class="page-header__main">
+    <h1>@t('members.staff_title')</h1>
+    <p class="page-header__description">@t('members.staff_lead')</p>
+  </div>
+</div>
+@if ($groups === [])
+<div class="card"><p class="empty">@t('common.nothing_here')</p></div>
+@endif
+@foreach ($groups as $group)
+<section class="card staff-group" aria-labelledby="staff-group-{{ $group['id'] }}" data-staff-group="{{ $group['id'] }}">
+  <h2 class="staff-group__title" id="staff-group-{{ $group['id'] }}"><span @class(['username', 'username--' . $group['style'] => $group['style'] !== ''])>{{ $group['title'] }}</span> <span class="pill">{{ number(count($group['members'])) }}</span></h2>
+  <ul class="staff-list" role="list">
+    @foreach ($group['members'] as $member)
+    <li class="staff-list__item">
+      <span @class(['staff-list__avatar', 'online-dot' => $member['online']])>{{ avatar($member['user'], 'm', link: true) }}</span>
+      <span class="staff-list__body">
+        <span class="staff-list__name">{{ user_link($member['user']) }}@if ($member['online']) <span class="visually-hidden">(@t('members.staff_online'))</span>@endif</span>
+        @if ($member['title'] !== '')<span class="user-title" dir="auto">{{ $member['title'] }}</span>@endif
+      </span>
+      @if ($canMessage && $member['allows_conversations'] && $member['user']->id !== $visitor->id)
+      <a class="btn btn--small" href="{{ route('conversation.create', [], ['to' => $member['user']->username]) }}" aria-label="@t('conversations.start_with', ['name' => $member['user']->username])">@icon('mail') <span class="staff-list__action">@t('conversations.start')</span></a>
+      @endif
+    </li>
+    @endforeach
+  </ul>
+</section>
+@endforeach
+@endsection

@@ -1,0 +1,12 @@
+<form class="form" method="post" action="{{ route('post.report', ['id' => $post->id]) }}" data-report-form novalidate>
+  @csrf
+  <p class="muted">@t('moderation.report_lead')</p>
+  <div class="field">
+    <label class="field__label" for="report-reason-{{ $post->id }}">@t('common.reason')</label>
+    <textarea class="textarea" id="report-reason-{{ $post->id }}" name="reason" minlength="5" maxlength="2000" required>{{ old('reason') }}</textarea>
+    @include('partials/field-error', ['field' => 'reason'])
+  </div>
+  <div class="form-actions form-actions--end">
+    <button class="btn btn--primary" type="submit">@icon('flag') @t('posting.report')</button>
+  </div>
+</form>

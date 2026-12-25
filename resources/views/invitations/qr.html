@@ -1,0 +1,23 @@
+@extends('layouts/app')
+@section('title', t('invitations.qr_title', ['board' => $board['title']]))
+@section('page_class', 'page--form')
+@section('content')
+<div class="card auth-card invitation-sheet">
+  <div class="auth-card__header">
+    <h1>@t('invitations.qr_title', ['board' => $board['title']])</h1>
+    @if ($listed->creator !== null && !$listed->invitation->forBoard)<p>@t('invitations.from_member', ['name' => $listed->creator->username])</p>@endif
+  </div>
+  @if ($listed->state !== \Inferno\Invitation\InvitationState::Open)
+  <div class="notice notice--warning mb-4">@icon('alert-circle')<div class="notice__body">@t('invitations.lapsed_' . $listed->state->value)</div></div>
+  @endif
+  @if ($listed->invitation->note !== '')<p class="invitation-sheet__note" dir="auto">{{ $listed->invitation->note }}</p>@endif
+  <div class="qr-panel qr-panel--large">{{ $qr }}</div>
+  <p class="small">@t('invitations.qr_hint')</p>
+  <p class="invitation-sheet__link"><code>{{ $listed->url }}</code></p>
+  @if ($listed->invitation->expiresAt > 0)<p class="small subtle">@t('invitations.until', ['date' => datetime($listed->invitation->expiresAt)])</p>@endif
+  <div class="cluster cluster--center no-print">
+    <button class="btn btn--primary" type="button" data-print hidden>@icon('file') @t('invitations.print')</button>
+    <a class="btn" href="{{ $back }}">@icon('arrow-left') @t('invitations.title')</a>
+  </div>
+</div>
+@endsection

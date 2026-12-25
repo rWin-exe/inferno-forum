@@ -1,0 +1,48 @@
+@php($editing = $poll !== null)
+@php($newOptions = old('poll_options', []))
+@php($newOptions = is_array($newOptions) ? array_values($newOptions) : [])
+@php($oldExisting = old('poll_existing', []))
+<div class="field">
+  <label class="field__label" for="poll_question">@t('polls.question')</label>
+  <input class="input" id="poll_question" name="poll_question" maxlength="200" value="{{ old('poll_question', $poll->question ?? '') }}" @if ($__env->hasError('poll_question'))aria-invalid="true" aria-describedby="poll_question-error"@endif>
+  @include('partials/field-error', ['field' => 'poll_question'])
+</div>
+<fieldset class="field poll-fields__options" data-poll-options data-option-label="@t('polls.option')">
+  <legend class="field__label">@t('polls.options')</legend>
+  <p class="field__hint" id="poll-options-hint">@t('polls.options_hint', ['max' => 20])@if ($editing) @t('polls.remove_option_hint')@endif</p>
+  @if ($editing)
+  @foreach ($poll->options as $i => $option)
+  <input class="input" name="poll_existing[{{ $option->id }}]" value="{{ is_array($oldExisting) ? ($oldExisting[$option->id] ?? $option->label) : $option->label }}" maxlength="150" aria-label="@t('polls.option') {{ $i + 1 }}" aria-describedby="poll-options-hint">
+  @endforeach
+  @endif
+  @foreach (range(0, max($editing ? 0 : 3, count($newOptions) - 1)) as $i)
+  <input class="input" name="poll_options[]" value="{{ $newOptions[$i] ?? '' }}" maxlength="150" aria-label="@t('polls.option') {{ ($editing ? count($poll->options) : 0) + $i + 1 }}" aria-describedby="poll-options-hint" @if ($__env->hasError('poll_options') && $i === 0)aria-invalid="true"@endif>
+  @endforeach
+  <button type="button" class="btn btn--ghost btn--small" data-poll-add-option hidden>@icon('plus') @t('polls.add_option')</button>
+  @include('partials/field-error', ['field' => 'poll_options'])
+</fieldset>
+<div class="poll-fields__settings">
+  <div class="field">
+    <label class="check"><input type="checkbox" name="poll_multiple" value="1" @checked(old('poll_multiple', $editing && $poll->isMultipleChoice() ? '1' : '') === '1')><span class="check__text">@t('polls.allow_multiple')</span></label>
+    <label class="field__label field__label--sub" for="poll_max_choices">@t('polls.max_choices')</label>
+    <input class="input input--short" type="number" id="poll_max_choices" name="poll_max_choices" min="0" max="20" value="{{ old('poll_max_choices', $editing && $poll->maxChoices > 1 ? (string) $poll->maxChoices : '') }}" aria-describedby="poll_max_choices-hint">
+    <p class="field__hint" id="poll_max_choices-hint">@t('polls.max_choices_hint')</p>
+    @include('partials/field-error', ['field' => 'poll_max_choices'])
+  </div>
+  <div class="field">
+    <label class="check"><input type="checkbox" name="poll_change_vote" value="1" @checked(old('poll_change_vote', $editing && $poll->changeVote ? '1' : '') === '1')><span class="check__text">@t('polls.allow_change')</span></label>
+  </div>
+  <div class="field">
+    <label class="field__label" for="poll_results">@t('polls.results_visibility')</label>
+    @php($results = old('poll_results', $poll->results->value ?? 'always'))
+    <select class="select" id="poll_results" name="poll_results">
+      @foreach (['always', 'after_vote', 'after_close'] as $choice)<option value="{{ $choice }}" @selected($results === $choice)>@t('polls.results_option_' . $choice)</option>@endforeach
+    </select>
+  </div>
+  <div class="field">
+    <label class="field__label" for="poll_close_days">@t('polls.close_after')</label>
+    <input class="input input--short" type="number" id="poll_close_days" name="poll_close_days" min="0" max="365" value="{{ old('poll_close_days', '') }}" aria-describedby="poll_close_days-hint">
+    <p class="field__hint" id="poll_close_days-hint">{{ $editing ? t('polls.close_after_hint_edit') : t('polls.close_after_hint') }}@if ($editing && $poll->closeAt > 0) {{ t('polls.current_end', ['date' => datetime($poll->closeAt)]) }}@endif</p>
+    @include('partials/field-error', ['field' => 'poll_close_days'])
+  </div>
+</div>

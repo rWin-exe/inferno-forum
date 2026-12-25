@@ -1,0 +1,28 @@
+@extends('layouts/app')
+@section('title', t('featured.title'))
+@push('head')
+@if ($feedUrl !== null)<link rel="alternate" type="application/atom+xml" title="@t('feeds.subscribe')" href="{{ $feedUrl }}">
+@endif
+@endpush
+@section('content')
+<div class="page-header">
+  <div class="page-header__main">
+    <h1>@t('featured.title')</h1>
+    <p class="page-header__description">@t('featured.lead')</p>
+    @if ($leftOut !== [])@include('forum/_languages-left-out', ['leftOut' => $leftOut])@endif
+  </div>
+  @if ($feedUrl !== null)
+  <div class="page-header__actions"><a class="btn btn--ghost btn--icon" href="{{ $feedUrl }}" type="application/atom+xml" title="@t('feeds.subscribe')" aria-label="@t('feeds.subscribe')">@icon('rss')</a></div>
+  @endif
+</div>
+@if ($items === [])
+<div class="card empty"><span class="empty__icon">@icon('star')</span><strong>@t('featured.none')</strong><span class="muted">@t('featured.none_hint')</span></div>
+@else
+<ul class="featured-list featured-list--page" role="list">
+  @foreach ($items as $item)
+  @include('featured/_card', ['item' => $item, 'forum' => $tree->get($item['thread']->nodeId)])
+  @endforeach
+</ul>
+@if ($pages > 1)<div class="pager-bar">@include('partials/pagination', ['position' => 'bottom', 'page' => $page, 'pages' => $pages, 'route' => 'featured', 'params' => []])</div>@endif
+@endif
+@endsection

@@ -1,0 +1,105 @@
+@extends('admin/_layout')
+@section('title', t('system.title'))
+@section('heading', t('system.title'))
+@section('admin')
+<section class="card settings-section stack">
+  @if ($summary['problem'] > 0)
+  <div class="notice notice--danger" role="status">@icon('alert-circle')<div class="notice__body">@t('system.summary_problems', ['problems' => $summary['problem'], 'warnings' => $summary['warning']])</div></div>
+  @elseif ($summary['warning'] > 0)
+  <div class="notice notice--warning" role="status">@icon('info')<div class="notice__body">@t('system.summary_warnings', ['warnings' => $summary['warning']])</div></div>
+  @else
+  <div class="notice notice--success" role="status">@icon('check-circle')<div class="notice__body">@t('system.summary_ok')</div></div>
+  @endif
+  <p class="muted">@t('system.lead')</p>
+</section>
+
+@foreach ($groups as $title => $checks)
+<section class="card settings-section">
+  <h2 class="settings-section__title">{{ $title }}</h2>
+  <ul class="system-checks" role="list">
+    @foreach ($checks as $check)
+    @php($state = $check->state->value)
+    <li class="system-check system-check--{{ $state }}">
+      {{ icon(['ok' => 'check-circle', 'info' => 'info', 'warning' => 'alert-circle', 'problem' => 'alert-circle'][$state]) }}
+      <div class="system-check__body">
+        <p><span class="system-check__label">{{ $check->label }}</span> <span class="system-check__detail">{{ $check->detail }}</span></p>
+        @if ($check->hint !== '')<p class="system-check__hint">{{ $check->hint }}</p>@endif
+      </div>
+      <span class="system-check__state">@t('system.state_' . $state)</span>
+    </li>
+    @endforeach
+  </ul>
+</section>
+@endforeach
+
+<section class="card settings-section" id="tasks">
+  <h2 class="settings-section__title">@t('system.tasks_title')</h2>
+  <p class="settings-section__lead">@t('system.tasks_lead')</p>
+  <form method="post" action="{{ route('admin.system.tasks') }}">
+    @csrf
+    <button class="btn" type="submit" name="task" value="all">@icon('refresh') @t('system.tasks_run_all')</button>
+  </form>
+  @if ($cronAddress !== null)
+  <details class="stack schedule">
+    <summary>@t('system.schedule_title')</summary>
+    <p>@t('system.schedule_command')</p>
+    @include('partials/copy-value', ['id' => 'cron-command', 'value' => $cronCommand])
+    <p>@t('system.schedule_address')</p>
+    @include('partials/copy-value', ['id' => 'cron-address', 'value' => $cronAddress])
+    <p class="muted small">@t('system.schedule_address_hint')</p>
+  </details>
+  @endif
+  <div class="table-scroll"><table class="data-table system-tasks">
+    <thead><tr><th scope="col">@t('system.task')</th><th scope="col">@t('system.task_last')</th><th scope="col" class="num">@t('system.task_items')</th><th scope="col" class="num">@t('system.task_duration')</th><th scope="col"><span class="visually-hidden">@t('system.task_run')</span></th></tr></thead>
+    <tbody>
+    @foreach ($tasks as $key)
+    @php($last = $report[$key] ?? null)
+    <tr>
+      <th scope="row">@t('system.task_' . $key)</th>
+      <td>@if ($last === null)<span class="muted">@t('system.task_never')</span>@else{{ ago($last['at']) }}@if ($last['by']->value === 'hand') <span class="pill">@t('system.task_by_hand')</span>@elseif ($last['by']->value === 'visit') <span class="pill">@t('system.task_by_visit')</span>@endif@if ($last['failed']) <span class="pill pill--deleted">@t('system.task_failed')</span>@if ($last['error'] !== '')<span class="system-tasks__error">{{ $last['error'] }}</span>@endif@endif@endif</td>
+      <td class="num">{{ $last === null ? '—' : number($last['count']) }}</td>
+      <td class="num">{{ $last === null ? '—' : t('system.task_ms', ['ms' => $last['ms']]) }}</td>
+      <td class="num"><form method="post" action="{{ route('admin.system.tasks') }}">@csrf<button class="btn btn--small" type="submit" name="task" value="{{ $key }}" aria-label="@t('system.task_run_one', ['task' => t('system.task_' . $key)])">@t('system.task_run')</button></form></td>
+    </tr>
+    @endforeach
+    </tbody>
+  </table></div>
+</section>
+
+<section class="card settings-section" id="mail">
+  <h2 class="settings-section__title">@t('system.test_mail_title')</h2>
+  <p class="settings-section__lead">@t('system.test_mail_lead', ['address' => $mailAddress])</p>
+  @if ($mailLogged)<p class="muted small">@t('system.test_mail_log_hint', ['file' => $settingsFile])</p>@endif
+  <form method="post" action="{{ route('admin.system.test-mail') }}">@csrf<button class="btn" type="submit">@icon('mail') @t('system.test_mail_send')</button></form>
+</section>
+
+<section class="card settings-section">
+  <h2 class="settings-section__title">@t('system.log_title')</h2>
+  <p class="settings-section__lead">@t('system.log_lead')</p>
+  @if ($entries === [])
+  <p class="muted">@t('system.log_empty')</p>
+  @else
+  <ol class="log-entries" role="list">
+    @foreach ($entries as $entry)
+    <li class="log-entry">
+      <details>
+        <summary><span @class(['pill', 'pill--deleted' => $entry['level'] !== 'warning'])>@t('system.level_' . $entry['level'])</span> {{ ago($entry['time'], 'muted small') }}@if ($entry['count'] > 1) <span class="pill">@t('system.log_repeated', ['count' => $entry['count']])</span>@endif <span class="log-entry__message">{{ $entry['message'] }}</span></summary>
+        @if ($entry['context'] !== [])
+        <pre class="log-entry__context">{{ json_encode($entry['context'], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE) }}</pre>
+        @else
+        <p class="muted small">@t('system.log_no_details')</p>
+        @endif
+      </details>
+    </li>
+    @endforeach
+  </ol>
+  @endif
+</section>
+@if ($setupClosed)
+<section class="card settings-section">
+  <h2 class="settings-section__title">@t('setup.title')</h2>
+  <p class="settings-section__lead">@t('setup.open_lead')</p>
+  <form method="post" action="{{ route('admin.setup.open') }}">@csrf<button class="btn" type="submit">@icon('list-checks') @t('setup.open')</button></form>
+</section>
+@endif
+@endsection

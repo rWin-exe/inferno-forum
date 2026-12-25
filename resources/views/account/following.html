@@ -1,0 +1,28 @@
+@extends('account/_layout')
+@section('title', t('follow.title'))
+@section('settings')
+<div class="settings-section">
+  <p class="settings-section__lead">@t('follow.lead', ['max' => number($limit)])</p>
+  <nav class="tabs" aria-label="@t('follow.title')">
+    <a class="tabs__link" href="{{ route('account.following') }}" @if ($tab === 'following')aria-current="page"@endif>@icon('user-check') @t('follow.tab_following', ['count' => number($followingCount)])</a>
+    <a class="tabs__link" href="{{ route('account.following', [], ['tab' => 'followers']) }}" @if ($tab === 'followers')aria-current="page"@endif>@icon('users') @t('follow.tab_followers', ['count' => number($followerCount)])</a>
+  </nav>
+</div>
+@if ($members === [])
+<div class="empty"><span class="empty__icon">@icon($tab === 'followers' ? 'users' : 'user-check')</span><strong>{{ $tab === 'followers' ? t('follow.no_followers') : t('follow.none') }}</strong>@if ($tab === 'following')<p class="muted">@t('follow.feed_nobody_hint')</p>@endif</div>
+@else
+<ul class="ignored-list" role="list" data-follow-list="{{ $tab }}">
+  @foreach ($members as $entry)
+  <li class="ignored-list__item">
+    <span class="cluster cluster--tight">{{ avatar($entry['member'], 's') }} {{ user_link($entry['member']) }} <span class="subtle">@t('follow.since', ['date' => date_only($entry['since'])])</span></span>
+    @if ($tab === 'following')
+    <form method="post" action="{{ route('member.follow', ['id' => $entry['member']->id]) }}">@csrf<input type="hidden" name="follow" value="0"><input type="hidden" name="return" value="account"><button class="btn btn--small btn--ghost" type="submit" aria-label="@t('follow.unfollow_name', ['name' => $entry['member']->username])">@icon('user-x') @t('follow.unfollow')</button></form>
+    @elseif (!isset($followsBack[$entry['member']->id]))
+    <form method="post" action="{{ route('member.follow', ['id' => $entry['member']->id]) }}">@csrf<input type="hidden" name="follow" value="1"><input type="hidden" name="return" value="account"><button class="btn btn--small" type="submit" aria-label="@t('follow.follow_name', ['name' => $entry['member']->username])">@icon('user-plus') @t('follow.follow_back')</button></form>
+    @endif
+  </li>
+  @endforeach
+</ul>
+@if ($pages > 1)<div class="pager-bar">@include('partials/pagination', ['page' => $page, 'pages' => $pages, 'route' => 'account.following', 'params' => [], 'query' => ['tab' => $tab === 'followers' ? 'followers' : null]])</div>@endif
+@endif
+@endsection

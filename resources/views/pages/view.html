@@ -1,0 +1,18 @@
+@extends('layouts/app')
+@section('title', $text->title)
+@section('page_class', 'page--narrow')
+@section('content')
+<div class="page-header">
+  <div class="page-header__main">
+    <h1>{{ $text->title }}</h1>
+    <p class="page-header__description">@t('pages.updated', ['date' => date_only($text->updatedAt)])</p>
+  </div>
+  @if ($canEdit)
+  <div class="page-header__actions"><a class="btn" href="{{ route('admin.pages.edit', ['id' => $page->id], ['locale' => $text->locale]) }}">@icon('edit') @t('common.edit')</a></div>
+  @endif
+</div>
+@if ($preview)
+<p class="notice notice--warning">@icon('eye-off')<span class="notice__body">@t('pages.preview_notice')</span></p>
+@endif
+<article class="card card__body message-body" lang="{{ lang_tag($text->locale) }}" dir="{{ text_direction($text->locale) }}">{{ $html }}</article>
+@endsection

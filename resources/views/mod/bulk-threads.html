@@ -1,0 +1,84 @@
+@extends('layouts/app')
+@section('title', t('moderation.bulk_title_' . $action))
+@section('page_class', 'page--narrow')
+@section('content')
+<div class="page-header">
+  <div class="page-header__main">
+    <span class="pill pill--accent">@icon('shield') @t('common.moderation')</span>
+    <h1>{{ t('moderation.bulk_title_' . $action) }}</h1>
+    <p class="page-header__description">@t('moderation.bulk_threads_lead', ['count' => count($threads)])</p>
+  </div>
+</div>
+<form class="card card__body stack" method="post" action="{{ $formAction }}" novalidate>
+  @csrf
+  @if ($action === 'merge')
+  <fieldset class="field">
+    <legend class="field__label">@t('moderation.merge_into')</legend>
+    <ul class="bulk-list" role="list">
+      @foreach ($threads as $thread)
+      <li class="bulk-list__item">
+        <label class="check">
+          <input type="radio" name="target" value="{{ $thread->id }}" @checked(old('target', (string) $mergeDefault) === (string) $thread->id) @disabled($thread->state->value !== 'visible')>
+          <span class="check__text">
+            <strong>{{ prefix_label($thread->prefixId) }} {{ $thread->title }}</strong>
+            @if ($thread->state->value === 'moderated') <span class="pill pill--moderated">@t('forum.moderated')</span>@elseif ($thread->state->value === 'deleted') <span class="pill pill--deleted">@t('forum.deleted')</span>@endif
+            <span class="bulk-list__meta">{{ $forumTitles[$thread->nodeId] ?? '' }} · {{ $thread->username }} · {{ ago($thread->createdAt) }} · @t('forum.replies_count', ['count' => $thread->replyCount])</span>
+          </span>
+        </label>
+      </li>
+      @endforeach
+      <li class="bulk-list__item">
+        <label class="check"><input type="radio" name="target" value="other" @checked(old('target', $mergeDefault === 0 ? 'other' : '') === 'other')><span class="check__text"><strong>@t('moderation.another_thread')</strong></span></label>
+        <div class="bulk-list__fields field">
+          <label class="field__label" for="target-url">@t('moderation.thread_address')</label>
+          <input class="input" id="target-url" name="target_url" maxlength="500" value="{{ old('target_url', '') }}" aria-describedby="target-url-hint" @if ($__env->hasError('target_url'))aria-invalid="true"@endif>
+          <p class="field__hint" id="target-url-hint">@t('moderation.thread_address_hint')</p>
+          @include('partials/field-error', ['field' => 'target_url'])
+        </div>
+      </li>
+    </ul>
+    @include('partials/field-error', ['field' => 'target'])
+  </fieldset>
+  <p class="subtle small">@t('moderation.merge_hint')</p>
+  @else
+  <ul class="bulk-list" role="list">
+    @foreach ($threads as $thread)
+    <li class="bulk-list__item">
+      <strong>{{ prefix_label($thread->prefixId) }} {{ $thread->title }}</strong>
+      @if ($thread->state->value === 'moderated') <span class="pill pill--moderated">@t('forum.moderated')</span>@elseif ($thread->state->value === 'deleted') <span class="pill pill--deleted">@t('forum.deleted')</span>@endif
+      <span class="bulk-list__meta">{{ $forumTitles[$thread->nodeId] ?? '' }} · {{ $thread->username }} · {{ ago($thread->createdAt) }} · @t('forum.replies_count', ['count' => $thread->replyCount])</span>
+    </li>
+    @endforeach
+  </ul>
+  @endif
+
+  @if ($action === 'move')
+  <div class="field">
+    <label class="field__label" for="node-id">@t('moderation.move_to')</label>
+    <select class="select" id="node-id" name="node_id" required @if ($__env->hasError('node_id'))aria-invalid="true"@endif>
+      @foreach ($forums as $entry)
+      <option value="{{ $entry['node']->id }}" @disabled(!$entry['allowed']) @selected((int) old('node_id', '0') === $entry['node']->id)>{{ str_repeat('— ', $entry['depth']) }}{{ $entry['node']->title }}</option>
+      @endforeach
+    </select>
+    @include('partials/field-error', ['field' => 'node_id'])
+  </div>
+  @elseif ($action === 'delete')
+  <div class="field">
+    <label class="field__label" for="reason">@t('common.optional_reason')</label>
+    <input class="input" id="reason" name="reason" maxlength="255" value="{{ old('reason', '') }}">
+  </div>
+  @if ($canTell)
+  <label class="check"><input type="checkbox" name="tell_author" value="1" checked><span class="check__text">@t('moderation.tell_authors')</span></label>
+  @endif
+  @if ($canHardDelete)
+  <label class="check"><input type="checkbox" name="hard" value="1"><span class="check__text">@t('posting.hard_delete')</span></label>
+  @endif
+  @endif
+
+  @php($submitIcon = ['delete' => 'trash', 'merge' => 'git-merge'][$action] ?? 'move')
+  <div class="form-actions">
+    <a class="btn btn--ghost" href="{{ $return }}">@t('common.cancel')</a>
+    <button @class(['btn', 'btn--danger-solid' => $action === 'delete', 'btn--primary' => $action !== 'delete']) type="submit">{{ icon($submitIcon) }} {{ t('moderation.bulk_submit_' . $action) }}</button>
+  </div>
+</form>
+@endsection

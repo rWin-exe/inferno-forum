@@ -1,0 +1,5 @@
+# The addresses of these files change with their content (?v=…), so browsers may keep them.
+<IfModule mod_headers.c>
+    Header set Cache-Control "public, max-age=31536000, immutable"
+    Header set X-Content-Type-Options "nosniff"
+</IfModule>

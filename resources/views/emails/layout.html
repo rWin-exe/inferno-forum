@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="{{ lang_tag($locale ?? 'en') }}" dir="{{ text_direction($locale ?? 'en') }}">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>{{ $subject }}</title></head>
+<body style="margin:0;padding:24px;background:#f6f3ef;font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#2a2622;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center">
+<table role="presentation" width="560" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:14px;border:1px solid #e8e2db;">
+<tr><td style="padding:28px 32px 8px;font-size:18px;font-weight:700;color:#d4552b;">{{ $board['title'] ?? 'Inferno Forum' }}</td></tr>
+<tr><td style="padding:8px 32px 28px;font-size:15px;line-height:1.6;">@yield('body')</td></tr>
+</table>
+<p style="font-size:12px;color:#8c837a;margin-top:16px;">@t('emails.footer')</p>
+</td></tr></table>
+</body>
+</html>

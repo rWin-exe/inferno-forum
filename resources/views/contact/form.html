@@ -1,0 +1,64 @@
+@extends('layouts/app')
+@section('title', t('contact.title'))
+@section('page_class', 'page--form')
+@section('content')
+<div class="card auth-card">
+  <div class="auth-card__header">
+    <h1>@t('contact.title')</h1>
+    <p class="muted">@t('contact.lead')</p>
+  </div>
+  <form class="form" method="post" action="{{ route('contact.submit') }}" novalidate @if ($powChallenge !== '')data-pow="{{ $powChallenge }}" data-pow-bits="{{ $powBits }}"@endif>
+    @csrf
+    <input type="hidden" name="_form" value="{{ $formToken }}">
+    @if ($guest)
+    <div class="field">
+      <label class="field__label" for="name">@t('contact.name')</label>
+      <input class="input" id="name" name="name" type="text" autocomplete="name" required maxlength="{{ $limits['name'] }}" value="{{ old('name') }}" @if ($__env->hasError('name'))aria-invalid="true" aria-describedby="name-error"@endif>
+      @include('partials/field-error', ['field' => 'name'])
+    </div>
+    <div class="field">
+      <label class="field__label" for="email">@t('contact.email')</label>
+      <input class="input" id="email" name="email" type="email" autocomplete="email" required value="{{ old('email') }}" aria-describedby="email-hint" @if ($__env->hasError('email'))aria-invalid="true"@endif>
+      <p class="field__hint" id="email-hint">@t('contact.email_hint')</p>
+      @include('partials/field-error', ['field' => 'email'])
+    </div>
+    @else
+    <p class="muted" data-reply-to>@t('contact.member_reply_to', ['email' => $visitor->user->email ?? ''])</p>
+    @endif
+    <div class="field">
+      <label class="field__label" for="subject">@t('contact.subject')</label>
+      <input class="input" id="subject" name="subject" type="text" required maxlength="{{ $limits['subject'] }}" value="{{ old('subject') }}" @if ($__env->hasError('subject'))aria-invalid="true" aria-describedby="subject-error"@endif>
+      @include('partials/field-error', ['field' => 'subject'])
+    </div>
+    <div class="field">
+      <label class="field__label" for="message">@t('contact.message')</label>
+      <textarea class="textarea" id="message" name="message" rows="8" required maxlength="{{ $limits['message'] }}" aria-describedby="message-hint" @if ($__env->hasError('message'))aria-invalid="true"@endif>{{ old('message') }}</textarea>
+      <p class="field__hint" id="message-hint">@t('contact.message_hint', ['max' => $limits['message']])</p>
+      @include('partials/field-error', ['field' => 'message'])
+    </div>
+    @if ($powChallenge !== '')
+    <input type="hidden" name="pow_challenge" value="{{ $powChallenge }}">
+    <input type="hidden" name="pow" value="">
+    <noscript>
+      @if ($checkQuestion !== '')
+      <div class="field">
+        <label class="field__label" for="check_answer">{{ $checkQuestion }}</label>
+        <input class="input" id="check_answer" name="check_answer" autocomplete="off" required aria-describedby="check-answer-hint">
+        <p class="field__hint" id="check-answer-hint">@t('auth.check_question_hint')</p>
+        @include('partials/field-error', ['field' => 'check_answer'])
+      </div>
+      @else
+      <div class="notice notice--warning">@icon('alert-circle')<div class="notice__body">@t('contact.check_needs_js')</div></div>
+      @endif
+    </noscript>
+    @include('partials/field-error', ['field' => 'pow'])
+    @endif
+    <div class="visually-hidden" aria-hidden="true">
+      <label for="website">Website</label>
+      <input id="website" name="website" type="text" tabindex="-1" autocomplete="off">
+    </div>
+    <p class="field__hint" data-contact-privacy>@if ($retentionDays > 0)@t('contact.privacy', ['days' => $retentionDays])@else @t('contact.privacy_kept')@endif</p>
+    <button class="btn btn--primary btn--large btn--block" type="submit">@icon('send') @t('contact.send')</button>
+  </form>
+</div>
+@endsection

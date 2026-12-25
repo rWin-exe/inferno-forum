@@ -1,0 +1,36 @@
+@extends('admin/_layout')
+@section('title', t('admin.nav_trophies'))
+@section('heading', t('admin.nav_trophies'))
+@section('actions')
+<form method="post" action="{{ route('admin.trophies.award') }}">@csrf<button class="btn" type="submit">@icon('refresh') @t('admin.trophies_award_now')</button></form>
+<a class="btn btn--primary" href="{{ route('admin.trophies.create') }}">@icon('plus') @t('admin.add_trophy')</a>
+@endsection
+@section('admin')
+<p class="muted">@t('admin.trophies_lead')</p>
+@if ($trophies === [])
+<div class="card card__body center"><p class="muted">@t('admin.no_trophies')</p></div>
+@else
+<div class="card table-scroll">
+  <table class="data-table">
+    <thead><tr><th>@t('admin.trophy')</th><th>@t('admin.trophy_requirements')</th><th class="num">@t('trophies.points')</th><th class="num">@t('admin.trophy_holders')</th><th><span class="visually-hidden">@t('common.actions')</span></th></tr></thead>
+    <tbody>
+    @foreach ($trophies as $trophy)
+    @php($requirements = $trophy->criteria->describe(\Inferno\View\Runtime::translator()))
+    <tr>
+      <td><span class="cluster cluster--tight"><span class="trophy__badge trophy__badge--small prefix--{{ $trophy->style->value }}">{{ icon($trophy->icon) }}</span><strong dir="auto">{{ $trophy->title }}</strong>@if (!$trophy->isActive)<span class="pill">@t('admin.inactive')</span>@endif</span></td>
+      <td class="subtle">{{ $requirements === [] ? t('trophies.no_requirements') : implode(', ', $requirements) }}</td>
+      <td class="num">{{ number($trophy->points) }}</td>
+      <td class="num">{{ number($holders[$trophy->id] ?? 0) }}</td>
+      <td>
+        <div class="cluster">
+          <a class="btn btn--small" href="{{ route('admin.trophies.edit', ['id' => $trophy->id]) }}">@icon('edit') @t('common.edit')</a>
+          <form method="post" action="{{ route('admin.trophies.delete', ['id' => $trophy->id]) }}" data-confirm="@t('admin.trophy_delete_confirm')">@csrf<button class="btn btn--small btn--danger" type="submit" aria-label="@t('common.delete')">@icon('trash')</button></form>
+        </div>
+      </td>
+    </tr>
+    @endforeach
+    </tbody>
+  </table>
+</div>
+@endif
+@endsection

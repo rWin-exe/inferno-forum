@@ -1,0 +1,46 @@
+@extends('admin/_layout')
+@section('title', t('layout.blocks_title'))
+@section('heading', t('layout.blocks_title'))
+@section('admin')
+<p class="muted">@t('layout.blocks_lead')</p>
+@foreach ($places as $place => $blocks)
+<section class="card" id="place-{{ $place }}" aria-labelledby="place-{{ $place }}-title">
+  <div class="card__header"><h2 class="card__title" id="place-{{ $place }}-title">@t('layout.place_' . $place)</h2></div>
+  @if ($blocks === [])
+  <p class="card__body muted">@t('layout.place_empty')</p>
+  @else
+  <div class="table-scroll">
+    <table class="data-table">
+      <thead><tr><th>@t('layout.block')</th><th>@t('layout.audience')</th><th><span class="visually-hidden">@t('common.actions')</span></th></tr></thead>
+      <tbody>
+      @foreach ($blocks as $position => $block)
+      @php($title = $block->title !== '' ? $block->title : t('layout.kind_' . $block->kind->value))
+      <tr @class(['is-muted' => !$block->isActive])>
+        <td><strong dir="auto">{{ $title }}</strong>@if (!$block->isActive) <span class="pill">@t('layout.hidden')</span>@endif@if ($block->title !== '')<br><span class="subtle small">@t('layout.kind_' . $block->kind->value)</span>@endif</td>
+        <td>@t('layout.audience_' . $block->audience->value)</td>
+        <td>
+          <div class="cluster cluster--row">
+            @foreach (['up' => 'arrow-up', 'down' => 'arrow-down'] as $direction => $arrow)
+            <form method="post" action="{{ route('admin.blocks.move', ['id' => $block->id]) }}">@csrf<input type="hidden" name="direction" value="{{ $direction }}"><button class="btn btn--small btn--ghost" type="submit" aria-label="{{ t('layout.move_' . $direction, ['title' => $title]) }}" @disabled($position === ($direction === 'up' ? 0 : count($blocks) - 1))>@icon($arrow)</button></form>
+            @endforeach
+            <a class="btn btn--small" href="{{ route('admin.blocks.edit', ['id' => $block->id]) }}">@icon('edit') @t('common.edit')</a>
+            <form method="post" action="{{ route('admin.blocks.delete', ['id' => $block->id]) }}" data-confirm="{{ t($block->kind->value === 'text' ? 'layout.text_delete_confirm' : 'layout.block_delete_confirm', ['title' => $title]) }}">@csrf<button class="btn btn--small btn--danger" type="submit" aria-label="{{ t('layout.block_delete', ['title' => $title]) }}">@icon('trash')</button></form>
+          </div>
+        </td>
+      </tr>
+      @endforeach
+      </tbody>
+    </table>
+  </div>
+  @endif
+</section>
+@endforeach
+<section class="card settings-section" aria-labelledby="add-block">
+  <h2 class="settings-section__title" id="add-block">@t('layout.add_block')</h2>
+  <ul class="kind-list" role="list">
+    @foreach ($missing as $kind)
+    <li><a href="{{ route('admin.blocks.create', ['kind' => str_replace('_', '-', $kind->value)]) }}"><strong>@t('layout.kind_' . $kind->value)</strong></a> <span class="subtle small">@t('layout.kind_' . $kind->value . '_hint')</span></li>
+    @endforeach
+  </ul>
+</section>
+@endsection

@@ -1,0 +1,40 @@
+@extends('admin/_layout')
+@section('title', t('reactions.admin_title'))
+@section('heading', t('reactions.admin_title'))
+@section('actions')
+@if ($offered < $max)<a class="btn btn--primary" href="{{ route('admin.reactions.create') }}">@icon('plus') @t('reactions.add')</a>@endif
+@endsection
+@section('admin')
+<p class="muted">@t('reactions.admin_lead', ['max' => $max])</p>
+@error('reaction')<div class="notice notice--danger" role="alert">@icon('alert-circle')<div class="notice__body">{{ $message }}</div></div>@enderror
+<div class="card table-scroll">
+  <table class="data-table">
+    <thead><tr><th>@t('reactions.reaction')</th><th>@t('reactions.weight')</th><th class="num">@t('reactions.given')</th><th><span class="visually-hidden">@t('common.actions')</span></th></tr></thead>
+    <tbody>
+    @foreach ($reactions as $reaction)
+    @php($name = reaction_name($reaction))
+    @php($given = $uses[$reaction->id] ?? 0)
+    <tr @class(['is-muted' => !$reaction->isActive])>
+      <td><span class="cluster cluster--tight"><span class="reaction-emoji reaction-emoji--large" aria-hidden="true">{{ $reaction->emoji }}</span><strong>{{ $name }}</strong>@if (!$reaction->isActive)<span class="pill">@t('reactions.retired_pill')</span>@endif</span></td>
+      <td>@t('reactions.weight_' . $reaction->weight())</td>
+      <td class="num">{{ number($given) }}</td>
+      <td>
+        <div class="cluster">
+          <a class="btn btn--small" href="{{ route('admin.reactions.edit', ['id' => $reaction->id]) }}" aria-label="@t('reactions.edit', ['name' => $name])">@icon('edit') @t('common.edit')</a>
+          @if ($reaction->isActive)
+          @if ($offered > 1)<form method="post" action="{{ route('admin.reactions.retire', ['id' => $reaction->id]) }}">@csrf<button class="btn btn--small" type="submit" aria-label="@t('reactions.retire_named', ['name' => $name])">@icon('archive') @t('reactions.retire')</button></form>@endif
+          @elseif ($offered < $max)
+          <form method="post" action="{{ route('admin.reactions.restore', ['id' => $reaction->id]) }}">@csrf<button class="btn btn--small" type="submit" aria-label="@t('reactions.restore_named', ['name' => $name])">@icon('refresh') @t('reactions.restore')</button></form>
+          @endif
+          @if ($given === 0 && (!$reaction->isActive || $offered > 1))
+          <form method="post" action="{{ route('admin.reactions.delete', ['id' => $reaction->id]) }}" data-confirm="@t('reactions.delete_confirm', ['name' => $name])">@csrf<button class="btn btn--small btn--danger" type="submit" aria-label="@t('reactions.delete', ['name' => $name])">@icon('trash')</button></form>
+          @endif
+        </div>
+      </td>
+    </tr>
+    @endforeach
+    </tbody>
+  </table>
+</div>
+<p class="subtle">@t('reactions.admin_footnote')</p>
+@endsection

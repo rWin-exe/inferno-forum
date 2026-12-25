@@ -1,0 +1,15 @@
+@extends('emails/layout')
+@section('body')
+<p>@t('emails.greeting', ['name' => $name])</p>
+<p>@t('emails.api_key_created_body', ['board' => $board_name])</p>
+<table role="presentation" style="margin:0 0 16px;border-collapse:collapse;">
+  <tr><td style="padding:3px 16px 3px 0;color:#8c837a;">@t('emails.api_key_created_name')</td><td style="padding:3px 0;font-weight:600;">{{ $key_name }}</td></tr>
+  <tr><td style="padding:3px 16px 3px 0;color:#8c837a;">@t('emails.api_key_created_scopes')</td><td style="padding:3px 0;">{{ implode(', ', array_map(static fn ($scope) => t('api.scope_' . $scope), $scopes)) }}</td></tr>
+  <tr><td style="padding:3px 16px 3px 0;color:#8c837a;">@t('emails.sign_in_device')</td><td style="padding:3px 0;">{{ device($user_agent) }}</td></tr>
+  <tr><td style="padding:3px 16px 3px 0;color:#8c837a;">@t('emails.sign_in_ip')</td><td style="padding:3px 0;">{{ $ip !== '' ? $ip : '—' }}</td></tr>
+  <tr><td style="padding:3px 16px 3px 0;color:#8c837a;">@t('emails.sign_in_time')</td><td style="padding:3px 0;">{{ datetime($at, 'long') }} ({{ \Inferno\View\Runtime::timezone()->getName() }})</td></tr>
+</table>
+<p>@t('emails.sign_in_if_you')</p>
+<p>@t('emails.api_key_created_if_not')</p>
+<p><a href="{{ $keys_url }}" style="display:inline-block;padding:12px 22px;background:#d4552b;color:#ffffff;border-radius:10px;text-decoration:none;font-weight:600;">@t('emails.api_key_created_button')</a></p>
+@endsection

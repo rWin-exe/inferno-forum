@@ -1,0 +1,22 @@
+@extends('emails/layout')
+@section('body')
+<p>@t('emails.greeting', ['name' => $recipient])</p>
+<p>{{ $frequency === 'daily' ? t('emails.digest_intro_daily') : t('emails.digest_intro_weekly') }}</p>
+@if ($replies !== [])
+<p style="font-weight:700;margin:20px 0 6px;">@t('emails.digest_replies')</p>
+<ul style="padding-{{ text_start($locale ?? 'en') }}:18px;margin:0;">
+@foreach ($replies as $item)
+<li style="margin:4px 0;"><a href="{{ $item['url'] }}">{{ $item['title'] }}</a> – @t('emails.digest_new_posts', ['count' => $item['count'], 'name' => $item['last']])</li>
+@endforeach
+</ul>
+@endif
+@if ($threads !== [])
+<p style="font-weight:700;margin:20px 0 6px;">@t('emails.digest_threads')</p>
+<ul style="padding-{{ text_start($locale ?? 'en') }}:18px;margin:0;">
+@foreach ($threads as $item)
+<li style="margin:4px 0;"><a href="{{ $item['url'] }}">{{ $item['title'] }}</a> – @t('emails.digest_thread_by', ['name' => $item['author'], 'forum' => $item['forum']])</li>
+@endforeach
+</ul>
+@endif
+<p style="color:#8c837a;font-size:13px;margin-top:24px;">@t('emails.digest_footer', ['url' => $settingsUrl])</p>
+@endsection

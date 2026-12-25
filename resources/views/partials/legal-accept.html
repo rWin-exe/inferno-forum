@@ -1,0 +1,12 @@
+@if ($legal !== [])
+@foreach ($legal as $kind => $document)<input type="hidden" name="legal_version[{{ $kind }}]" value="{{ $document->version }}">@endforeach
+<div class="field">
+  <label class="check"><input type="checkbox" name="accept_legal" value="1" required aria-describedby="legal-links" @if ($__env->hasError('accept_legal'))aria-invalid="true"@endif><span class="check__text">{{ isset($legal['terms'], $legal['privacy']) ? t('legal.register_both') : (isset($legal['terms']) ? t('legal.register_terms') : t('legal.register_privacy')) }}</span></label>
+  <p class="field__hint" id="legal-links">@t('legal.read_documents')
+    @if (isset($legal['terms']))<a href="{{ route('legal.terms') }}" target="_blank">@t('legal.title_terms')<span class="visually-hidden"> @t('common.opens_in_new_tab')</span></a>@endif
+    @if (isset($legal['terms'], $legal['privacy'])) · @endif
+    @if (isset($legal['privacy']))<a href="{{ route('legal.privacy') }}" target="_blank">@t('legal.title_privacy')<span class="visually-hidden"> @t('common.opens_in_new_tab')</span></a>@endif
+  </p>
+  @include('partials/field-error', ['field' => 'accept_legal'])
+</div>
+@endif

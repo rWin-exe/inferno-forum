@@ -1,0 +1,50 @@
+@extends('admin/_layout')
+@section('title', $item !== null ? t('layout.edit_link') : t('layout.add_link'))
+@section('heading', ($item !== null ? t('layout.edit_link') : t('layout.add_link')) . ' · ' . t('layout.menu_' . $place->value))
+@section('actions')@if ($item !== null && $item->title !== '')@include('admin/_translate', ['kind' => 'menu', 'id' => $item->id])@endif @endsection
+@section('admin')
+<form class="card settings-section form" method="post" action="{{ $item !== null ? route('admin.menus.edit', ['id' => $item->id]) : route('admin.menus.create', ['place' => $place->value]) }}">
+  @csrf
+  @if ($item === null)
+  <div class="field">
+    <label class="field__label" for="standard">@t('layout.leads_to')</label>
+    <select class="select" id="standard" name="standard" aria-describedby="standard-hint">
+      <option value="">@t('layout.own_address')</option>
+      @foreach ($standards as $standard)<option value="{{ $standard->value }}" @selected(old('standard') === $standard->value)>@t($standard->phrase())</option>@endforeach
+    </select>
+    <p class="field__hint" id="standard-hint">@t('layout.standard_hint')</p>
+    @include('partials/field-error', ['field' => 'standard'])
+  </div>
+  @elseif ($item->standard !== null)
+  <p>@t('layout.leads_to'): <strong>@t($item->standard->phrase())</strong></p>
+  @endif
+  @if ($item === null || $item->standard === null)
+  <div class="field">
+    <label class="field__label" for="url">@t('layout.address')</label>
+    <input class="input" id="url" name="url" maxlength="500" inputmode="url" dir="ltr" value="{{ old('url', $item->url ?? '') }}" placeholder="https://" aria-describedby="url-hint" @if ($__env->hasError('url'))aria-invalid="true"@endif>
+    <p class="field__hint" id="url-hint">@t('layout.address_hint')</p>
+    @include('partials/field-error', ['field' => 'url'])
+  </div>
+  @endif
+  <div class="field">
+    <label class="field__label" for="title">@t('layout.link_title')</label>
+    <input class="input" id="title" name="title" maxlength="60" value="{{ old('title', $item->title ?? '') }}" aria-describedby="title-hint" @if ($__env->hasError('title'))aria-invalid="true"@endif>
+    <p class="field__hint" id="title-hint">@t('layout.link_title_hint')</p>
+    @include('partials/field-error', ['field' => 'title'])
+  </div>
+  @if ($place->value === 'main')
+  <fieldset class="field">
+    <legend class="field__label">@t('admin.icon')</legend>
+    @php($currentIcon = old('icon', $item->icon ?? ''))
+    <div class="cluster">
+      <label class="check"><input type="radio" name="icon" value="" @checked($currentIcon === '')><span class="check__text">@t('layout.icon_default')</span></label>
+      @foreach ($icons as $icon)
+      <label class="icon-choice"><input type="radio" name="icon" value="{{ $icon }}" @checked($currentIcon === $icon)><span class="icon-choice__box">{{ icon($icon, '', $icon) }}</span></label>
+      @endforeach
+    </div>
+  </fieldset>
+  @endif
+  @include('admin/_audience', ['audiences' => $audiences, 'current' => $item?->audience->value ?? 'everyone', 'active' => $item->isActive ?? true])
+  <div class="form-actions"><a class="btn btn--ghost" href="{{ route('admin.menus') }}">@t('common.cancel')</a><button class="btn btn--primary" type="submit">@t('common.save')</button></div>
+</form>
+@endsection

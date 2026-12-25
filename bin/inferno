@@ -1,0 +1,19 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+require dirname(__DIR__) . '/src/needs.php';
+require dirname(__DIR__) . '/src/autoload.php';
+
+$env = getenv('INFERNO_ENV');
+try {
+    $app = new Inferno\Kernel\Application(dirname(__DIR__), is_string($env) && $env !== '' ? ['app' => ['env' => $env]] : []);
+} catch (Inferno\Kernel\ConfigurationException $e) {
+    fwrite(STDERR, 'Inferno Forum cannot start: ' . $e->getMessage() . PHP_EOL);
+    exit(1);
+}
+$app->container->get(Inferno\Kernel\ErrorHandler::class)->register();
+// Written so that older versions of PHP can read this file as far as the line that turns them away.
+$console = new Inferno\Console\ConsoleApplication($app);
+exit($console->run(Inferno\Support\Value::strings($_SERVER['argv'] ?? null)));

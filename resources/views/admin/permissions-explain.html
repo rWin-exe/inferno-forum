@@ -1,0 +1,90 @@
+@extends('admin/_layout')
+@section('title', t('admin.explain_title'))
+@section('heading', t('admin.explain_title'))
+@section('admin')
+<form class="card settings-section form" method="get" action="{{ route('admin.permissions.explain') }}">
+  <p class="settings-section__lead">@t('admin.explain_lead')</p>
+  <fieldset class="field">
+    <legend class="field__label">@t('admin.explain_who')</legend>
+    <div class="cluster">
+      <label class="check"><input type="radio" name="who" value="guest" @checked($who === 'guest')><span class="check__text">@t('admin.explain_guests')</span></label>
+      <label class="check"><input type="radio" name="who" value="group" @checked($who === 'group')><span class="check__text">@t('admin.explain_group')</span></label>
+      <label class="check"><input type="radio" name="who" value="member" @checked($who === 'member')><span class="check__text">@t('admin.explain_member')</span></label>
+    </div>
+  </fieldset>
+  <div class="form-row">
+    <div class="field">
+      <label class="field__label" for="explain-group">@t('admin.explain_group')</label>
+      <select class="select" id="explain-group" name="group">@foreach ($groups as $id => $title)<option value="{{ $id }}" @selected($groupId === $id)>{{ $title }}</option>@endforeach</select>
+    </div>
+    <div class="field">
+      <label class="field__label" for="explain-member">@t('admin.explain_member')</label>
+      <input class="input" id="explain-member" name="member" value="{{ $memberName }}" autocomplete="off" @if ($error !== null)aria-invalid="true" aria-describedby="explain-member-error"@endif>
+      @if ($error !== null)<p class="field__error" id="explain-member-error">{{ $error }}</p>@endif
+    </div>
+  </div>
+  <div class="form-row">
+    <div class="field">
+      <label class="field__label" for="explain-node">@t('admin.explain_where')</label>
+      <select class="select" id="explain-node" name="node"><option value="0">@t('admin.explain_board_wide')</option>@foreach ($forums as $entry)<option value="{{ $entry['node']->id }}" @selected($node !== null && $node->id === $entry['node']->id)>{{ str_repeat('— ', $entry['depth']) }}{{ $entry['node']->title }}</option>@endforeach</select>
+    </div>
+    <div class="field">
+      <label class="field__label" for="explain-permission">@t('admin.explain_what')</label>
+      <select class="select" id="explain-permission" name="permission">
+        <option value="">@t('admin.explain_all')</option>
+        @foreach ($categories as $category => $perms)
+        <optgroup label="@t('admin.perm_category_' . $category)">@foreach ($perms as $perm)<option value="{{ $perm->value }}" @selected($permission === $perm)>@t('admin.perm_' . str_replace('.', '_', $perm->value))</option>@endforeach</optgroup>
+        @endforeach
+      </select>
+    </div>
+  </div>
+  <div class="form-actions"><button class="btn btn--primary" type="submit">@icon('search') @t('admin.explain_submit')</button></div>
+</form>
+
+@if ($trace !== null && $verdict !== null)
+<section class="card settings-section" aria-labelledby="explain-result">
+  <h2 class="settings-section__title" id="explain-result">@t('admin.perm_' . str_replace('.', '_', $trace->permission->value))@if ($node !== null && $trace->permission->scope()->name === 'Node') <span class="muted">· {{ $node->title }}</span>@endif</h2>
+  <p class="explain-verdict" data-explain-verdict="{{ $trace->allowed ? 'allowed' : 'denied' }}">@if ($trace->allowed)<span class="pill pill--success">@icon('check') @t('admin.explain_yes')</span>@else<span class="pill pill--deleted">@icon('x') @t('admin.explain_no')</span>@endif {{ t($verdict[0], $verdict[1]) }}</p>
+  @if ($conditions !== [])
+  <ul class="explain-conditions" role="list">
+    @foreach ($conditions as $condition)<li class="notice notice--warning">@icon('alert-circle')<div class="notice__body">{{ t('admin.' . $condition['key'], $condition['arguments']) }}</div></li>@endforeach
+  </ul>
+  @endif
+  <div class="table-scroll">
+    <table class="data-table explain-table">
+      <caption class="visually-hidden">@t('admin.explain_levels')</caption>
+      <thead><tr><th scope="col">@t('admin.explain_group')</th>@foreach ($trace->steps[array_key_first($trace->steps)] ?? [] as $step)<th scope="col">{{ $step['node'] === 0 ? t('admin.explain_board_wide') : ($nodeTitles[$step['node']] ?? $step['node']) }}</th>@endforeach<th scope="col">@t('admin.explain_result')</th></tr></thead>
+      <tbody>
+      @foreach ($trace->steps as $groupId => $steps)
+      <tr>
+        <th scope="row">{{ $groups[$groupId] ?? $groupId }}</th>
+        @foreach ($steps as $step)
+        <td>@if ($step['own'] !== null)<strong>@t('admin.value_' . strtolower($step['own']->name))</strong>@else<span class="muted">@t('admin.value_unset')</span>@endif @if ($step['own'] === null || $step['own'] !== $step['result'])<small class="subtle">@icon('arrow-right') @if ($step['result'] !== null)@t('admin.value_' . strtolower($step['result']->name))@else @t('admin.value_unset')@endif</small>@endif</td>
+        @endforeach
+        <td>@if ($trace->results[$groupId] === null)<span class="muted">@t('admin.value_unset')</span>@else<strong>@t('admin.value_' . strtolower($trace->results[$groupId]->name))</strong>@endif</td>
+      </tr>
+      @endforeach
+      </tbody>
+    </table>
+  </div>
+  <p class="muted small">@t('admin.explain_rules')</p>
+  @if ($who !== 'member')
+  <form method="post" action="{{ route('admin.view-as') }}">@csrf<input type="hidden" name="group" value="{{ $who === 'guest' ? 'guest' : $groupId }}"><button class="btn" type="submit">@icon('eye') @t('view_as.start', ['group' => $who === 'guest' ? ($groups[1] ?? '') : ($groups[$groupId] ?? '')])</button></form>
+  @endif
+</section>
+@endif
+
+@if ($overview !== [])
+<section class="card settings-section" aria-labelledby="explain-overview">
+  <h2 class="settings-section__title" id="explain-overview">@if ($node !== null)@t('admin.explain_overview_forum', ['forum' => $node->title])@else @t('admin.explain_overview_board')@endif</h2>
+  @foreach ($overview as $category => $rows)
+  <h3 class="explain-category">@t('admin.perm_category_' . $category)</h3>
+  <ul class="explain-overview" role="list">
+    @foreach ($rows as [$perm, $allowed])
+    <li><a href="{{ route('admin.permissions.explain', [], [...$query, 'permission' => $perm->value]) }}">@t('admin.perm_' . str_replace('.', '_', $perm->value))</a> @if ($allowed)<span class="pill pill--success">@t('admin.explain_yes')</span>@else<span class="pill">@t('admin.explain_no')</span>@endif</li>
+    @endforeach
+  </ul>
+  @endforeach
+</section>
+@endif
+@endsection

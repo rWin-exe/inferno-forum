@@ -1,0 +1,29 @@
+@php($done = count(array_filter($steps, static fn (\Inferno\Admin\SetupStep $step): bool => $step->done)))
+@php($complete = $done === count($steps))
+<section class="card setup" aria-labelledby="setup-title">
+  <div class="card__header">
+    <h2 class="card__title" id="setup-title">@icon('list-checks') @t('setup.title')</h2>
+    <form method="post" action="{{ route('admin.setup.close') }}">@csrf<button @class(['btn', 'btn--small', 'btn--primary' => $complete]) type="submit">@t('setup.close')</button></form>
+  </div>
+  <div class="card__body stack">
+    <div class="setup__progress">
+      <p><label for="setup-progress">@t('setup.progress', ['done' => $done, 'total' => count($steps)])</label> <span class="muted">@t($complete ? 'setup.complete' : 'setup.lead')</span></p>
+      <progress id="setup-progress" class="progress-bar" max="{{ count($steps) }}" value="{{ $done }}">{{ $done }} / {{ count($steps) }}</progress>
+    </div>
+    <ul class="setup__steps" role="list">
+      @foreach ($steps as $step)
+      @php($title = t('setup.' . $step->key))
+      <li @class(['setup-step', 'setup-step--done' => $step->done])>
+        {{ icon($step->done ? 'check-circle' : 'circle') }}
+        <div class="setup-step__body">
+          <p class="setup-step__title"><span class="visually-hidden">@t($step->done ? 'setup.is_done' : 'setup.is_open')</span> <a href="{{ route($step->route, [], [], $step->fragment) }}">{{ $title }}</a>@if ($step->byHand) <span class="pill">@t('setup.by_hand')</span>@endif</p>
+          @if (!$step->done)<p class="setup-step__hint">@t('setup.' . $step->key . '_hint')</p>@endif
+        </div>
+        @if ($step->canTick && (!$step->done || $step->byHand))
+        <form method="post" action="{{ route('admin.setup.tick', ['step' => $step->key]) }}">@csrf<button class="btn btn--small btn--ghost" type="submit" name="done" value="{{ $step->done ? 0 : 1 }}" aria-label="@t($step->done ? 'setup.untick_step' : 'setup.tick_step', ['step' => $title])">@t($step->done ? 'setup.untick' : 'setup.tick')</button></form>
+        @endif
+      </li>
+      @endforeach
+    </ul>
+  </div>
+</section>

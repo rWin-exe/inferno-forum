@@ -1,0 +1,6 @@
+{
+  // The service worker runs without a page, so it is checked on its own.
+  "extends": "../../jsconfig.json",
+  "compilerOptions": { "lib": ["es2023", "webworker"] },
+  "include": ["sw.js", "types/worker.d.ts"]
+}

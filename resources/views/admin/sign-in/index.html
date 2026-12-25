@@ -1,0 +1,32 @@
+@extends('admin/_layout')
+@section('title', t('oidc.admin_title'))
+@section('heading', t('oidc.admin_title'))
+@section('admin')
+<p class="muted">@t('oidc.admin_lead')</p>
+@if ($providers !== [])
+<div class="card table-scroll">
+  <table class="data-table">
+    <thead><tr><th>@t('oidc.admin_name')</th><th>@t('oidc.admin_address')</th><th class="num">@t('oidc.admin_members')</th><th><span class="visually-hidden">@t('common.actions')</span></th></tr></thead>
+    <tbody>
+    @foreach ($providers as $provider)
+    <tr>
+      <td><strong>{{ $provider->name }}</strong>@if (!$provider->isSetUp()) <span class="pill pill--warning">@t('oidc.admin_not_set_up')</span>@elseif (!$provider->enabled) <span class="pill">@t('admin.inactive')</span>@endif@if ($provider->allowRegistration) <span class="pill">@t('oidc.admin_registration_pill')</span>@endif</td>
+      <td><code class="truncate">{{ $provider->issuer }}</code></td>
+      <td class="num">{{ number($members[$provider->id] ?? 0) }}</td>
+      <td><a class="btn btn--small" href="{{ route('admin.sign-in.edit', ['id' => $provider->id]) }}">@icon('edit') @t('common.edit')</a></td>
+    </tr>
+    @endforeach
+    </tbody>
+  </table>
+</div>
+@endif
+<section class="card settings-section" aria-labelledby="new-title">
+  <h2 class="settings-section__title" id="new-title">@t('oidc.admin_new')</h2>
+  <p class="settings-section__lead">@t('oidc.admin_new_lead')</p>
+  <ul class="picks" role="list">
+    @foreach ($kinds as $kind)
+    <li><a class="pick" href="{{ route('admin.sign-in.new', ['kind' => $kind->value]) }}"><strong class="pick__title">{{ $kind->defaultName() ?: 'OpenID Connect' }}</strong><span class="pick__about">@t('oidc.admin_about_' . $kind->value)</span></a></li>
+    @endforeach
+  </ul>
+</section>
+@endsection

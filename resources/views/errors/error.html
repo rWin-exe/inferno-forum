@@ -1,0 +1,29 @@
+@extends('layouts/app')
+@section('title', t('errors.title_' . $status))
+@section('content')
+<div class="error-page">
+  <div class="error-page__code" aria-hidden="true">{{ $status }}</div>
+  <h1>@t('errors.title_' . $status)</h1>
+  <p>{{ $status === 404 && !($ownMessage ?? false) ? t('errors.lead_404') : $message }}</p>
+  @if ($reference)
+  <p class="subtle small">@t('errors.reference', ['reference' => $reference])</p>
+  @endif
+  <div class="cluster">
+    @if ($status === 403 && !$visitor->isGuest && !$visitor->can(Permission::ViewBoard))
+    {{-- The whole board is closed to this account; only its own data is left to open. --}}
+    <a class="btn btn--primary" href="{{ route('account.privacy') }}">@icon('database') @t('errors.own_data')</a>
+    @else
+    <a class="btn btn--primary" href="{{ route('home') }}">@icon('arrow-left') @t('errors.back_home')</a>
+    @endif
+    @if ($status === 404)
+    <a class="btn" href="{{ route('search') }}">@icon('search') @t('errors.try_search')</a>
+    @endif
+    @if ($status === 403 && $visitor->staffRightsWaiting)
+    <a class="btn" href="{{ route('account.two-factor') }}">@icon('shield-check') @t('account.two_factor_setup')</a>
+    @endif
+    @if ($status === 401 || ($status === 403 && $visitor->isGuest))
+    <a class="btn" href="{{ $loginUrl ?? route('login') }}">@icon('log-in') @t('common.log_in')</a>
+    @endif
+  </div>
+</div>
+@endsection

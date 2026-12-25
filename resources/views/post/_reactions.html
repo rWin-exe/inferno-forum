@@ -1,0 +1,10 @@
+<ul class="alert-list" role="list">
+  @forelse ($reactors as $entry)
+  <li class="alert-item">
+    {{ avatar($entry['user'], 'm', link: true) }}
+    <div class="alert-item__body">{{ user_link($entry['user']) }} <span class="reaction-emoji" title="{{ reaction_name($entry['reaction']) }}">{{ $entry['reaction']?->emoji }}</span><span class="alert-item__time">{{ ago($entry['created_at']) }}</span></div>
+  </li>
+  @empty
+  <li class="empty">@t('common.nothing_here')</li>
+  @endforelse
+</ul>

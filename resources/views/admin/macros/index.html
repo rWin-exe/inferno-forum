@@ -1,0 +1,34 @@
+@extends('admin/_layout')
+@section('title', t('macros.admin_title'))
+@section('heading', t('macros.admin_title'))
+@section('actions')
+<a class="btn btn--primary" href="{{ route('admin.macros.create') }}">@icon('plus') @t('macros.add')</a>
+@endsection
+@section('admin')
+<p class="muted">@t('macros.admin_lead')</p>
+@if ($macros === [])
+<div class="card card__body center"><p class="muted">@t('macros.none')</p></div>
+@else
+<div class="card table-scroll">
+  <table class="data-table">
+    <thead><tr><th>@t('macros.macro')</th><th>@t('macros.steps')</th><th>@t('macros.forums')</th><th><span class="visually-hidden">@t('common.actions')</span></th></tr></thead>
+    <tbody>
+    @foreach ($macros as $entry)
+    @php($m = $entry['macro'])
+    <tr>
+      <td><strong dir="auto">{{ $m->title }}</strong>@if ($m->description !== '')<div class="subtle small" dir="auto">{{ $m->description }}</div>@endif</td>
+      <td><ol class="macro-steps">@foreach ($entry['steps'] as $step)<li>{{ $step }}</li>@endforeach</ol></td>
+      <td class="subtle">{{ implode(', ', $entry['forums']) }}</td>
+      <td>
+        <div class="cluster">
+          <a class="btn btn--small" href="{{ route('admin.macros.edit', ['id' => $m->id]) }}">@icon('edit') @t('common.edit')</a>
+          <form method="post" action="{{ route('admin.macros.delete', ['id' => $m->id]) }}" data-confirm="@t('macros.delete_confirm')">@csrf<button class="btn btn--small btn--danger" type="submit" aria-label="@t('common.delete')">@icon('trash')</button></form>
+        </div>
+      </td>
+    </tr>
+    @endforeach
+    </tbody>
+  </table>
+</div>
+@endif
+@endsection

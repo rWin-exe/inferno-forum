@@ -1,0 +1,43 @@
+@extends('admin/_layout')
+@section('title', t('pages.history_title', ['title' => $current->title ?? $page->slug]))
+@section('heading', t('pages.history_title', ['title' => $current->title ?? $page->slug]))
+@section('admin')
+<nav class="tabs" aria-label="@t('pages.languages')">
+  @foreach ($languages as $code => $name)
+  <a class="tabs__link" href="{{ route('admin.pages.history', ['id' => $page->id], ['locale' => $code]) }}" @if ($code === $locale)aria-current="page"@endif>{{ $name }}</a>
+  @endforeach
+</nav>
+<div class="card settings-section">
+  <p class="settings-section__lead"><a href="{{ route('admin.pages.edit', ['id' => $page->id], ['locale' => $locale]) }}">@icon('arrow-left') @t('pages.back_to_edit')</a></p>
+  @if ($revisions === [])
+  <div class="empty"><span class="empty__icon">@icon('history')</span><strong>@t('pages.no_history')</strong></div>
+  @else
+  <ol class="history" role="list">
+    @foreach ($revisions as $index => $revision)
+    <li class="history__version">
+      <div class="spread">
+        <span><strong>{{ datetime($revision['created_at']) }}</strong> · {{ $revision['username'] !== '' ? $revision['username'] : t('pages.unknown_author') }}@if ($index === 0) <span class="pill pill--success">@t('pages.current')</span>@endif</span>
+        @if ($index > 0)
+        <span class="cluster cluster--tight">
+          <a class="btn btn--small" href="{{ route('admin.pages.history', ['id' => $page->id], ['locale' => $locale, 'compare' => $revision['id']]) }}#compare">@t('pages.compare')</a>
+          <form method="post" action="{{ route('admin.pages.restore', ['id' => $page->id, 'revision' => $revision['id']]) }}" data-confirm="{{ t('pages.restore_confirm') }}">@csrf<button class="btn btn--small" type="submit">@icon('refresh') @t('pages.restore')</button></form>
+        </span>
+        @endif
+      </div>
+      <p class="subtle" dir="auto">{{ $revision['title'] }}</p>
+    </li>
+    @endforeach
+  </ol>
+  @endif
+</div>
+@if ($chosen !== null && $current !== null)
+<section class="card settings-section" id="compare" aria-labelledby="compare-title">
+  <h2 class="settings-section__title" id="compare-title">@t('pages.compare_title', ['date' => datetime($chosen['created_at'])])</h2>
+  <p class="settings-section__lead">@t('pages.compare_lead')</p>
+  <h3 class="small">@t('pages.title')</h3>
+  <p class="diff" dir="auto">{{ diff_html($chosen['title'], $current->title) }}</p>
+  <h3 class="small">@t('pages.body')</h3>
+  <div class="diff" dir="auto">{{ diff_html($chosen['body'], $current->body) }}</div>
+</section>
+@endif
+@endsection

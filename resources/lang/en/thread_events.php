@@ -1,0 +1,47 @@
+<?php
+
+declare(strict_types=1);
+
+// What happened to a thread as a whole, told between its posts. {actor} is
+// a member's name, or "someone" where the board does not name moderators.
+return [
+    'someone' => 'A moderator',
+    'quoted' => '“{title}”',
+    'separator' => ', ',
+    'scheduled' => 'Scheduled',
+    'lock' => '{actor} locked this thread',
+    'unlock' => '{actor} unlocked this thread',
+    'stick' => '{actor} pinned this thread',
+    'unstick' => '{actor} unpinned this thread',
+    'sink' => '{actor} sank this thread: new replies no longer bring it back to the top',
+    'unsink' => '{actor} let this thread rise again with new replies',
+    'feature' => '{actor} featured this thread',
+    'unfeature' => '{actor} removed this thread from the featured threads',
+    'move' => '{actor} moved this thread from {from} to {to}',
+    'move_to' => '{actor} moved this thread to {to}',
+    'move_from' => '{actor} moved this thread out of {from}',
+    'move_hidden' => '{actor} moved this thread',
+    'rename' => '{actor} changed the title from “{old}” to “{new}”',
+    'rename_hidden' => '{actor} changed the title to “{new}”',
+    'merge' => '{actor} merged {count, plural, one {another thread} other {# other threads}} into this one: {titles}',
+    'merge_hidden' => '{actor} merged {count, plural, one {another thread} other {# other threads}} into this one',
+    'posts_in' => '{actor} moved {count, plural, one {# post} other {# posts}} here from {thread}',
+    'posts_in_hidden' => '{actor} moved {count, plural, one {# post} other {# posts}} here from another thread',
+    'posts_out' => '{actor} moved {count, plural, one {# post} other {# posts}} to {thread}',
+    'posts_out_hidden' => '{actor} moved {count, plural, one {# post} other {# posts}} to another thread',
+    'split_out' => '{actor} split {count, plural, one {# post} other {# posts}} off into a new thread: {thread}',
+    'split_out_hidden' => '{actor} split {count, plural, one {# post} other {# posts}} off into a new thread',
+    'split' => '{actor} split this thread off from {thread}',
+    'split_hidden' => '{actor} split this thread off from another thread',
+    'post_by' => 'a post by {name}',
+    'branch' => '{actor} replied to {post} in a new thread: {thread}',
+    'branch_thread' => '{actor} replied in a new thread: {thread}',
+    'reply_origin' => '{actor} started this thread in reply to {post} in {thread}',
+    'status' => '{actor} set the status to “{status}”',
+    'status_duplicate' => '{actor} marked this suggestion as a duplicate',
+    'status_duplicate_of' => '{actor} marked this suggestion as a duplicate of {thread}',
+    'details' => '{actor} changed the details. {changes}',
+    'details_changed' => '{field}: {to} (before: {from})',
+    'details_added' => '{field}: {to}',
+    'details_removed' => '{field}: no answer (before: {from})',
+];

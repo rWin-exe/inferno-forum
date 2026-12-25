@@ -1,0 +1,15 @@
+/* The board's design tokens (colours, spacing) work here too, in light and dark mode. */
+.welcome-badge {
+  display: inline-flex; align-items: center; gap: 4px; justify-self: start;
+  margin-top: var(--space-2); padding: 2px 8px; border-radius: var(--radius-pill);
+  font-size: var(--text-xs); font-weight: 650; background: var(--accent-soft); color: var(--accent-text);
+}
+.welcome-badge .icon { width: 12px; height: 12px; }
+.welcome-wall {
+  list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3);
+  grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+}
+.welcome-wall__member {
+  display: grid; justify-items: center; gap: var(--space-2); padding: var(--space-5) var(--space-4); text-align: center;
+  overflow-wrap: anywhere;
+}

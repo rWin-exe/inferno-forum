@@ -1,0 +1,11 @@
+<div class="alerts-popover__header"><strong>@t('common.alerts')</strong><a class="small" href="{{ route('account.preferences') }}">@icon('settings')<span class="visually-hidden">@t('common.account_settings')</span></a></div>
+@if ($alerts === [])
+<div class="empty"><span class="empty__icon">@icon('bell')</span><strong>@t('alerts.none')</strong></div>
+@else
+<ul class="alert-list" role="list">
+  @foreach ($alerts as $item)
+    @include('alerts/_item', ['item' => $item])
+  @endforeach
+</ul>
+@endif
+<div class="alerts-popover__footer"><a class="btn btn--ghost btn--small" href="{{ route('alerts') }}">@t('alerts.show_all')</a></div>

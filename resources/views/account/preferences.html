@@ -1,0 +1,116 @@
+@extends('account/_layout')
+@section('title', t('account.nav_preferences'))
+@section('settings')
+<form class="settings-section form" method="post" action="{{ route('account.preferences') }}">
+  @csrf
+  <div><h2 class="settings-section__title">@t('account.nav_preferences')</h2><p class="settings-section__lead">@t('account.preferences_lead')</p></div>
+  <div class="form-row">
+    <div class="field"><label class="field__label" for="locale">@t('common.language')</label>
+      <select class="select" id="locale" name="locale">
+        <option value="auto" @selected($user->localeAuto)>@t('account.follows_browser')</option>
+        @foreach ($languages as $code => $name)<option value="{{ $code }}" lang="{{ lang_tag($code) }}" @selected(!$user->localeAuto && $user->locale === $code)>{{ $name }}</option>@endforeach
+      </select></div>
+    <div class="field"><label class="field__label" for="theme">@t('common.theme')</label>
+      <select class="select" id="theme" name="theme">
+        @foreach (['board', 'auto', 'light', 'dark'] as $mode)<option value="{{ $mode }}" @selected($visitor->themeChoice() === $mode)>@t('common.theme_' . $mode)</option>@endforeach
+      </select></div>
+    <div class="field"><label class="field__label" for="timezone">@t('account.timezone')</label>
+      <select class="select" id="timezone" name="timezone" aria-describedby="timezone-hint">
+        <option value="auto" @selected($user->timezoneAuto)>@t('account.follows_browser')</option>
+        @foreach ($timezones as $zone => $label)<option value="{{ $zone }}" @selected(!$user->timezoneAuto && $user->timezone === $zone)>{{ $label }}</option>@endforeach
+      </select>
+      <p class="field__hint" id="timezone-hint">@t('account.timezone_hint', ['zone' => str_replace('_', ' ', $user->timezone), 'time' => datetime(now_local()->getTimestamp())])</p>
+      <input type="hidden" name="browser_timezone" value="" data-browser-zone></div>
+  </div>
+  @if ($forumLanguages !== [])
+  <fieldset class="field" id="forum-languages">
+    <legend class="field__label">@t('account.forum_languages')</legend>
+    <input type="hidden" name="forum_languages_asked" value="1">
+    <div class="check-grid">
+      @foreach ($forumLanguages as $code => $name)
+      <label class="check"><input type="checkbox" name="forum_languages[]" value="{{ $code }}" @checked(in_array($code, $forumLanguagesShown, true))><span class="check__text" lang="{{ lang_tag($code) }}">{{ $name }}</span></label>
+      @endforeach
+    </div>
+    <p class="field__hint">@t('account.forum_languages_hint')</p>
+  </fieldset>
+  @endif
+  <label class="switch"><input type="checkbox" name="auto_watch" value="1" @checked($user->autoWatch)><span class="check__text">@t('account.auto_watch')<small>@t('account.auto_watch_hint')</small></span></label>
+  <label class="switch"><input type="checkbox" name="email_on_watch" value="1" @checked($user->emailOnWatch)><span class="check__text">@t('account.email_on_watch')<small>@t('account.email_on_watch_hint')</small></span></label>
+  <label class="switch"><input type="checkbox" name="show_online" value="1" @checked($user->showOnline)><span class="check__text">@t('account.show_online')<small>@t('account.show_online_hint')</small></span></label>
+  <label class="switch"><input type="checkbox" name="allow_conversations" value="1" @checked($user->allowConversations)><span class="check__text">@t('account.allow_conversations')</span></label>
+  <label class="switch"><input type="checkbox" name="show_signatures" value="1" @checked($user->showSignatures)><span class="check__text">@t('account.show_signatures')<small>@t('account.show_signatures_hint')</small></span></label>
+  <div class="field">
+    <label class="field__label" for="profile_posts_from">@t('account.profile_posts_from')</label>
+    <select class="select select--auto" id="profile_posts_from" name="profile_posts_from" aria-describedby="profile-posts-from-hint">
+      @foreach (['members', 'followed', 'nobody'] as $choice)<option value="{{ $choice }}" @selected($user->profilePostsFrom === $choice)>@t('account.profile_posts_from_' . $choice)</option>@endforeach
+    </select>
+    <p class="field__hint" id="profile-posts-from-hint">@t('account.profile_posts_from_hint')</p>
+  </div>
+  <div class="form-actions"><button class="btn btn--primary" type="submit">@t('common.save_changes')</button></div>
+</form>
+<form class="settings-section form" method="post" action="{{ route('account.notifications') }}" id="notifications">
+  @csrf
+  <div><h2 class="settings-section__title">@t('notifications.title')</h2><p class="settings-section__lead">@t('notifications.lead')</p></div>
+  <fieldset class="field">
+    <legend class="field__label">@t('notifications.alerts_heading')</legend>
+    <div class="check-grid">
+      @foreach ($alertTypes as $type)
+      <label class="check"><input type="checkbox" name="alerts[]" value="{{ $type->value }}" @checked(!in_array($type->value, $user->alertsOff, true))><span class="check__text">{{ t('notifications.alert_' . $type->value) }}</span></label>
+      @endforeach
+    </div>
+    <p class="field__hint">@t('notifications.alerts_always')</p>
+  </fieldset>
+  <div class="field">
+    <label class="field__label" for="email_frequency">@t('notifications.email_frequency')</label>
+    <select class="select" id="email_frequency" name="email_frequency" aria-describedby="email-frequency-hint">
+      @foreach (['instant', 'daily', 'weekly', 'never'] as $frequency)<option value="{{ $frequency }}" @selected($user->emailFrequency === $frequency)>{{ t('notifications.frequency_' . $frequency) }}</option>@endforeach
+    </select>
+    <p class="field__hint" id="email-frequency-hint">@t('notifications.email_frequency_hint')</p>
+  </div>
+  @if ($missedMailDays > 0)
+  <label class="check"><input type="checkbox" name="missed_email" value="1" @checked($user->missedEmail)><span class="check__text">@t('notifications.missed_email')<small>@t('notifications.missed_email_hint', ['days' => $missedMailDays])</small></span></label>
+  @endif
+  <div class="form-actions"><button class="btn btn--primary" type="submit">@t('common.save_changes')</button></div>
+</form>
+@if ($staffEmailChoices !== [])
+<form class="settings-section form" method="post" action="{{ route('account.staff_emails') }}" id="staff-emails" aria-labelledby="staff-emails-title">
+  @csrf
+  <div><h2 class="settings-section__title" id="staff-emails-title">@t('notifications.staff_title')</h2><p class="settings-section__lead">@t('notifications.staff_lead')</p></div>
+  <fieldset class="field">
+    <legend class="field__label">@t('notifications.staff_heading')</legend>
+    <div class="check-grid">
+      @foreach ($staffEmailChoices as $kind)
+      <label class="check"><input type="checkbox" name="staff_emails[]" value="{{ $kind }}" @checked(in_array($kind, $user->staffEmails, true))><span class="check__text">{{ t('notifications.staff_' . $kind) }}</span></label>
+      @endforeach
+    </div>
+    @if ($user->emailVerifiedAt === 0)<p class="field__hint">@t('notifications.staff_needs_address')</p>@endif
+  </fieldset>
+  <div class="form-actions"><button class="btn btn--primary" type="submit">@t('common.save_changes')</button></div>
+</form>
+@endif
+@if ($pushEnabled)
+<section class="settings-section" id="push" aria-labelledby="push-title">
+  <div><h2 class="settings-section__title" id="push-title">@t('push.title')</h2><p class="settings-section__lead">@t('push.lead')</p></div>
+  <div class="push-switch" data-push data-key="{{ $pushKey }}" data-subscribe="{{ route('push.subscribe') }}" data-remove="{{ route('push.remove') }}"
+    data-label-on="@t('push.turn_on')" data-label-off="@t('push.turn_off')" data-text-on="@t('push.state_on')" data-text-off="@t('push.state_off')"
+    data-text-denied="@t('push.state_denied')" data-text-unsupported="@t('push.state_unsupported')" data-text-error="@t('push.error')">
+    <p class="push-switch__status" data-push-status role="status">@t('push.needs_javascript')</p>
+    <button type="button" class="btn" data-push-toggle hidden>@t('push.turn_on')</button>
+  </div>
+  @if ($pushDevices !== [])
+  <div class="stack-s">
+    <h3 class="push-devices__title">@t('push.devices')</h3>
+    <ul class="push-devices" role="list">
+      @foreach ($pushDevices as $device)
+      <li class="push-devices__item">
+        <span class="push-devices__icon">@icon('smartphone')</span>
+        <span class="push-devices__text"><strong>{{ $device->device !== '' ? $device->device : t('push.unknown_device') }}</strong><span class="subtle">@t('push.device_since', ['date' => date_only($device->createdAt)])</span></span>
+        <form method="post" action="{{ route('push.remove') }}">@csrf<input type="hidden" name="id" value="{{ $device->id }}"><button class="btn btn--small btn--ghost" type="submit">@icon('bell-off') @t('push.remove_device')</button></form>
+      </li>
+      @endforeach
+    </ul>
+  </div>
+  @endif
+</section>
+@endif
+@endsection

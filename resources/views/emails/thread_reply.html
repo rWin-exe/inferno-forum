@@ -1,0 +1,17 @@
+@extends('emails/layout')
+@section('body')
+<p>@t('emails.greeting', ['name' => $recipient])</p>
+@if (($watched ?? null) === null)
+<p>@t('emails.thread_reply_body', ['author' => $author, 'title' => $title])</p>
+@else
+<p>@t('emails.forum_reply_body', ['author' => $author, 'title' => $title, 'forum' => $forum])</p>
+@endif
+@if (($excerpt ?? '') !== '')<p style="margin:16px 0;padding:2px 14px;border-{{ text_start($locale ?? 'en') }}:3px solid #d4552b;" dir="auto">{{ $excerpt }}</p>@endif
+<p><a href="{{ $url }}" style="display:inline-block;padding:12px 22px;background:#d4552b;color:#ffffff;border-radius:10px;text-decoration:none;font-weight:600;">@t('emails.thread_reply_button')</a></p>
+@if (($watched ?? null) === null)
+<p style="color:#8c837a;font-size:13px;">@t('emails.thread_reply_unwatch', ['url' => $unwatchUrl])</p>
+@else
+<p style="color:#8c837a;font-size:13px;">@t('emails.forum_thread_unwatch', ['url' => $unwatchUrl, 'watched' => $watched])</p>
+@endif
+<p style="color:#8c837a;font-size:13px;">@t('emails.settings_hint', ['url' => $settingsUrl])</p>
+@endsection

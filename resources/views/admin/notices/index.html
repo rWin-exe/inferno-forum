@@ -1,0 +1,39 @@
+@extends('admin/_layout')
+@section('title', t('admin.nav_notices'))
+@section('heading', t('admin.nav_notices'))
+@section('actions')
+<a class="btn btn--primary" href="{{ route('admin.notices.create') }}">@icon('plus') @t('admin.add_notice')</a>
+@endsection
+@section('admin')
+<p class="muted">@t('admin.notices_lead')</p>
+@if ($notices === [])
+<div class="card card__body center"><p class="muted">@t('admin.no_notices')</p></div>
+@else
+<div class="card table-scroll">
+  <table class="data-table">
+    <thead><tr><th>@t('admin.notice')</th><th>@t('admin.notice_audience')</th><th>@t('admin.state')</th><th><span class="visually-hidden">@t('common.actions')</span></th></tr></thead>
+    <tbody>
+    @foreach ($notices as $notice)
+    <tr>
+      <td><strong dir="auto">{{ $notice->title !== '' ? $notice->title : excerpt($notice->message, 60) }}</strong></td>
+      <td>@t('admin.notice_audience_' . $notice->audience->value)@if ($notice->maxMessages > 0 && $notice->audience->allowsNewcomers()) <span class="subtle small">· @t('admin.notice_newcomers', ['count' => $notice->maxMessages])</span>@endif@if ($notice->startPageOnly) <span class="subtle small">· @t('admin.notice_on_start_page')</span>@endif</td>
+      <td>
+        @if (!$notice->active)<span class="pill">@t('admin.notice_inactive')</span>
+        @elseif ($notice->endsAt > 0 && $notice->endsAt <= $now)<span class="pill">@t('admin.notice_ended')</span>
+        @elseif ($notice->startsAt > $now)<span class="pill pill--accent">@t('admin.notice_scheduled', ['date' => datetime($notice->startsAt)])</span>
+        @else<span class="pill pill--success">@t('admin.notice_active')</span>@endif
+        @if ($notice->active && $notice->endsAt > $now) <span class="subtle small">@t('admin.notice_until', ['date' => datetime($notice->endsAt)])</span>@endif
+      </td>
+      <td>
+        <div class="cluster">
+          <a class="btn btn--small" href="{{ route('admin.notices.edit', ['id' => $notice->id]) }}">@icon('edit') @t('common.edit')</a>
+          <form method="post" action="{{ route('admin.notices.delete', ['id' => $notice->id]) }}" data-confirm="@t('admin.notice_delete_confirm')">@csrf<button class="btn btn--small btn--danger" type="submit" aria-label="@t('common.delete')">@icon('trash')</button></form>
+        </div>
+      </td>
+    </tr>
+    @endforeach
+    </tbody>
+  </table>
+</div>
+@endif
+@endsection

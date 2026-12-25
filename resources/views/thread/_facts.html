@@ -1,0 +1,16 @@
+{{-- What a thread says to the fields of its forum; options lead to the forum's other threads with them. --}}
+<section class="card thread-facts" aria-labelledby="thread-facts-title" data-thread-facts>
+  <div class="thread-facts__head">
+    <h2 class="thread-facts__title" id="thread-facts-title">@icon('list') @t('thread_fields.details')</h2>
+    @if ($canChange)<a class="btn btn--small btn--ghost" href="{{ route('thread.fields', ['id' => $thread->id]) }}">@icon('edit') @t('thread_fields.change')</a>@endif
+  </div>
+  <dl class="thread-facts__list">
+    @foreach ($facts as $fact)
+    <div class="thread-facts__item">
+      <dt>{{ $fact->field->title }}</dt>
+      <dd>@if ($fact->field->type->hasOptions())@foreach ($fact->options() as $id => $option)@if ($fact->field->isFilterable)<a class="thread-facts__option" href="{{ route('forum', ['id' => $node->id, 'slug' => $node->slug], [$fact->field->filterName() => $id]) }}">{{ $option }}</a>@else<span class="thread-facts__option">{{ $option }}</span>@endif @endforeach
+      @elseif ($fact->field->type->value === 'url' && safe_url($fact->text()) !== null)<a href="{{ safe_url($fact->text()) }}" rel="nofollow ugc noopener">{{ $fact->shortAddress() }}</a>@else{{ $fact->text() }}@endif</dd>
+    </div>
+    @endforeach
+  </dl>
+</section>

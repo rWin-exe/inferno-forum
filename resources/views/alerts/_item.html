@@ -1,0 +1,12 @@
+<li @class(['alert-item', 'is-new' => $item['alert']->isNew])>
+  @if ($item['alert']->actor === null && $item['alert']->type->isFromBoard())
+  <span class="avatar avatar--m alert-item__board" aria-hidden="true">@icon($item['alert']->type->icon())</span>
+  @else
+  {{ avatar($item['alert']->actor, 'm') }}
+  <span class="alert-item__icon" aria-hidden="true">@icon($item['alert']->type->icon())</span>
+  @endif
+  <div class="alert-item__body">
+    <a class="alert-item__link" href="{{ $item['url'] }}">{{ $item['text'] }}</a>
+    <span class="alert-item__time">{{ ago($item['alert']->createdAt) }}</span>
+  </div>
+</li>

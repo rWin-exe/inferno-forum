@@ -1,0 +1,10 @@
+{{-- What a text is and where it goes: a reply in a thread, or a new thread in a forum. --}}
+@if ($early->isReply())
+{{ t_html('early.reply_in', ['thread' => ($linked ?? true) ? new \Inferno\View\SafeHtml('<a href="' . e(route('thread', ['id' => $early->threadId])) . '">' . e($early->title) . '</a>') : $early->title]) }}
+@else
+{{ t_html('early.thread_in', ['title' => $early->title, 'forum' => match (true) {
+  $early->forumTitle === '' => t('scheduled.forum_gone'),
+  $linked ?? true => new \Inferno\View\SafeHtml('<a href="' . e(route('forum', ['id' => $early->nodeId])) . '">' . e($early->forumTitle) . '</a>'),
+  default => $early->forumTitle,
+}]) }}
+@endif

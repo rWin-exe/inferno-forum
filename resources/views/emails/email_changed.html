@@ -1,0 +1,8 @@
+@extends('emails/layout')
+@section('body')
+<p>@t('emails.greeting', ['name' => $name])</p>
+<p>@t('emails.email_changed_body', ['board' => $board_name, 'address' => $new_address])</p>
+<p style="color:#8c837a;font-size:13px;">{{ datetime($at, 'long') }} ({{ \Inferno\View\Runtime::timezone()->getName() }})</p>
+<p>@t('emails.email_changed_if_you')</p>
+<p>@t('emails.email_changed_if_not') @if ($contact !== '')<a href="mailto:{{ $contact }}">{{ $contact }}</a>@else<a href="{{ $board_url }}">{{ $board_name }}</a>@endif</p>
+@endsection

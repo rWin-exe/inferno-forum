@@ -1,0 +1,11 @@
+{{-- A file below an editor: waiting for the text to be posted, or already in the post being edited. --}}
+<span class="attachment-chip" data-file="[attach={{ $file->id }}]"@if (!$attached) data-delete-url="{{ route('attachment.delete', ['id' => $file->id]) }}"@endif>
+  @if ($file->isImage)<img src="{{ route('attachment.thumbnail', ['id' => $file->id]) }}" alt="" width="34" height="34" loading="lazy" decoding="async">@else<span class="attachment-chip__icon">@icon('file')</span>@endif
+  <span class="attachment-chip__name" title="{{ $file->filename }}">{{ $file->filename }}</span>
+  <button class="js-only" type="button" data-file-insert aria-label="@t('attachments.insert_named', ['name' => $file->filename])">@t('posting.insert')</button>
+  @if ($attached)
+  <label class="attachment-chip__remove"><input type="checkbox" name="remove_files[]" value="{{ $file->id }}" @checked($removed)> <span>@t('posting.remove')<span class="visually-hidden">: {{ $file->filename }}</span></span></label>
+  @else
+  <button class="js-only" type="button" data-file-delete aria-label="@t('attachments.remove_named', ['name' => $file->filename])">@icon('x')</button>
+  @endif
+</span>

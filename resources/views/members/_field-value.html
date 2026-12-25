@@ -1,0 +1,1 @@
+@if ($entry['field']->type === 'url')<a href="{{ $entry['value'] }}" rel="nofollow ugc noopener">{{ parse_url($entry['value'], PHP_URL_HOST) ?: $entry['value'] }}</a>@elseif ($entry['field']->type === 'textarea'){!! nl2br(e($entry['value'])) !!}@else{{ $entry['field']->shown($entry['value']) }}@endif

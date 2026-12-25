@@ -1,0 +1,98 @@
+@extends('layouts/app')
+@section('title', t('forum.whats_new_title'))
+@section('content')
+<div class="page-header"><div class="page-header__main"><h1>@t('forum.whats_new_title')</h1></div></div>
+@include('whats-new/_tabs', ['tab' => $tab])
+@if ($tab === 'following')
+<div class="card thread-list-container">
+@if ($feed['items'] === [])
+  <div class="empty"><span class="empty__icon">@icon('user-check')</span>
+    @if ($feed['following'] === 0)<strong>@t('follow.feed_nobody')</strong><p class="muted">@t('follow.feed_nobody_hint')</p><a href="{{ route('members') }}">@t('follow.feed_find_members')</a>
+    @elseif ($before !== '')<strong>@t('follow.feed_end', ['days' => $feedDays])</strong><a href="{{ route('whats-new', [], ['tab' => 'following']) }}">@t('follow.feed_newest')</a>
+    @else<strong>@t('follow.feed_quiet', ['days' => $feedDays])</strong>@endif
+  </div>
+@else
+  <ol class="result-list" role="list">
+    @foreach ($feed['items'] as $item)
+    @if ($item['kind'] === 'post')
+    <li class="result" data-feed-item="post-{{ $item['post']->id }}">
+      {{ avatar($item['post']->author, 'm', link: true) }}
+      <div class="result__body">
+        <a class="result__title" href="{{ route('post', ['id' => $item['post']->id]) }}"{{ content_lang($item['node_id']) }}>{{ $item['thread_title'] }}</a>
+        <p class="result__snippet" dir="auto">{{ message_excerpt($item['post']->messageHtml, 220) }}</p>
+        <div class="result__meta"><span>{{ user_link($item['post']->author) }}</span><span>{{ $item['is_thread'] ? t('follow.feed_started') : t('follow.feed_replied') }}</span><span>{{ ago($item['post']->createdAt) }}</span><span>@t('forum.posted_in', ['forum' => $nodeTitles[$item['node_id']] ?? ''])</span></div>
+      </div>
+    </li>
+    @else
+    @php($profilePost = $item['profile_post'])
+    <li class="result" data-feed-item="profile_post-{{ $profilePost->id }}">
+      {{ avatar($profilePost->author, 'm', link: true) }}
+      <div class="result__body">
+        <a class="result__title" href="{{ route('profile-post', ['id' => $profilePost->id]) }}">{{ $profilePost->profileUserId === $profilePost->userId ? t('profile_posts.on_own_profile', ['name' => $profilePost->username]) : t('profile_posts.on_profile_of', ['name' => $profilePost->profileOwner->username ?? '']) }}</a>
+        <p class="result__snippet" dir="auto">{{ message_excerpt($profilePost->messageHtml, 220) }}</p>
+        <div class="result__meta"><span>{{ user_link($profilePost->author) }}</span><span>@t('follow.feed_profile_post')</span><span>{{ ago($profilePost->createdAt) }}</span></div>
+      </div>
+    </li>
+    @endif
+    @endforeach
+  </ol>
+@endif
+</div>
+<div class="pager-bar">
+  @if ($before !== '')<a class="btn" href="{{ route('whats-new', [], ['tab' => 'following']) }}">@icon('chevrons-right') @t('follow.feed_newest')</a>@else<span></span>@endif
+  @if ($feed['next'] !== null)<a class="btn" href="{{ route('whats-new', [], ['tab' => 'following', 'before' => $feed['next']]) }}">@t('follow.feed_older') @icon('chevron-right')</a>@endif
+</div>
+@else
+@php($items = $tab === 'posts' ? $posts : $threads)
+@php($hasMore = count($items) > $perPage)
+<div class="card thread-list-container">
+@if ($tab === 'popular')
+<div class="list-intro" data-popular-periods>
+  <nav class="prefix-filter" aria-label="@t('forum.popular_period')">
+    @foreach ($periods as $option)
+    <a href="{{ route('whats-new', [], ['tab' => 'popular', 'period' => $option === 'week' ? null : $option]) }}" @class(['prefix-filter__all', 'is-active' => $option === $period]) @if ($option === $period)aria-current="true"@endif>{{ t('forum.popular_' . $option) }}</a>
+    @endforeach
+  </nav>
+  <p class="list-intro__hint">@t('forum.popular_hint')</p>
+</div>
+@elseif ($tab === 'unanswered')
+<div class="list-intro"><p class="list-intro__hint">@t('forum.unanswered_hint')</p></div>
+@elseif ($tab === 'unread')
+<div class="list-intro list-intro--split">
+  <p class="list-intro__hint">@t('forum.unread_hint')</p>
+  @if ($items !== [])<form method="post" action="{{ route('forums.mark-all-read') }}">@csrf<input type="hidden" name="return" value="{{ route('whats-new', [], ['tab' => 'unread']) }}"><button class="btn btn--small" type="submit">@icon('check-check') @t('forum.mark_everything_read')</button></form>@endif
+</div>
+@endif
+@if ($leftOut !== [])
+<div class="list-intro">@include('forum/_languages-left-out', ['leftOut' => $leftOut])</div>
+@endif
+@if ($items === [])
+  <div class="empty"><span class="empty__icon">{{ icon($tab === 'popular' ? 'trending-up' : 'check-check') }}</span><strong>@if ($tab === 'unanswered')@t('forum.nothing_unanswered')@elseif ($tab === 'popular')@t('forum.nothing_popular')@else @t('forum.nothing_new') @endif</strong></div>
+@elseif ($tab !== 'posts')
+  <ul class="thread-list" role="list">
+    @foreach (array_slice($threads, 0, $perPage) as $thread)
+      @include('forum/_thread-row', ['thread' => $thread, 'perPage' => 20, 'inForum' => $forums[$thread->nodeId] ?? null, 'activity' => $activity[$thread->id] ?? null])
+    @endforeach
+  </ul>
+@else
+  <ol class="result-list" role="list">
+    @foreach (array_slice($posts, 0, $perPage) as $item)
+    <li class="result">
+      {{ avatar($item['post']->author, 'm', link: true) }}
+      <div class="result__body">
+        <a class="result__title" href="{{ route('post', ['id' => $item['post']->id]) }}"{{ content_lang($item['node_id']) }}>{{ $item['thread_title'] }}</a>
+        <p class="result__snippet" dir="auto">{{ message_excerpt($item['post']->messageHtml, 220) }}</p>
+        <div class="result__meta"><span>{{ user_link($item['post']->author) }}</span><span>{{ ago($item['post']->createdAt) }}</span><span>@t('forum.posted_in', ['forum' => $nodeTitles[$item['node_id']] ?? ''])</span></div>
+      </div>
+    </li>
+    @endforeach
+  </ol>
+@endif
+</div>
+<div class="pager-bar">
+  @php($listQuery = ['tab' => $tab === 'threads' ? null : $tab, 'period' => $tab === 'popular' && $period !== 'week' ? $period : null])
+  @if ($page > 1)<a class="btn" href="{{ route('whats-new', [], [...$listQuery, 'page' => $page - 1 > 1 ? $page - 1 : null]) }}">@icon('chevron-left') @t('common.previous')</a>@else<span></span>@endif
+  @if ($hasMore)<a class="btn" href="{{ route('whats-new', [], [...$listQuery, 'page' => $page + 1]) }}">@t('common.next') @icon('chevron-right')</a>@endif
+</div>
+@endif
+@endsection

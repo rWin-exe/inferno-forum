@@ -1,0 +1,83 @@
+@extends('admin/_layout')
+@section('title', t('translations.admin_title'))
+@section('heading', t('translations.admin_title'))
+@section('admin')
+<div class="card settings-section">
+  <p class="settings-section__lead">@t('translations.lead')</p>
+  <form class="cluster" method="get" action="{{ route('admin.translations') }}">
+    <label class="visually-hidden" for="translation-kind">@t('translations.kinds')</label>
+    <select class="select select--auto" id="translation-kind" name="kind">
+      @foreach ($tabs as $tab)<option value="{{ $tab['kind']->value }}" @selected($tab['kind'] === $kind)>@t('translations.kind_progress', ['kind' => t($tab['kind']->label()), 'translated' => $tab['translated'], 'total' => $tab['total']])</option>@endforeach
+    </select>
+    @if ($filter !== 'all')<input type="hidden" name="filter" value="{{ $filter }}">@endif
+    <label for="translation-locale">@t('translations.into')</label>
+    <select class="select select--auto" id="translation-locale" name="locale">
+      @foreach ($targets as $code => $name)<option value="{{ $code }}" @selected($code === $locale)>{{ $name }}</option>@endforeach
+    </select>
+    <button class="btn" type="submit">@t('translations.show')</button>
+  </form>
+  <nav class="tabs" aria-label="@t('translations.filters')">
+    @foreach ($filters as $item)
+    <a class="tabs__link" href="{{ route('admin.translations', [], ['kind' => $kind->value, 'locale' => $locale, 'filter' => $item === 'all' ? null : $item, 'id' => $only?->id]) }}" @if ($filter === $item)aria-current="page"@endif>@t('translations.filter_' . $item)@if (($counts[$item] ?? 0) > 0) <span class="count">{{ number($counts[$item]) }}</span>@endif</a>
+    @endforeach
+  </nav>
+  @if ($only !== null)<p>@t('translations.only', ['name' => $only->name]) <a href="{{ route('admin.translations', [], ['kind' => $kind->value, 'locale' => $locale]) }}">@t('translations.show_all')</a></p>@endif
+  @if ($brought > 0)
+  <div class="notice notice--info">@icon('languages')<div class="notice__body">
+    @t('translations.brought', ['count' => $brought])
+    <form class="notice__more" method="post" action="{{ route('admin.translations.brought') }}">
+      @csrf
+      <input type="hidden" name="kind" value="{{ $kind->value }}">
+      <input type="hidden" name="locale" value="{{ $locale }}">
+      <button class="btn btn--sm" type="submit">@t('translations.add_brought')</button>
+    </form>
+  </div></div>
+  @endif
+  @if ($entries === [])
+  <div class="empty"><span class="empty__icon">@icon($filter === 'all' ? 'languages' : 'check-circle')</span><strong>@t('translations.none_' . $filter)</strong></div>
+  @else
+  <form class="form" method="post" action="{{ route('admin.translations') }}">
+    @csrf
+    @foreach ([...$query, 'page' => $page > 1 ? $page : null] as $name => $value)@if ($value !== null)<input type="hidden" name="{{ $name }}" value="{{ $value }}">@endif @endforeach
+    <ul class="translation-list">
+      @foreach ($entries as $entry)
+      @php($item = $entry['item'])
+      <li class="translation-item" data-translation="{{ $item->type->value }}-{{ $item->id }}">
+        @if (count($item->type->fields()) > 1 && $item->name !== '')<h2 class="translation-item__name" dir="auto">{{ $item->name }}</h2>@endif
+        @foreach ($item->fields() as $field)
+        @php($name = $item->input($field))
+        @php($translation = $entry['translations'][$field->name] ?? null)
+        @php($outdated = in_array($field->name, $entry['outdated'], true))
+        @php($label = t($field->label, ['field' => $item->context, 'count' => $item->id]))
+        <div class="translation-item__text">
+          <div class="translation-item__original">
+            <span class="field__label" id="{{ $name }}-label">{{ $label }}</span>
+            <div class="phrase-original" id="{{ $name }}-original" dir="auto">{{ $item->texts[$field->name] }}</div>
+          </div>
+          <div class="field">
+            <label class="field__label" for="{{ $name }}">{{ $targets[$locale] }}<span class="visually-hidden">: {{ $label }}, {{ $item->name }}</span></label>
+            @if ($field->multiline)
+            <textarea class="textarea" id="{{ $name }}" name="{{ $name }}" rows="{{ clamp(substr_count($item->texts[$field->name], "\n") + 2, 2, 12) }}" maxlength="{{ $field->maxLength }}" lang="{{ lang_tag($locale) }}" dir="{{ text_direction($locale) }}" @if ($field->list || $outdated)aria-describedby="{{ trim(($field->list ? $name . '-hint ' : '') . ($outdated ? $name . '-outdated' : '')) }}"@endif @if ($__env->hasError($name))aria-invalid="true"@endif>{{ old($name, $translation['text'] ?? '') }}</textarea>
+            @else
+            <input class="input" id="{{ $name }}" name="{{ $name }}" value="{{ old($name, $translation['text'] ?? '') }}" maxlength="{{ $field->maxLength }}" autocomplete="off" lang="{{ lang_tag($locale) }}" dir="{{ text_direction($locale) }}" @if ($outdated)aria-describedby="{{ $name }}-outdated"@endif @if ($__env->hasError($name))aria-invalid="true"@endif>
+            @endif
+            @if ($field->list)<p class="field__hint" id="{{ $name }}-hint">@t('translations.list_hint')</p>@endif
+            @include('partials/field-error', ['field' => $name])
+            @if ($outdated)
+            <div class="translation-item__outdated" id="{{ $name }}-outdated">
+              <p><span class="pill pill--moderated">@t('translations.outdated')</span> @t('translations.was') <span class="phrase-original" dir="auto">{{ $translation['source'] ?? '' }}</span></p>
+              <label class="check"><input type="checkbox" name="fits-{{ $name }}" value="1"><span class="check__text">@t('translations.still_fits')</span></label>
+            </div>
+            @endif
+          </div>
+        </div>
+        @endforeach
+      </li>
+      @endforeach
+    </ul>
+    <div class="form-actions"><button class="btn btn--primary" type="submit">@icon('check') @t('common.save')</button></div>
+  </form>
+  <div class="pager-bar">@include('partials/pagination', ['page' => $page, 'pages' => $pages, 'route' => 'admin.translations', 'params' => [], 'query' => $query])</div>
+  @endif
+</div>
+@endsection

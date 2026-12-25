@@ -1,0 +1,33 @@
+@extends('account/_layout')
+@section('title', t('bookmarks.title'))
+@section('settings')
+@if ($entries === [])
+<div class="empty"><span class="empty__icon">@icon('bookmark')</span><strong>@t('bookmarks.none')</strong><span>@t('bookmarks.none_lead')</span></div>
+@else
+<ul class="bookmark-list" role="list">
+  @foreach ($entries as $entry)
+  <li class="bookmark">
+    @if ($entry['available'])
+    <div class="bookmark__head">
+      <a class="bookmark__title" href="{{ route('post', ['id' => $entry['post_id']]) }}">{{ $entry['thread_title'] }}</a>
+      <span class="subtle small">{{ $entry['is_thread'] ? t('bookmarks.thread') : t('bookmarks.post_by', ['name' => $entry['username']]) }} · {{ ago((int) $entry['post_created_at']) }}</span>
+    </div>
+    <p class="bookmark__excerpt">{{ message_excerpt((string) $entry['message_html'], 200) }}</p>
+    @else
+    <div class="bookmark__head"><span class="bookmark__title subtle">@t('bookmarks.unavailable')</span></div>
+    @endif
+    <div class="bookmark__actions">
+      <form class="bookmark__note" method="post" action="{{ route('account.bookmarks.note', ['id' => $entry['post_id']]) }}">
+        @csrf
+        <label class="visually-hidden" for="note-{{ $entry['post_id'] }}">@t('bookmarks.note')</label>
+        <input class="input input--small" id="note-{{ $entry['post_id'] }}" name="note" maxlength="250" value="{{ $entry['note'] }}" placeholder="@t('bookmarks.note_placeholder')">
+        <button class="btn btn--small" type="submit">@t('common.save')</button>
+      </form>
+      <form method="post" action="{{ route('account.bookmarks.remove', ['id' => $entry['post_id']]) }}">@csrf<button class="btn btn--small btn--ghost" type="submit">@icon('trash') @t('bookmarks.remove')</button></form>
+    </div>
+  </li>
+  @endforeach
+</ul>
+@endif
+@if ($pages > 1)<div class="card__footer">@include('partials/pagination', ['page' => $page, 'pages' => $pages, 'route' => 'account.bookmarks', 'params' => []])</div>@endif
+@endsection

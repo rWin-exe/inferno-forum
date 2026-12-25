@@ -1,0 +1,17 @@
+{{-- The invitation the visitor opened: from whom, with what words, and what it does; or why it does not work any more. --}}
+@if ($invitation !== null && $invitation->isUsable())
+<section class="invitation" aria-labelledby="invitation-title" data-invitation>
+  @if ($invitation->inviter !== null){{ avatar($invitation->inviter, 'm') }}@else<span class="invitation__icon">@icon('mail')</span>@endif
+  <div class="invitation__body">
+    <h2 class="invitation__title" id="invitation-title">{{ $invitation->inviter !== null ? t('invitations.from_member', ['name' => $invitation->inviter->username]) : t('invitations.from_board', ['board' => $board['title']]) }}</h2>
+    @if ($invitation->invitation->note !== '')<blockquote class="registration__note" dir="auto">{{ $invitation->invitation->note }}</blockquote>@endif
+    <ul class="invitation__facts" role="list">
+      @if ($invitation->group !== '')<li>@icon('users') <span>@t('invitations.joins_group', ['group' => $invitation->group])</span></li>@endif
+      @if ($sparesApproval)<li>@icon('check-circle') <span>@t('invitations.spares_approval')</span></li>@endif
+      @if ($invitation->inviter !== null)<li>@icon('info') <span>@t('invitations.inviter_hears', ['name' => $invitation->inviter->username])</span></li>@endif
+    </ul>
+  </div>
+</section>
+@elseif ($invitation !== null)
+<div @class(['notice', 'mb-4', 'notice--warning' => !$openWithout]) data-invitation-lapsed>@icon('info')<div class="notice__body">@t('invitations.lapsed_' . $invitation->state->value) @if ($openWithout)@t('invitations.lapsed_but_open')@else @t('invitations.lapsed_ask')@endif</div></div>
+@endif

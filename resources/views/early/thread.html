@@ -1,0 +1,25 @@
+@extends('layouts/app')
+@section('title', t('posting.create_thread_title'))
+@section('robots', 'noindex')
+@section('page_class', 'page--narrow')
+@section('content')
+@include('partials/breadcrumbs', ['crumbs' => $crumbs])
+<div class="page-header">
+  <div class="page-header__main">
+    <h1>@t('posting.create_thread_title')</h1>
+    <p class="page-header__description">@t('posting.create_thread_in', ['forum' => $node->title])</p>
+  </div>
+</div>
+<form class="form card card__body" method="post" action="{{ route('thread.create', ['id' => $node->id]) }}" novalidate data-early-thread>
+  @csrf
+  <input type="hidden" name="early" value="1">
+  <p class="muted">@t('early.form_lead')</p>
+  @include('forum/_rules', ['node' => $node, 'open' => $mustAcceptRules])
+  @include('thread/_thread-fields', [
+    'node' => $node, 'prefixes' => $prefixes, 'fields' => $fields, 'canTag' => $canTag, 'maxTags' => $maxTags, 'canCreatePoll' => false,
+    'titleValue' => '', 'messageValue' => $node->threadTemplate, 'draftKey' => '', 'files' => null,
+  ])
+  @include('forum/_rules-consent', ['node' => $node, 'mustAcceptRules' => $mustAcceptRules])
+  @include('early/_send')
+</form>
+@endsection

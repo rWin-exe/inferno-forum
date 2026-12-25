@@ -1,0 +1,167 @@
+@extends('account/_layout')
+@section('title', t('account.nav_security'))
+@section('settings')
+<section class="settings-section" aria-labelledby="passkeys-title">
+  <h2 class="settings-section__title" id="passkeys-title">@t('passkeys.title')</h2>
+  <p class="settings-section__lead">@t('passkeys.lead')</p>
+  @if ($passkeys !== [])
+  <ul class="passkey-list" role="list">
+    @foreach ($passkeys as $passkey)
+    <li class="passkey-list__item">
+      <span class="passkey-list__icon">@icon('key')</span>
+      <div class="passkey-list__main">
+        <form class="passkey-list__rename" method="post" action="{{ route('account.passkeys.rename', ['id' => $passkey->id]) }}">
+          @csrf
+          <label class="visually-hidden" for="passkey-{{ $passkey->id }}">@t('passkeys.name')</label>
+          <input class="input input--inline" id="passkey-{{ $passkey->id }}" name="name" value="{{ $passkey->name }}" maxlength="100" required>
+          <button class="btn btn--small btn--ghost" type="submit">@t('common.save')</button>
+        </form>
+        <span class="subtle small">@t('passkeys.added_on', ['date' => date_only($passkey->createdAt)]) · @if ($passkey->lastUsedAt > 0)@t('passkeys.last_used') {{ ago($passkey->lastUsedAt) }}@else@t('passkeys.never_used')@endif@if ($passkey->synced) · @t('passkeys.synced')@endif</span>
+      </div>
+      <form method="post" action="{{ route('account.passkeys.delete', ['id' => $passkey->id]) }}" data-confirm="@t('passkeys.remove_confirm')">@csrf<button class="btn btn--small btn--danger" type="submit">@icon('trash') @t('passkeys.remove')</button></form>
+    </li>
+    @endforeach
+  </ul>
+  @endif
+  @if ($passkeysSupported)
+  <form class="form mt-4" method="post" action="{{ route('account.passkeys.add') }}" data-passkey-add data-options-url="{{ route('account.passkeys.options') }}" data-passkey-supported hidden>
+    <div class="form-row">
+      <div class="field"><label class="field__label" for="passkey-name">@t('passkeys.name')</label><input class="input" id="passkey-name" name="name" maxlength="100" placeholder="@t('passkeys.name_placeholder')"></div>
+    </div>
+    <div class="form-actions"><button class="btn btn--primary" type="submit">@icon('plus') @t('passkeys.add')</button></div>
+  </form>
+  <p class="subtle small mt-4" data-passkey-unsupported>@t('passkeys.unsupported')</p>
+  @else
+  <p class="subtle small mt-4">@t('passkeys.unavailable')</p>
+  @endif
+</section>
+@if ($signInProviders !== [])
+<section class="settings-section" id="providers" aria-labelledby="providers-title">
+  <h2 class="settings-section__title" id="providers-title">@t('oidc.account_title')</h2>
+  <p class="settings-section__lead">@t('oidc.account_lead')</p>
+  @include('partials/field-error', ['field' => 'providers'])
+  <ul class="passkey-list" role="list">
+    @foreach ($signInProviders as $entry)
+    @php($provider = $entry['provider'])
+    @php($identity = $entry['identity'])
+    <li class="passkey-list__item">
+      <span class="passkey-list__icon">@icon('log-in')</span>
+      <div class="passkey-list__main">
+        <strong>{{ $provider->name }}</strong>
+        @if ($identity !== null)
+        <span class="subtle small">{{ t('oidc.connected_on', ['date' => date_only($identity['created_at'])]) }}@if ($identity['email'] !== '') · {{ $identity['email'] }}@endif@if ($identity['last_used_at'] > 0) · @t('passkeys.last_used') {{ ago($identity['last_used_at']) }}@endif@if (!$provider->enabled) · @t('oidc.switched_off')@endif</span>
+        @else
+        <form class="provider-connect" method="post" action="{{ route('account.providers.connect', ['id' => $provider->id]) }}">
+          @csrf
+          <button class="btn btn--small" type="submit">{{ t('oidc.connect', ['provider' => $provider->name]) }}</button>
+        </form>
+        @include('partials/field-error', ['field' => 'connect_' . $provider->id])
+        @endif
+      </div>
+      @if ($identity !== null)
+      <form method="post" action="{{ route('account.providers.disconnect', ['id' => $provider->id]) }}" data-confirm="{{ t('oidc.disconnect_confirm', ['provider' => $provider->name]) }}">@csrf<button class="btn btn--small btn--danger" type="submit">@icon('trash') @t('oidc.disconnect')</button></form>
+      @endif
+    </li>
+    @endforeach
+  </ul>
+</section>
+@endif
+<section class="settings-section">
+  <h2 class="settings-section__title">@t('account.two_factor')</h2>
+  <p class="settings-section__lead">@t('account.two_factor_lead')</p>
+  @if ($user->hasTwoFactor)
+  <p class="cluster"><span class="pill pill--success">@icon('shield-check') @t('account.two_factor_on')</span><span class="muted small">@t('account.recovery_left', ['count' => $recoveryCodesLeft])</span></p>
+  @endif
+  <a class="btn mt-4" href="{{ route('account.two-factor') }}">@icon('smartphone') {{ $user->hasTwoFactor ? t('account.two_factor_manage') : t('account.two_factor_setup') }}</a>
+</section>
+@if (!$user->hasPassword())
+<form class="settings-section form" id="change-password" method="post" action="{{ route('account.password-link') }}">
+  @csrf
+  <div><h2 class="settings-section__title">@t('account.set_password')</h2><p class="settings-section__lead">@t('account.set_password_lead')</p></div>
+  <div class="form-actions"><button class="btn btn--primary" type="submit">@icon('mail') @t('account.set_password_send')</button></div>
+</form>
+@else
+<form class="settings-section form" id="change-password" method="post" action="{{ route('account.password') }}">
+  @csrf
+  <div><h2 class="settings-section__title">@t('account.change_password')</h2><p class="settings-section__lead">@t('account.change_password_lead')</p></div>
+  <div class="field"><label class="field__label" for="current_password">@t('account.current_password')</label><input class="input" id="current_password" name="current_password" type="password" autocomplete="current-password" required>@include('partials/field-error', ['field' => 'current_password'])</div>
+  <div class="form-row">
+    <div class="field"><label class="field__label" for="password">@t('account.new_password')</label><input class="input" id="password" name="password" type="password" autocomplete="new-password" required>@include('partials/field-error', ['field' => 'password'])</div>
+    <div class="field"><label class="field__label" for="password_confirmation">@t('auth.password_confirm')</label><input class="input" id="password_confirmation" name="password_confirmation" type="password" autocomplete="new-password" required>@include('partials/field-error', ['field' => 'password_confirmation'])</div>
+  </div>
+  <div class="form-actions"><button class="btn btn--primary" type="submit">@t('account.change_password')</button></div>
+</form>
+@endif
+<form class="settings-section form" method="post" action="{{ route('account.email') }}">
+  @csrf
+  <div><h2 class="settings-section__title" id="email-title">@t('account.change_email')</h2><p class="settings-section__lead">@t('account.current_email', ['email' => $user->email])@if ($user->emailUnreachableAt > 0) <span class="pill pill--warning">@t('mail.unreachable')</span>@elseif (!$user->hasConfirmedEmail) <span class="pill pill--warning">@t('account.email_unconfirmed')</span>@endif</p><p class="field__hint">@t('account.change_email_hint')</p>@if ($user->emailUnreachableAt > 0)<p class="field__hint">@t('mail.unreachable_hint', ['date' => date_only($user->emailUnreachableAt), 'reason' => t('mail.reason_' . ($user->emailBounce->value ?? 'refused'))])</p>@elseif (!$user->hasConfirmedEmail)<p class="field__hint">@t('account.email_unconfirmed_hint')</p>@endif</div>
+  <div class="field"><label class="field__label" for="email">@t('account.new_email')</label><input class="input" id="email" name="email" type="email" autocomplete="email" required>@include('partials/field-error', ['field' => 'email'])</div>
+  <div class="form-actions"><button class="btn" type="submit">@t('account.change_email')</button>@if (!$user->hasConfirmedEmail || $user->emailUnreachableAt > 0)<button class="btn btn--ghost" type="submit" form="resend-confirmation">@icon('mail') @t('account.email_confirm_resend')</button>@endif</div>
+</form>
+@if (!$user->hasConfirmedEmail || $user->emailUnreachableAt > 0)
+<form id="resend-confirmation" method="post" action="{{ route('account.resend-verification') }}" hidden>@csrf</form>
+@endif
+<section class="settings-section">
+  <div class="spread"><div><h2 class="settings-section__title">@t('account.sessions')</h2><p class="settings-section__lead">@t('account.sessions_lead')</p></div>
+  <form method="post" action="{{ route('account.sessions.revoke') }}">@csrf<input type="hidden" name="all" value="1"><button class="btn btn--danger" type="submit">@icon('log-out') @t('account.logout_others')</button></form></div>
+  <div class="table-scroll"><table class="data-table">
+    <thead><tr><th>@t('account.device')</th><th>IP</th><th>@t('members.last_activity')</th><th><span class="visually-hidden">@t('common.actions')</span></th></tr></thead>
+    <tbody>
+    @foreach ($sessions as $s)
+    <tr>
+      <td><span title="{{ $s['user_agent'] }}">{{ device((string) $s['user_agent']) }}</span> @if ($s['current'])<span class="pill pill--accent">@t('account.this_device')</span>@endif</td>
+      <td class="subtle">{{ $s['ip'] }}</td>
+      <td>{{ ago((int) $s['last_activity_at']) }}</td>
+      <td>@if (!$s['current'])<form method="post" action="{{ route('account.sessions.revoke') }}">@csrf<input type="hidden" name="session" value="{{ $s['id'] }}"><button class="btn btn--small btn--ghost" type="submit">@t('account.revoke')</button></form>@endif</td>
+    </tr>
+    @endforeach
+    </tbody>
+  </table></div>
+</section>
+@if ($apiKeyCount > 0 || $visitor->can(Permission::CreateApiKeys))
+<section class="settings-section" id="api-keys">
+  <h2 class="settings-section__title">@t('api.member_title')</h2>
+  <p class="settings-section__lead">{{ $apiKeyCount > 0 ? t('api.member_security_count', ['count' => $apiKeyCount]) : t('api.member_security_none') }}</p>
+  <a class="btn mt-4" href="{{ route('account.api-keys') }}">@icon('key') @t('api.member_manage')</a>
+</section>
+@endif
+<section class="settings-section" id="browsers">
+  <h2 class="settings-section__title">@t('account.browsers')</h2>
+  <p class="settings-section__lead">@t('account.browsers_lead')</p>
+  <form class="form" method="post" action="{{ route('account.sign-in-alerts') }}">
+    @csrf
+    <label class="switch"><input type="checkbox" name="sign_in_alerts" value="1" @checked($user->signInAlerts)><span class="check__text">@t('account.sign_in_alerts')@if (!$user->hasConfirmedEmail)<small>@t('account.sign_in_alerts_unconfirmed')</small>@endif</span></label>
+    <div class="form-actions"><button class="btn btn--small" type="submit">@t('common.save')</button></div>
+  </form>
+  @if ($browsers !== [])
+  <div class="table-scroll mt-4"><table class="data-table">
+    <thead><tr><th>@t('account.device')</th><th>@t('account.browser_first_used')</th><th>@t('account.browser_last_used')</th></tr></thead>
+    <tbody>
+    @foreach ($browsers as $browser)
+    <tr>
+      <td><span title="{{ $browser['user_agent'] }}">{{ device($browser['user_agent']) }}</span> @if ($browser['current'])<span class="pill pill--accent">@t('account.this_browser')</span>@endif</td>
+      <td>{{ date_only($browser['created_at']) }}</td>
+      <td>{{ ago($browser['last_used_at']) }}</td>
+    </tr>
+    @endforeach
+    </tbody>
+  </table></div>
+  @endif
+</section>
+<section class="settings-section">
+  <h2 class="settings-section__title">@t('account.login_history')</h2>
+  <div class="table-scroll"><table class="data-table">
+    <thead><tr><th>@t('account.result')</th><th>IP</th><th>@t('account.device')</th><th>@t('account.when')</th></tr></thead>
+    <tbody>
+    @foreach ($logins as $login)
+    <tr>
+      <td>@if ($login['success'])<span class="pill pill--success">@t('account.login_ok')</span>@else<span class="pill pill--deleted">@t('account.login_failed')</span>@endif</td>
+      <td class="subtle">{{ $login['ip'] }}</td>
+      <td><span title="{{ $login['user_agent'] }}">{{ device((string) $login['user_agent']) }}</span></td>
+      <td>{{ ago((int) $login['created_at']) }}</td>
+    </tr>
+    @endforeach
+    </tbody>
+  </table></div>
+</section>
+@endsection

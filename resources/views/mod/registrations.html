@@ -1,0 +1,79 @@
+@extends('layouts/app')
+@section('title', t('moderation.registrations'))
+@section('content')
+<div class="page-header">
+  <div class="page-header__main"><h1>@t('moderation.registrations') <span class="count">{{ number($count) }}</span></h1></div>
+  <div class="page-header__actions"><a class="btn" href="{{ route('mod.dashboard') }}">@icon('dashboard') @t('moderation.dashboard')</a></div>
+</div>
+@if (!$approvalOn)
+<div class="notice">@icon('info')<div class="notice__body">@t('moderation.registrations_off')</div></div>
+@endif
+<section class="card" aria-label="@t('moderation.registrations')">
+  @if ($pending === [])
+  <div class="empty"><span class="empty__icon">@icon('check-check')</span><strong>@t('moderation.registrations_none')</strong></div>
+  @else
+  <ul class="result-list" role="list" data-registrations>
+    @foreach ($pending as $entry)
+    <li class="result registration" data-registration="{{ $entry['id'] }}">
+      {{ avatar($entry['member'], 'm') }}
+      <div class="result__body">
+        <strong class="result__title">{{ $entry['member']->username }}</strong>
+        <div class="result__meta">
+          <span>{{ $entry['email'] }}</span>
+          @if ($entry['provider'] !== '')<span>@t('moderation.registration_provider', ['provider' => $entry['provider']])</span>@endif
+          @if ($entry['origin'] !== null)<span data-origin>@include('invitations/_origin', ['origin' => $entry['origin']])</span>@endif
+          <span>{{ t_html('moderation.registered_ago', ['time' => ago($entry['registered_at'])]) }}</span>
+        </div>
+        @if ($entry['note'] !== '')
+        <blockquote class="registration__note" dir="auto">{{ $entry['note'] }}</blockquote>
+        @else
+        <p class="subtle small">@t('moderation.registration_no_note')</p>
+        @endif
+        @if ($entry['texts'] !== [])
+        <div class="registration__texts" data-early-texts>
+          <strong class="small">@t('moderation.registration_texts')</strong>
+          @foreach ($entry['texts'] as $text)
+          <p class="early-text__place">@include('early/_place', ['early' => $text])</p>
+          <details class="early-text"@if (mb_strlen($text->message) <= 1000) open@endif>
+            <summary>@t('early.show_text')</summary>
+            <div class="contact-message" dir="auto">{{ $text->message }}</div>
+          </details>
+          @endforeach
+        </div>
+        @endif
+        @if ($entry['ips'] !== [])
+        <p class="subtle small">@t('moderation.registration_ips') <code>{{ implode(', ', $entry['ips']) }}</code></p>
+        @if ($entry['shared'] !== [])
+        <div class="small cluster" data-shared-accounts><strong>@t('moderation.registration_shared', ['count' => count($entry['shared'])])</strong>
+          @foreach ($entry['shared'] as $shared)<span><a href="{{ route('mod.member', ['id' => $shared['member']->id]) }}">{{ $shared['member']->username }}</a>@if ($shared['banned']) <span class="pill pill--deleted">@t('common.banned')</span>@endif</span>@endforeach
+        </div>
+        @endif
+        @endif
+        <div class="decision cluster">
+          <form method="post" action="{{ route('mod.registrations.approve', ['id' => $entry['id']]) }}">
+            @csrf
+            <button class="btn btn--primary" type="submit">@icon('check') @t('moderation.registration_approve')</button>
+          </form>
+          <details class="decision__reject">
+            <summary class="btn">@icon('x') @t('moderation.registration_reject')</summary>
+            <form class="form" method="post" action="{{ route('mod.registrations.reject', ['id' => $entry['id']]) }}">
+              @csrf
+              <div class="field">
+                <label class="field__label" for="reason-{{ $entry['id'] }}">@t('moderation.registration_reason')</label>
+                <input class="input" id="reason-{{ $entry['id'] }}" name="reason" maxlength="{{ $reasonMax }}" aria-describedby="reason-hint-{{ $entry['id'] }}">
+                <p class="field__hint" id="reason-hint-{{ $entry['id'] }}">@t('moderation.registration_reason_hint')</p>
+              </div>
+              <button class="btn btn--danger" type="submit">@t('moderation.registration_reject_confirm')</button>
+            </form>
+          </details>
+        </div>
+      </div>
+    </li>
+    @endforeach
+  </ul>
+  @if ($count > count($pending))
+  <p class="card__footer small subtle">@t('moderation.registrations_more', ['shown' => count($pending)])</p>
+  @endif
+  @endif
+</section>
+@endsection

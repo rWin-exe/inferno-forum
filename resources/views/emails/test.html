@@ -1,0 +1,6 @@
+@extends('emails/layout')
+@section('body')
+<p>@t('emails.greeting', ['name' => $name])</p>
+<p>@t('emails.test_body', ['board' => $board_name])</p>
+<p style="color:#8c837a;font-size:13px;">@t('emails.test_note')</p>
+@endsection

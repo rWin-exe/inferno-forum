@@ -1,0 +1,45 @@
+@extends('layouts/app')
+@section('title', t('scheduled.title'))
+@section('page_class', 'page--narrow')
+@section('content')
+@if ($crumbs !== [])@include('partials/breadcrumbs', ['crumbs' => $crumbs])@endif
+<div class="page-header">
+  <div class="page-header__main">
+    <h1>@t('scheduled.title')</h1>
+    <p class="page-header__description">@t('scheduled.lead')</p>
+  </div>
+</div>
+@if ($forum !== null)
+<div class="notice" data-scheduled-filter>@icon('filter')<div class="notice__body">@t('scheduled.only_forum', ['forum' => $forum->title]) <a href="{{ route('scheduled') }}">@t('scheduled.all_forums')</a></div></div>
+@endif
+@php($filter = $forum !== null ? ['forum' => $forum->id] : [])
+<div class="card">
+  @if ($entries === [])
+  <div class="empty"><span class="empty__icon">@icon('calendar-clock')</span><strong>@t('scheduled.none')</strong><span>@t('scheduled.none_lead')</span></div>
+  @else
+  <ul class="scheduled-list" role="list">
+    @foreach ($entries as $entry)
+    <li class="scheduled" data-scheduled="{{ $entry->id }}">
+      <h2 class="scheduled__title">{{ $entry->title }}</h2>
+      <p class="scheduled__meta">
+        <span>@t('scheduled.in_forum', ['forum' => $entry->forumTitle !== '' ? $entry->forumTitle : t('scheduled.forum_gone')])</span>
+        @if ($entry->userId !== $visitor->id && $entry->author !== null)<span>{{ t_html('scheduled.by', ['name' => user_link($entry->author)]) }}</span>@endif
+        @if ($entry->poll !== null)<span>@icon('poll') @t('scheduled.with_poll')</span>@endif
+      </p>
+      @if ($entry->hasFailed())
+      <div class="notice notice--warning" data-scheduled-failed>@icon('alert-circle')<div class="notice__body"><strong>@t('scheduled.failed').</strong> {{ t('scheduled.failure_' . $entry->failure) }} @t('scheduled.failed_hint')</div></div>
+      @else
+      <p class="scheduled__when">@icon('calendar-clock') <span>@t('scheduled.appears', ['date' => datetime($entry->publishAt, 'long')])</span> <span class="subtle">{{ until($entry->publishAt) }}</span></p>
+      @endif
+      <div class="scheduled__actions">
+        <a class="btn btn--small" href="{{ route('scheduled.edit', ['id' => $entry->id], $filter) }}">@icon('edit') @t('common.edit')</a>
+        <form method="post" action="{{ route('scheduled.publish', ['id' => $entry->id]) }}" data-confirm="@t('scheduled.publish_now_confirm')">@csrf @if ($forum !== null)<input type="hidden" name="forum" value="{{ $forum->id }}">@endif<button class="btn btn--small" type="submit">@icon('send') @t('scheduled.publish_now')</button></form>
+        <form method="post" action="{{ route('scheduled.delete', ['id' => $entry->id]) }}" data-confirm="@t('scheduled.delete_confirm')">@csrf @if ($forum !== null)<input type="hidden" name="forum" value="{{ $forum->id }}">@endif<button class="btn btn--small btn--danger" type="submit">@icon('trash') @t('common.delete')</button></form>
+      </div>
+    </li>
+    @endforeach
+  </ul>
+  @if ($pages > 1)<div class="card__footer">@include('partials/pagination', ['page' => $page, 'pages' => $pages, 'route' => 'scheduled', 'params' => [], 'query' => $filter])</div>@endif
+  @endif
+</div>
+@endsection

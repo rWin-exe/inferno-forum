@@ -1,0 +1,35 @@
+<?php
+
+declare(strict_types=1);
+
+return [
+    'admin_title' => 'Texts',
+    'admin_lead' => 'Change any text of the board and its e-mails, in each language. Changed texts survive updates; after an update, those whose original changed are marked, so you can check them.',
+    'search_placeholder' => 'Name or text…',
+    'filters' => 'Which texts',
+    'filter_all' => 'All',
+    'filter_changed' => 'Changed',
+    'filter_outdated' => 'Original changed since',
+    'none_all' => 'No text matches.',
+    'none_changed' => 'No text is changed.',
+    'none_outdated' => 'No original changed since its text was changed.',
+    'total' => '{count, plural, one {# text} other {# texts}}',
+    'key' => 'Name',
+    'text' => 'Text',
+    'changed' => 'Changed',
+    'outdated' => 'Original changed since',
+    'edit_title' => 'Change a text',
+    'back' => 'All texts',
+    'original' => 'Original',
+    'english' => 'English',
+    'placeholders' => 'Placeholders',
+    'text_hint' => 'Placeholders in braces are filled in by the board; use only those of the original. Forms like {count, plural, one {# reply} other {# replies}} choose the right words for a number. The text is shown as plain text, never as HTML.',
+    'outdated_hint' => 'The original text has changed since this text was written, for example in an update. Check that it still fits.',
+    'saved' => 'The text has been saved.',
+    'reset' => 'Back to the original',
+    'reset_hint' => 'Removes the change, so the board uses its own text again, also after updates.',
+    'reset_confirm' => 'Use the original text again?',
+    'reset_done' => 'The original text is back.',
+    'invalid_message' => 'The braces do not form a valid message. Check that every opening brace is closed, also in the plural and select forms, and that a plural form writes its number as #.',
+    'unknown_placeholders' => 'The original has no {names}. Use only its placeholders.',
+];

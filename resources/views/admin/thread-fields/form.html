@@ -1,0 +1,78 @@
+@extends('admin/_layout')
+@section('title', $field ? $field->title : t('thread_fields.add'))
+@section('heading', $field ? t('thread_fields.edit', ['field' => $field->title]) : t('thread_fields.add'))
+@section('actions')@if ($field !== null)@include('admin/_translate', ['kind' => 'thread_field', 'id' => $field->id])@endif @endsection
+@section('admin')
+@php($type = $field?->type->value ?? (string) old('field_type', 'text'))
+@php($selected = array_map(intval(...), (array) old('node_ids', $field?->nodeIds ?? [])))
+<form class="card settings-section form field-form" method="post" action="{{ $field ? route('admin.thread_fields.edit', ['id' => $field->id]) : route('admin.thread_fields.create') }}">
+  @csrf
+  <div class="form-row">
+    <div class="field"><label class="field__label" for="title">@t('thread_fields.title')</label><input class="input" id="title" name="title" required maxlength="60" value="{{ old('title', $field?->title ?? '') }}" @if ($__env->hasError('title'))aria-invalid="true" aria-describedby="title-error"@endif>@include('partials/field-error', ['field' => 'title'])</div>
+    @if ($field)
+    <div class="field"><span class="field__label">@t('thread_fields.type')</span><p>@t('thread_fields.type_' . $field->type->value)</p><p class="field__hint">@t('thread_fields.type_fixed')</p></div>
+    @else
+    <div class="field"><label class="field__label" for="field_type">@t('thread_fields.type')</label>
+      <select class="select" id="field_type" name="field_type">
+        @foreach ($types as $t)<option value="{{ $t->value }}" @selected($type === $t->value)>@t('thread_fields.type_' . $t->value)</option>@endforeach
+      </select></div>
+    @endif
+  </div>
+  <div class="field"><label class="field__label" for="description">@t('thread_fields.description') <small>@t('common.optional')</small></label><input class="input" id="description" name="description" maxlength="255" value="{{ old('description', $field?->description ?? '') }}" aria-describedby="description-hint"><p class="field__hint" id="description-hint">@t('thread_fields.description_hint')</p></div>
+  @if (!$field || $field->type->hasOptions())
+  <div class="field-form__options">
+    @if ($field && $field->options !== [])
+    <fieldset class="field">
+      <legend class="field__label">@t('thread_fields.options')</legend>
+      <p class="field__hint">@t('thread_fields.options_rename')</p>
+      <ul class="option-rows">
+        @foreach (array_keys($field->options) as $i => $option)
+        <li class="option-rows__row">
+          <input class="input" name="option_title[{{ $option }}]" maxlength="100" value="{{ $field->options[$option] }}" aria-label="@t('thread_fields.option_name', ['option' => $field->options[$option]])">
+          <input class="input option-rows__order" type="number" min="0" name="option_order[{{ $option }}]" value="{{ ($i + 1) * 10 }}" aria-label="@t('thread_fields.option_order', ['option' => $field->options[$option]])">
+          <label class="check"><input type="checkbox" name="option_remove[]" value="{{ $option }}" aria-label="@t('thread_fields.option_remove', ['option' => $field->options[$option]])" aria-describedby="option-{{ $option }}-used"><span class="check__text">@t('thread_fields.remove')</span></label>
+          <span class="subtle" id="option-{{ $option }}-used">@t('thread_fields.option_used', ['count' => $used[$option] ?? 0])</span>
+        </li>
+        @endforeach
+      </ul>
+    </fieldset>
+    @endif
+    <div class="field"><label class="field__label" for="new_options">@t($field ? 'thread_fields.options_add' : 'thread_fields.options')</label><textarea class="textarea" id="new_options" name="new_options" rows="{{ $field ? 2 : 5 }}" maxlength="10000" aria-describedby="new_options-hint{{ $__env->hasError('new_options') ? ' new_options-error' : '' }}" @if ($__env->hasError('new_options'))aria-invalid="true"@endif>{{ old('new_options') }}</textarea><p class="field__hint" id="new_options-hint">@t($field ? 'thread_fields.options_add_hint' : 'thread_fields.options_hint')</p>@include('partials/field-error', ['field' => 'new_options'])</div>
+  </div>
+  @endif
+  @if (!$field || $field->type->value === 'number')
+  <div class="form-row field-form__number">
+    <div class="field"><label class="field__label" for="unit">@t('thread_fields.unit') <small>@t('common.optional')</small></label><input class="input" id="unit" name="unit" maxlength="20" value="{{ old('unit', $field?->unit ?? '') }}" aria-describedby="unit-hint"><p class="field__hint" id="unit-hint">@t('thread_fields.unit_hint')</p>@include('partials/field-error', ['field' => 'unit'])</div>
+    <div class="field"><label class="field__label" for="decimals">@t('thread_fields.decimals')</label><input class="input" id="decimals" name="decimals" type="number" min="0" max="{{ \Inferno\Forum\Fields\ThreadFieldRepository::MAX_DECIMALS }}" value="{{ old('decimals', $field?->decimals ?? 0) }}" aria-describedby="decimals-hint{{ $__env->hasError('decimals') ? ' decimals-error' : '' }}" @if ($__env->hasError('decimals'))aria-invalid="true"@endif><p class="field__hint" id="decimals-hint">@t('thread_fields.decimals_hint')</p>@include('partials/field-error', ['field' => 'decimals'])</div>
+  </div>
+  @endif
+  @if (!$field || $field->type->value === 'text')
+  <div class="field field-form__text"><label class="field__label" for="max_length">@t('thread_fields.max_length')</label><input class="input input--short" id="max_length" name="max_length" type="number" min="1" max="{{ \Inferno\Forum\Fields\ThreadFieldRepository::MAX_LENGTH }}" value="{{ old('max_length', $field?->maxLength ?? 100) }}" aria-describedby="max_length-hint{{ $__env->hasError('max_length') ? ' max_length-error' : '' }}" @if ($__env->hasError('max_length'))aria-invalid="true"@endif><p class="field__hint" id="max_length-hint">@t('thread_fields.max_length_hint')</p>@include('partials/field-error', ['field' => 'max_length'])</div>
+  @endif
+  <fieldset class="field">
+    <legend class="field__label">@t('thread_fields.behaviour')</legend>
+    <div class="stack-s">
+      <label class="check"><input type="checkbox" name="is_required" value="1" @checked(old('is_required', $field?->isRequired ?? false))><span class="check__text">@t('thread_fields.is_required')<small>@t('thread_fields.is_required_hint')</small></span></label>
+      <label class="check"><input type="checkbox" name="show_in_lists" value="1" @checked(old('show_in_lists', $field?->showInLists ?? true))><span class="check__text">@t('thread_fields.show_in_lists')<small>@t('thread_fields.show_in_lists_hint')</small></span></label>
+      @if (!$field || $field->type->canFilter())
+      <label class="check field-form__filter"><input type="checkbox" name="is_filterable" value="1" @checked(old('is_filterable', $field?->isFilterable ?? true))><span class="check__text">@t('thread_fields.is_filterable')<small>@t('thread_fields.is_filterable_hint')</small></span></label>
+      @endif
+    </div>
+  </fieldset>
+  <div class="field"><label class="field__label" for="display_order">@t('admin.display_order')</label><input class="input input--short" id="display_order" name="display_order" type="number" min="0" value="{{ old('display_order', $field?->displayOrder ?? 10) }}"></div>
+  <fieldset class="field">
+    <legend class="field__label">@t('thread_fields.forums')</legend>
+    <p class="field__hint">@t('thread_fields.forums_hint')</p>
+    <div class="stack stack--tight">
+      @foreach ($forums as $entry)
+      @if ($entry['node']->type->value === 'forum')
+      <label class="check node-indent node-indent--{{ min($entry['depth'], 5) }}"><input type="checkbox" name="node_ids[]" value="{{ $entry['node']->id }}" @checked(in_array($entry['node']->id, $selected, true))><span class="check__text" dir="auto">{{ $entry['node']->title }}</span></label>
+      @else
+      <p class="node-indent node-indent--{{ min($entry['depth'], 5) }} subtle">@icon('folder') {{ $entry['node']->title }}</p>
+      @endif
+      @endforeach
+    </div>
+  </fieldset>
+  <div class="form-actions"><a class="btn btn--ghost" href="{{ route('admin.thread_fields') }}">@t('common.cancel')</a><button class="btn btn--primary" type="submit">@t('common.save')</button></div>
+</form>
+@endsection

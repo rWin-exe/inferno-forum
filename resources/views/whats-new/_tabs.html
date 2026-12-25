@@ -1,0 +1,12 @@
+<nav class="tabs" aria-label="@t('forum.whats_new_title')">
+  <a class="tabs__link" href="{{ route('whats-new') }}" @if ($tab === 'threads')aria-current="page"@endif>@icon('messages') @t('forum.new_threads')</a>
+  <a class="tabs__link" href="{{ route('whats-new', [], ['tab' => 'posts']) }}" @if ($tab === 'posts')aria-current="page"@endif>@icon('message') @t('forum.new_posts')</a>
+  <a class="tabs__link" href="{{ route('whats-new', [], ['tab' => 'unanswered']) }}" @if ($tab === 'unanswered')aria-current="page"@endif>@icon('reply') @t('forum.unanswered_tab')</a>
+  <a class="tabs__link" href="{{ route('whats-new', [], ['tab' => 'popular']) }}" @if ($tab === 'popular')aria-current="page"@endif>@icon('trending-up') @t('forum.popular_tab')</a>
+  <a class="tabs__link" href="{{ route('whats-new.best') }}" @if ($tab === 'best')aria-current="page"@endif>@icon('award') @t('forum.best_tab')</a>
+  @if (!$visitor->isGuest)
+  <a class="tabs__link" href="{{ route('whats-new', [], ['tab' => 'unread']) }}" @if ($tab === 'unread')aria-current="page"@endif>@icon('inbox') @t('forum.unread')</a>
+  <a class="tabs__link" href="{{ route('whats-new', [], ['tab' => 'following']) }}" @if ($tab === 'following')aria-current="page"@endif>@icon('user-check') @t('follow.feed_tab')</a>
+  <a class="tabs__link" href="{{ route('whats-new.catch-up') }}" @if ($tab === 'catch-up')aria-current="page"@endif>@icon('eye') @t('forum.catch_up_tab')</a>
+  @endif
+</nav>

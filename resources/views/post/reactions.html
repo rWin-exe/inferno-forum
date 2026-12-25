@@ -1,0 +1,7 @@
+@extends('layouts/app')
+@section('title', t('posting.reactions'))
+@section('page_class', 'page--narrow')
+@section('content')
+<div class="page-header"><div class="page-header__main"><h1>@t('posting.reactions')</h1><p class="page-header__description"><a href="{{ route('post', ['id' => $post->id]) }}">{{ $thread->title }}</a></p></div></div>
+<div class="card">@include('post/_reactions', ['reactors' => $reactors])</div>
+@endsection

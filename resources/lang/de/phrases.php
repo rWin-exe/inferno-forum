@@ -1,0 +1,35 @@
+<?php
+
+declare(strict_types=1);
+
+return [
+    'admin_title' => 'Texte',
+    'admin_lead' => 'Ändere jeden Text des Forums und seiner E-Mails, in jeder Sprache. Geänderte Texte bleiben bei Updates erhalten; danach sind die markiert, deren Original sich geändert hat, damit du sie prüfen kannst.',
+    'search_placeholder' => 'Name oder Text …',
+    'filters' => 'Welche Texte',
+    'filter_all' => 'Alle',
+    'filter_changed' => 'Geändert',
+    'filter_outdated' => 'Original seitdem geändert',
+    'none_all' => 'Kein Text passt.',
+    'none_changed' => 'Kein Text ist geändert.',
+    'none_outdated' => 'Kein Original hat sich geändert, seit sein Text angepasst wurde.',
+    'total' => '{count, plural, one {# Text} other {# Texte}}',
+    'key' => 'Bezeichnung',
+    'text' => 'Wortlaut',
+    'changed' => 'Geändert',
+    'outdated' => 'Original seitdem geändert',
+    'edit_title' => 'Text ändern',
+    'back' => 'Alle Texte',
+    'original' => 'Originaltext',
+    'english' => 'Englisch',
+    'placeholders' => 'Platzhalter',
+    'text_hint' => 'Platzhalter in geschweiften Klammern füllt das Forum aus; verwende nur die des Originals. Formen wie {count, plural, one {# Antwort} other {# Antworten}} wählen die passenden Wörter zu einer Zahl. Der Text erscheint als reiner Text, nie als HTML.',
+    'outdated_hint' => 'Der Originaltext hat sich geändert, seit dieser Text geschrieben wurde, zum Beispiel durch ein Update. Prüfe, ob er noch passt.',
+    'saved' => 'Der Text ist gespeichert.',
+    'reset' => 'Zurück zum Original',
+    'reset_hint' => 'Entfernt die Änderung, sodass das Forum wieder seinen eigenen Text verwendet, auch nach Updates.',
+    'reset_confirm' => 'Wieder den Originaltext verwenden?',
+    'reset_done' => 'Der Originaltext ist wieder da.',
+    'invalid_message' => 'Die geschweiften Klammern ergeben keine gültige Nachricht. Prüfe, ob jede geöffnete Klammer geschlossen wird, auch in den Plural- und Auswahlformen, und ob eine Pluralform ihre Zahl als # schreibt.',
+    'unknown_placeholders' => 'Das Original hat kein {names}. Verwende nur seine Platzhalter.',
+];

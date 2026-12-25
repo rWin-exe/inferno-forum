@@ -1,0 +1,48 @@
+@extends('admin/_layout')
+@section('title', t('admin.nav_promotions'))
+@section('heading', t('admin.nav_promotions'))
+@section('actions')
+<form method="post" action="{{ route('admin.promotions.run') }}">@csrf<button class="btn" type="submit">@icon('refresh') @t('admin.promotions_run_now')</button></form>
+<a class="btn btn--primary" href="{{ route('admin.promotions.create') }}">@icon('plus') @t('admin.add_promotion')</a>
+@endsection
+@section('admin')
+<p class="muted">@t('admin.promotions_lead')</p>
+@if ($promotions === [])
+<div class="card card__body center"><p class="muted">@t('admin.no_promotions')</p></div>
+@else
+<div class="card table-scroll">
+  <table class="data-table">
+    <thead><tr><th>@t('admin.promotion')</th><th>@t('admin.promotion_group')</th><th>@t('admin.trophy_requirements')</th><th class="num">@t('admin.promotion_members')</th><th><span class="visually-hidden">@t('common.actions')</span></th></tr></thead>
+    <tbody>
+    @foreach ($promotions as $promotion)
+    <tr>
+      <td><strong dir="auto">{{ $promotion->title }}</strong>@if (!$promotion->isActive) <span class="pill">@t('admin.inactive')</span>@endif</td>
+      <td>{{ $groups[$promotion->groupId] ?? '—' }}</td>
+      <td class="subtle">{{ implode(', ', $promotion->criteria->describe(\Inferno\View\Runtime::translator())) }}</td>
+      <td class="num">{{ number($counts[$promotion->id] ?? 0) }}</td>
+      <td>
+        <div class="cluster">
+          <a class="btn btn--small" href="{{ route('admin.promotions.edit', ['id' => $promotion->id]) }}">@icon('edit') @t('common.edit')</a>
+          <form method="post" action="{{ route('admin.promotions.delete', ['id' => $promotion->id]) }}" data-confirm="@t('admin.promotion_delete_confirm')">@csrf<button class="btn btn--small btn--danger" type="submit" aria-label="@t('common.delete')">@icon('trash')</button></form>
+        </div>
+      </td>
+    </tr>
+    @endforeach
+    </tbody>
+  </table>
+</div>
+@endif
+@if ($recent !== [])
+<h2 class="admin-subheading">@t('admin.promotions_recent')</h2>
+<div class="card table-scroll">
+  <table class="data-table">
+    <thead><tr><th>@t('auth.username')</th><th>@t('admin.promotion')</th><th>@t('account.when')</th></tr></thead>
+    <tbody>
+    @foreach ($recent as $row)
+    <tr><td><a href="{{ route('admin.members.edit', ['id' => (int) $row['user_id']]) }}">{{ $row['username'] }}</a></td><td>{{ $row['title'] }}</td><td>{{ ago((int) $row['promoted_at']) }}</td></tr>
+    @endforeach
+    </tbody>
+  </table>
+</div>
+@endif
+@endsection

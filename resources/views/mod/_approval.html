@@ -1,0 +1,82 @@
+@php($post = $entry['post'])
+@php($thread = $entry['thread'])
+@php($author = $post->author)
+@php($waitsFor = $entry['reportId'] > 0 ? null : hold_reason($post->holdReason))
+<li class="result approval" data-approval="{{ $post->id }}">
+  <article class="approval__main" aria-labelledby="approval-{{ $post->id }}">
+    <header class="approval__head">
+      {{ avatar($author, 'm') }}
+      <div class="result__body">
+        <h2 class="result__title" id="approval-{{ $post->id }}"><a href="{{ route('post', ['id' => $post->id]) }}">{{ prefix_label($entry['isThread'] ? $thread->prefixId : 0) }} {{ $thread->title }}</a></h2>
+        <div class="result__meta">
+          <span class="pill">@icon($entry['isThread'] ? 'message-plus' : 'reply') @t($entry['isThread'] ? 'approvals.new_thread' : 'approvals.reply')</span>
+          @if ($entry['isThread'] && $thread->isQuestion())<span class="pill pill--question">@icon('question') @t('questions.question')</span>@elseif ($entry['isThread'] && $thread->isSuggestion())<span class="pill pill--question">@icon('lightbulb') @t('thread_types.suggestion')</span>@elseif ($entry['isThread'] && $thread->isArticle())<span class="pill">@icon('book') @t('articles.article')</span>@endif
+          <span>{{ $forums[$thread->nodeId] ?? '' }}</span>
+          <span>{{ t_html($entry['reportId'] > 0 ? 'approvals.held' : 'approvals.written', ['time' => ago($entry['since'])]) }}</span>
+        </div>
+        <div class="result__meta">
+          <span>{{ user_link($author) }}</span>
+          @if ($author !== null && $author->id > 0)
+          <span>@t('approvals.author_since', ['date' => month_year($author->joinedAt)])</span>
+          <span>@t('approvals.author_messages', ['count' => $author->messageCount])</span>
+          @if ($author->isBanned)<span class="pill pill--deleted">@t('common.banned')</span>@endif
+          @endif
+          @if ($entry['showIp'])<span title="IP">@icon('globe') {{ $post->ip }}</span>@endif
+        </div>
+      </div>
+      @if ($selectable)<input class="post__select" type="checkbox" name="ids[]" value="{{ $post->id }}" form="bulk-approvals" data-bulk-item aria-label="@t('approvals.select', ['title' => $thread->title, 'author' => $post->username])">@endif
+    </header>
+    @if ($entry['reportId'] > 0)
+    <p class="approval__reason" data-hold-reason>@icon('flag') @if ($visitor->can(Permission::ModHandleReports))<a href="{{ route('mod.report', ['id' => $entry['reportId']]) }}">@t('moderation.held_after_reports')</a>@else@t('moderation.held_after_reports')@endif</p>
+    @elseif ($waitsFor !== null)
+    <p class="approval__reason" data-hold-reason>@icon('info') {{ $waitsFor }}</p>
+    @endif
+    @if ($entry['isLong'])
+    <p class="approval__excerpt" dir="auto">{{ message_excerpt($post->messageHtml, 400) }}</p>
+    <details class="approval__more">
+      <summary>@t('approvals.show_all')</summary>
+      <div class="message-body" dir="auto">{{ $post->html() }}</div>
+    </details>
+    @else
+    <div class="message-body" dir="auto">{{ $post->html() }}</div>
+    @endif
+    @if ($entry['facts'] !== [])@include('forum/_facts-line', ['facts' => $entry['facts']])@endif
+    @if ($entry['poll'] !== null)
+    <div class="approval__poll"><strong>@icon('poll') {{ $entry['poll']->question }}</strong><ul>@foreach ($entry['poll']->options as $option)<li dir="auto">{{ $option->label }}</li>@endforeach</ul></div>
+    @endif
+    @if ($entry['tags'] !== [])
+    <ul class="tag-list" aria-label="@t('tags.thread_tags')">@foreach ($entry['tags'] as $tag)<li><span class="tag">@icon('tag'){{ $tag->name }}</span></li>@endforeach</ul>
+    @endif
+    @if ($entry['attachments'] !== [])
+    <div class="post__attachments" aria-label="@t('posting.attachments')">@include('thread/_attachments', ['files' => $entry['attachments']])</div>
+    @endif
+    <div class="decision cluster">
+      <form method="post" action="{{ route('mod.approvals') }}">
+        @csrf
+        <input type="hidden" name="ids[]" value="{{ $post->id }}">
+        <input type="hidden" name="action" value="approve">
+        <input type="hidden" name="return" value="{{ $return }}">
+        <button class="btn btn--primary" type="submit">@icon('check') @t('posting.approve')</button>
+      </form>
+      <details class="decision__reject">
+        <summary class="btn">@icon('x') @t('approvals.reject')</summary>
+        <form class="form" method="post" action="{{ route('mod.approvals.reject') }}">
+          @csrf
+          <input type="hidden" name="ids[]" value="{{ $post->id }}">
+          <input type="hidden" name="return" value="{{ $return }}">
+          <div class="field"><label class="field__label" for="reason-{{ $post->id }}">@t('common.optional_reason')</label><input class="input" id="reason-{{ $post->id }}" name="reason" maxlength="{{ $reasonMax }}"></div>
+          @if ($entry['canTell'])
+          <label class="check"><input type="checkbox" name="tell_author" value="1" checked><span class="check__text">@t('moderation.tell_author')</span></label>
+          @endif
+          <button class="btn btn--danger" type="submit">@t('approvals.reject_confirm')</button>
+        </form>
+      </details>
+      @if ($entry['caseFile'] || $entry['spam'])
+      <span class="approval__member">
+        @if ($entry['caseFile'])<a class="btn btn--ghost btn--small" href="{{ route('mod.member', ['id' => $author->id]) }}">@icon('folder') @t('case_file.open')</a>@endif
+        @if ($entry['spam'])<a class="btn btn--ghost btn--small" href="{{ route('mod.spam', ['id' => $author->id]) }}">@icon('ban') @t('spam.title')</a>@endif
+      </span>
+      @endif
+    </div>
+  </article>
+</li>
