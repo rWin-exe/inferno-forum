@@ -94,6 +94,12 @@ abstract class IntegrationTestCase extends TestCase
         if (static::$transactional) {
             static::$db->rollBack();
         }
+        // Every client has a board of its own, which only PHP's garbage collector frees. Left to itself
+        // it waits for a number of objects, not for the memory that their texts and routes take.
+        if (memory_get_usage() > 256 * 1024 ** 2) {
+            unset($this->client);
+            gc_collect_cycles();
+        }
     }
 
     /**

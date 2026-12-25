@@ -15,7 +15,9 @@
   img, picture, video, canvas, svg { display: block; max-width: 100%; }
   input, button, textarea, select { font: inherit; color: inherit; letter-spacing: inherit; }
   button { cursor: pointer; background: none; border: 0; padding: 0; }
-  p, h1, h2, h3, h4, h5, h6, li, dd, dt, blockquote, figcaption { overflow-wrap: break-word; }
+  p, li, dd, dt, blockquote, figcaption { overflow-wrap: break-word; }
+  /* German headings are single long words. "anywhere", unlike "break-word", also lets a row or a grid shrink to them. */
+  h1, h2, h3, h4, h5, h6 { overflow-wrap: anywhere; }
   h1, h2, h3, h4, h5, h6 { text-wrap: balance; }
   p { text-wrap: pretty; }
   ul[role="list"], ol[role="list"] { list-style: none; padding: 0; }
@@ -400,7 +402,7 @@
     box-shadow: var(--shadow-s);
   }
   .card__header {
-    display: flex; align-items: center; justify-content: space-between; gap: var(--space-3);
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-1) var(--space-3);
     padding: var(--space-3) var(--space-5); border-bottom: 1px solid var(--border);
   }
   .card__title { font-size: var(--text-base); font-weight: 680; display: flex; align-items: center; gap: var(--space-2); }

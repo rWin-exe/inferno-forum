@@ -16,7 +16,7 @@ return [
     'day_no_data' => '{date}: keine Statistik erfasst',
     'recent_members' => 'Neueste Mitglieder',
     'system' => 'System',
-    'admin_log' => 'Administrationsprotokoll',
+    'admin_log' => 'Admin-Protokoll',
     'target' => 'Ziel',
     'administrator' => 'Administrator',
 
@@ -549,7 +549,7 @@ return [
     'perm_admin_members' => 'Mitglieder verwalten',
     'perm_admin_groups' => 'Gruppen und Berechtigungen verwalten',
     'perm_admin_settings' => 'Foreneinstellungen ändern',
-    'perm_admin_logs' => 'Administrationsprotokolle ansehen',
+    'perm_admin_logs' => 'Admin-Protokolle ansehen',
     'perm_admin_tools' => 'Wartungswerkzeuge ausführen',
 
     'member_search' => 'Benutzername oder E-Mail-Adresse',
