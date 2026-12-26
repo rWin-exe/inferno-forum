@@ -200,7 +200,7 @@ final readonly class WebInstaller implements Handler
             }
             // Anyone could download a database kept below public/.
             $public = realpath($this->paths->public()) ?: $this->paths->public();
-            if (str_starts_with($directory . '/', rtrim($public, '/') . '/')) {
+            if (Paths::within($directory, $public)) {
                 throw new ValidationException(['db_path' => $this->translator->get('install.error_sqlite_public')]);
             }
             return ['driver' => 'sqlite', 'database' => $path];
