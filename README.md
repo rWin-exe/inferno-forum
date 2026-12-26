@@ -10,10 +10,10 @@ Fast, secure and accessible discussions on SQLite, MariaDB, MySQL or PostgreSQL,
 from an ordinary hosting package to several servers, with no dependencies beyond PHP itself.
 
 [![PHP 8.6](https://img.shields.io/badge/PHP-8.6-777BB4?logo=php&logoColor=white)](https://www.php.net/)
-[![License: MPL 2.0](https://img.shields.io/badge/license-MPL--2.0-1f883d)](LICENSE)
-[![Databases](https://img.shields.io/badge/databases-SQLite%20%C2%B7%20MariaDB%20%C2%B7%20MySQL%20%C2%B7%20PostgreSQL-0b7285)](#requirements)
-[![PHPStan level 10](https://img.shields.io/badge/PHPStan-level%2010-2a5ea7)](phpstan.neon.dist)
-[![Runtime dependencies: none](https://img.shields.io/badge/runtime%20dependencies-none-555555)](composer.json)
+[![License: MPL 2.0](https://img.shields.io/badge/License-MPL--2.0-1f883d)](LICENSE)
+[![Databases](https://img.shields.io/badge/Databases-SQLite%20%C2%B7%20MariaDB%20%C2%B7%20MySQL%20%C2%B7%20PostgreSQL-0b7285)](#requirements)
+[![PHPStan level 10](https://img.shields.io/badge/PHPStan-Level%2010-2a5ea7)](phpstan.neon.dist)
+[![Runtime dependencies: none](https://img.shields.io/badge/Runtime%20dependencies-None-BBB)](composer.json)
 
 [Features](#features) ·
 [Quick start](#quick-start) ·
