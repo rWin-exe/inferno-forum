@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Inferno\Media;
 
+use Inferno\Support\CurlTrust;
 use Inferno\Webhook\AddressPolicy;
 use Inferno\Webhook\HostResolver;
 use Uri\WhatWg\Url;
@@ -216,9 +217,7 @@ final readonly class GuardedHttp
                 return strlen($chunk);
             },
         ]);
-        if ($this->caFile !== null && $this->caFile !== '') {
-            curl_setopt($handle, CURLOPT_CAINFO, $this->caFile);
-        }
+        curl_setopt_array($handle, CurlTrust::options($this->caFile ?? ''));
         $ok = curl_exec($handle);
         if ($tooLarge) {
             throw new ImageProxyException(sprintf('The answer is larger than %s.', $maxBytes >= 1048576 ? intdiv($maxBytes, 1048576) . ' MB' : intdiv($maxBytes, 1024) . ' KB'), 413);

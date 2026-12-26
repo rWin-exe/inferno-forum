@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Inferno\Webhook;
 
+use Inferno\Support\CurlTrust;
 use Override;
 use RuntimeException;
 
@@ -40,7 +41,7 @@ final readonly class CurlWebhookTransport implements WebhookTransport
             CURLOPT_CONNECTTIMEOUT => self::TIMEOUT,
             CURLOPT_TIMEOUT => self::TIMEOUT,
             CURLOPT_USERAGENT => 'InfernoForum-Webhooks',
-        ]);
+        ] + CurlTrust::options());
         if (curl_exec($handle) === false) {
             throw new RuntimeException('Receiver unreachable: ' . curl_error($handle));
         }

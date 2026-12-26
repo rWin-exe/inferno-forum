@@ -49,7 +49,7 @@ final readonly class HttpsPost
             CURLOPT_CONNECTTIMEOUT => $this->timeout,
             CURLOPT_TIMEOUT => $this->timeout,
             CURLOPT_USERAGENT => 'InfernoForum',
-        ]);
+        ] + CurlTrust::options());
         if (curl_exec($handle) === false) {
             throw new RuntimeException(curl_error($handle));
         }
