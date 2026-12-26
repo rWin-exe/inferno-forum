@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Inferno\Tests\Unit\Routing;
 
+use Inferno\Http\Controller\HomeController;
 use Inferno\Routing\RouteCache;
 use Inferno\Routing\Router;
 use Inferno\Tests\Support\ExtensionFixtures;
@@ -71,6 +72,17 @@ final class RouteCacheTest extends TestCase
 
         self::assertArrayNotHasKey('marker', $table);
         self::assertTrue(new Router($table)->has('stale-page'));
+    }
+
+    /** PHP on Windows separates the directories in the paths it finds with "\". */
+    public function testControllersAreFoundInPathsWithBackslashes(): void
+    {
+        // Two directories on Windows; elsewhere one with a "\" in its name, which gives the same kind of path.
+        ExtensionFixtures::put($this->directory . '/src/Http\Controller/HomeController.php', '');
+        $cache = new RouteCache($this->directory . '/src', $this->directory . '/routes.php', checkFreshness: true);
+
+        self::assertSame([HomeController::class], $cache->discover());
+        self::assertSame('home', new Router($cache->load())->match('GET', '/')->name);
     }
 
     /**
