@@ -9,6 +9,7 @@ use Inferno\Security\WebAuthn\CoseKey;
 use Inferno\Security\WebAuthn\RelyingParty;
 use Inferno\Security\WebAuthn\WebAuthnException;
 use Inferno\Tests\Support\CborBytes;
+use Inferno\Tests\Support\Keys;
 use Inferno\Tests\Support\SoftwareAuthenticator;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -58,8 +59,7 @@ final class WebAuthnTest extends TestCase
 
     public function testEs256SignaturesVerify(): void
     {
-        $key = openssl_pkey_new(['private_key_type' => OPENSSL_KEYTYPE_EC, 'curve_name' => 'prime256v1']);
-        self::assertNotFalse($key);
+        $key = Keys::ec();
         $ec = openssl_pkey_get_details($key)['ec'];
         $cose = CoseKey::fromCbor(SoftwareAuthenticator::cbor([1 => 2, 3 => -7, -1 => 1,
             -2 => new CborBytes(str_pad($ec['x'], 32, "\0", STR_PAD_LEFT)), -3 => new CborBytes(str_pad($ec['y'], 32, "\0", STR_PAD_LEFT))]));
@@ -80,8 +80,7 @@ final class WebAuthnTest extends TestCase
 
     public function testRs256SignaturesVerify(): void
     {
-        $key = openssl_pkey_new(['private_key_type' => OPENSSL_KEYTYPE_RSA, 'private_key_bits' => 2048]);
-        self::assertNotFalse($key);
+        $key = Keys::rsa();
         $rsa = openssl_pkey_get_details($key)['rsa'];
         $cose = CoseKey::fromCbor(SoftwareAuthenticator::cbor([1 => 3, 3 => -257, -1 => new CborBytes($rsa['n']), -2 => new CborBytes($rsa['e'])]));
         openssl_sign('signed data', $signature, $key, OPENSSL_ALGO_SHA256);

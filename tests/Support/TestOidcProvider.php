@@ -172,12 +172,7 @@ final class TestOidcProvider implements OidcHttp
 
     public static function key(): OpenSSLAsymmetricKey
     {
-        if (self::$key === null) {
-            $key = openssl_pkey_new(['private_key_type' => OPENSSL_KEYTYPE_RSA, 'private_key_bits' => 2048]);
-            Assert::assertInstanceOf(OpenSSLAsymmetricKey::class, $key);
-            self::$key = $key;
-        }
-        return self::$key;
+        return self::$key ??= Keys::rsa();
     }
 
     public static function encode(string $bytes): string

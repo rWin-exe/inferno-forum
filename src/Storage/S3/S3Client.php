@@ -7,6 +7,7 @@ namespace Inferno\Storage\S3;
 use Closure;
 use Inferno\Storage\Keys;
 use Inferno\Storage\StorageException;
+use Inferno\Support\CurlTrust;
 use Inferno\Support\Value;
 use SensitiveParameter;
 
@@ -269,9 +270,7 @@ final class S3Client
                     return strlen($chunk);
                 },
             ];
-            if ($this->caFile !== '') {
-                $options[CURLOPT_CAINFO] = $this->caFile;
-            }
+            $options += CurlTrust::options($this->caFile);
             if ($bodyFile !== null) {
                 $file = @fopen($bodyFile, 'rb');
                 if ($file === false) {

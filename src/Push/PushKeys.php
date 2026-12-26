@@ -57,14 +57,11 @@ final class PushKeys
         $row = $this->db->first('SELECT public_key, private_key FROM push_keys WHERE id = 1');
         if ($row === null) {
             [$key, $point] = P256::generate();
-            if (!openssl_pkey_export($key, $pem) || !is_string($pem)) {
-                throw new \RuntimeException('The push key could not be exported.');
-            }
             // Two requests may race to create the pair; the first one stored wins.
             $this->db->insertIgnore('push_keys', [
                 'id' => 1,
                 'public_key' => Base64Url::encode($point),
-                'private_key' => $this->keyring->encrypt('push', $pem),
+                'private_key' => $this->keyring->encrypt('push', P256::export($key)),
                 'created_at' => $this->clock->timestamp(),
             ], ['id']);
             $row = $this->db->first('SELECT public_key, private_key FROM push_keys WHERE id = 1') ?? throw new \RuntimeException('Push keys vanished.');

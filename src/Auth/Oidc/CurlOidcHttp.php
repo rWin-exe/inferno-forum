@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Inferno\Auth\Oidc;
 
 use Inferno\Kernel\Attribute\FromConfig;
+use Inferno\Support\CurlTrust;
 use Inferno\Webhook\AddressPolicy;
 use Inferno\Webhook\HostResolver;
 use Override;
@@ -116,9 +117,7 @@ final readonly class CurlOidcHttp implements OidcHttp
         } else {
             curl_setopt($handle, CURLOPT_HTTPGET, true);
         }
-        if ($this->caFile !== null && $this->caFile !== '') {
-            curl_setopt($handle, CURLOPT_CAINFO, $this->caFile);
-        }
+        curl_setopt_array($handle, CurlTrust::options($this->caFile ?? ''));
         $ok = curl_exec($handle);
         if ($tooLarge) {
             throw new OidcException("The answer from {$target['host']} is larger than 1 MB.");
