@@ -39,7 +39,7 @@ final class FileReader
             return self::open($file, $milliseconds);
         }
         $path = str_replace("'", "''", $file);
-        $code = "\$file = [IO.File]::Open('{$path}', 'Open', 'Read', 'None'); [Console]::Out.Write('open'); [Console]::Out.Flush(); Start-Sleep -Milliseconds {$milliseconds}; \$file.Close()";
+        $code = "\$file = [IO.File]::Open('{$path}', 'Open', 'Read', 'None'); [Console]::Out.Write('open'); [Console]::Out.Flush(); [Threading.Thread]::Sleep({$milliseconds}); \$file.Close()";
         $program = (getenv('SystemRoot') ?: 'C:\Windows') . '\System32\WindowsPowerShell\v1.0\powershell.exe';
         $process = proc_open([$program, '-NoProfile', '-NonInteractive', '-Command', $code], [1 => ['pipe', 'w']], $pipes);
         if ($process === false || fread($pipes[1], 4) !== 'open') {
