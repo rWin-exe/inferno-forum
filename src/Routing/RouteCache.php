@@ -137,7 +137,8 @@ final class RouteCache
         $files = [];
         foreach (Files::below($directory) as $file) {
             $path = $file->getPathname();
-            if (str_ends_with($path, 'Controller.php') && str_contains($path, '/Controller/')) {
+            // On Windows, "\" separates the directories in it.
+            if (str_ends_with($path, 'Controller.php') && str_contains(strtr($path, '\\', '/'), '/Controller/')) {
                 $files[] = $path;
             }
         }

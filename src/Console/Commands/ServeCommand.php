@@ -25,13 +25,17 @@ final class ServeCommand extends Command
         $port = (int) ($input->option('port') ?? '8080');
         $workers = clamp((int) ($input->option('workers') ?? '4'), 1, 32);
 
-        $output->info("Inferno Forum development server on http://{$host}:{$port} ({$workers} workers). Press Ctrl+C to stop.");
+        // PHP forks its workers, which Windows cannot do: there it answers one request at a time,
+        // and would complain about being asked for more.
+        $forks = PHP_OS_FAMILY !== 'Windows';
+
+        $output->info("Inferno Forum development server on http://{$host}:{$port}" . ($forks ? " ({$workers} workers)" : '') . '. Press Ctrl+C to stop.');
         $process = proc_open(
             [PHP_BINARY, '-S', "{$host}:{$port}", '-t', $this->paths->public(), $this->paths->public('index.php')],
             [STDIN, STDOUT, STDERR],
             $pipes,
             null,
-            [...getenv(), 'PHP_CLI_SERVER_WORKERS' => (string) $workers],
+            $forks ? [...getenv(), 'PHP_CLI_SERVER_WORKERS' => (string) $workers] : null,
         );
         return is_resource($process) ? proc_close($process) : self::FAILURE;
     }
