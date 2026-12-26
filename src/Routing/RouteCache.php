@@ -44,14 +44,14 @@ final class RouteCache
     public function load(): array
     {
         if (is_file($this->cacheFile) && (!$this->checkFreshness || !$this->isStale())) {
-            $table = require $this->cacheFile;
+            $table = PhpFile::load($this->cacheFile);
             if (is_array($table)) {
                 return Value::map($table);
             }
         }
 
         $table = $this->compile();
-        PhpFile::write($this->cacheFile, $table);
+        PhpFile::cache($this->cacheFile, $table);
         return $table;
     }
 

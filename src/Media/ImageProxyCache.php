@@ -255,7 +255,7 @@ final class ImageProxyCache
     {
         $this->ensureDirectory(dirname($path));
         $temporary = $path . '.' . bin2hex(random_bytes(6)) . '.tmp';
-        if (@file_put_contents($temporary, $contents) === false || !@rename($temporary, $path)) {
+        if (@file_put_contents($temporary, $contents) === false || !@Files::replace($temporary, $path)) {
             @unlink($temporary);
             throw new ImageProxyException('The image cache cannot be written: ' . dirname($path), 503);
         }

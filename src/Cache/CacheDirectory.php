@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Inferno\Cache;
 
+use Error;
 use Inferno\Kernel\Application;
 use Inferno\Kernel\Paths;
 use Inferno\Support\Files;
@@ -36,8 +37,7 @@ final readonly class CacheDirectory
      */
     public function refreshIfOutdated(): bool
     {
-        $file = $this->paths->cache(self::STAMP);
-        if (is_file($file) && (include $file) === self::stamp()) {
+        if ($this->filledBy() === self::stamp()) {
             return false;
         }
         if (!is_dir($this->paths->cache()) || !is_writable($this->paths->cache())) {
@@ -45,6 +45,17 @@ final readonly class CacheDirectory
         }
         $this->clear();
         return true;
+    }
+
+    /** The version that filled the directory, or null when that is not known. */
+    private function filledBy(): mixed
+    {
+        $file = $this->paths->cache(self::STAMP);
+        try {
+            return is_file($file) ? PhpFile::load($file) : null;
+        } catch (Error) {
+            return null;
+        }
     }
 
     /**
@@ -67,7 +78,8 @@ final readonly class CacheDirectory
                 }
             }
         }
-        PhpFile::write($this->paths->cache(self::STAMP), self::stamp());
+        // Without the stamp, the next request clears the directory once more.
+        PhpFile::cache($this->paths->cache(self::STAMP), self::stamp());
         return $count;
     }
 }

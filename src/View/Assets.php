@@ -66,7 +66,7 @@ final class Assets
         // This is late: a cache directory that was removed meanwhile stays removed.
         if ($this->dirty && $this->manifest !== null && is_dir(dirname($this->manifestFile))) {
             try {
-                PhpFile::write($this->manifestFile, $this->manifest);
+                PhpFile::cache($this->manifestFile, $this->manifest);
             } catch (\Throwable) {
                 // Best effort: an unwritable cache only costs re-hashing.
             }
@@ -79,7 +79,7 @@ final class Assets
     private function loadManifest(): array
     {
         if (is_file($this->manifestFile)) {
-            $data = require $this->manifestFile;
+            $data = PhpFile::load($this->manifestFile);
             if (is_array($data)) {
                 $manifest = [];
                 foreach ($data as $path => $entry) {
