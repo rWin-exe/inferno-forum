@@ -1,0 +1,7 @@
+# OpenSSL settings for the keys P256 makes. There is nothing to set, but PHP
+# neither makes nor exports a key without a settings file, and on Windows it
+# usually finds none of the system's.
+[req]
+distinguished_name = name
+
+[name]

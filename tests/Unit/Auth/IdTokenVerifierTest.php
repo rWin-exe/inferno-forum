@@ -9,6 +9,7 @@ use Inferno\Auth\Oidc\JsonWebKey;
 use Inferno\Auth\Oidc\OidcException;
 use Inferno\Auth\Oidc\ProviderMetadata;
 use Inferno\Auth\Oidc\Providers;
+use Inferno\Tests\Support\Keys;
 use Inferno\Tests\Support\TestOidcProvider as Idp;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -140,8 +141,7 @@ final class IdTokenVerifierTest extends TestCase
     public function testChecksEcdsaSignatures(): void
     {
         foreach (['ES256' => 'prime256v1', 'ES384' => 'secp384r1', 'ES512' => 'secp521r1'] as $alg => $curve) {
-            $private = openssl_pkey_new(['private_key_type' => OPENSSL_KEYTYPE_EC, 'curve_name' => $curve]);
-            self::assertNotFalse($private);
+            $private = Keys::ec($curve);
             $details = openssl_pkey_get_details($private);
             self::assertIsArray($details);
             $size = ['ES256' => 32, 'ES384' => 48, 'ES512' => 66][$alg];
@@ -202,9 +202,7 @@ final class IdTokenVerifierTest extends TestCase
 
     public function testSkipsKeysThatAreNotForSignaturesOrTooWeak(): void
     {
-        $weak = openssl_pkey_new(['private_key_type' => OPENSSL_KEYTYPE_RSA, 'private_key_bits' => 1024]);
-        self::assertNotFalse($weak);
-        $details = openssl_pkey_get_details($weak);
+        $details = openssl_pkey_get_details(Keys::rsa(1024));
         self::assertIsArray($details);
         $good = Idp::publicJwk();
         $keys = JsonWebKey::set(['keys' => [

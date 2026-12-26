@@ -18,6 +18,8 @@ final class P256
     public const int POINT_LENGTH = 65;
     /** SubjectPublicKeyInfo header for id-ecPublicKey / prime256v1, followed by the point. */
     private const string SPKI_PREFIX = '3059301306072a8648ce3d020106082a8648ce3d030107034200';
+    /** PHP makes and exports keys only with a settings file, and may not find the system's: on Windows there usually is none. */
+    private const string SETTINGS = __DIR__ . '/openssl.cnf';
 
     /**
      * A fresh key pair.
@@ -26,11 +28,20 @@ final class P256
      */
     public static function generate(): array
     {
-        $key = openssl_pkey_new(['private_key_type' => OPENSSL_KEYTYPE_EC, 'curve_name' => 'prime256v1']);
+        $key = openssl_pkey_new(['private_key_type' => OPENSSL_KEYTYPE_EC, 'curve_name' => 'prime256v1', 'config' => self::SETTINGS]);
         if ($key === false) {
             throw new RuntimeException('OpenSSL could not create a P-256 key.');
         }
         return [$key, self::point($key)];
+    }
+
+    /** A private key as PEM, not encrypted. */
+    public static function export(OpenSSLAsymmetricKey $key): string
+    {
+        if (!openssl_pkey_export($key, $pem, null, ['config' => self::SETTINGS]) || !is_string($pem)) {
+            throw new RuntimeException('OpenSSL could not export the key.');
+        }
+        return $pem;
     }
 
     /** The uncompressed public point of a key. */

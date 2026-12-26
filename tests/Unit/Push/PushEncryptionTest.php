@@ -88,6 +88,22 @@ final class PushEncryptionTest extends TestCase
         self::assertNull(P256::publicKey('too short'));
     }
 
+    /** As on Windows, where PHP usually finds no openssl.cnf. OPENSSL_CONF names another one, but only when PHP starts. */
+    public function testKeysAreMadeWithoutTheSystemsOpensslSettings(): void
+    {
+        $script = 'require $argv[1]; [$key, $point] = Inferno\Push\P256::generate();'
+            . '$again = openssl_pkey_get_private(Inferno\Push\P256::export($key)); echo Inferno\Push\P256::point($again) === $point ? "same key" : "another key";';
+        $process = proc_open(
+            [PHP_BINARY, '-r', $script, '--', dirname(__DIR__, 3) . '/src/autoload.php'],
+            [1 => ['pipe', 'w'], 2 => ['pipe', 'w']],
+            $pipes,
+            env_vars: [...getenv(), 'OPENSSL_CONF' => __DIR__ . '/missing/openssl.cnf'],
+        );
+        self::assertIsResource($process);
+        self::assertSame(['same key', ''], [stream_get_contents($pipes[1]), stream_get_contents($pipes[2])]);
+        self::assertSame(0, proc_close($process));
+    }
+
     private static function decode(string $text): string
     {
         return Base64Url::decode($text) ?? throw new \LogicException('Bad test vector.');

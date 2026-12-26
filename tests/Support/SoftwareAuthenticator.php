@@ -26,11 +26,7 @@ final class SoftwareAuthenticator
         private readonly string $rpId = 'localhost',
         private readonly string $origin = 'http://localhost',
     ) {
-        $key = openssl_pkey_new(['private_key_type' => OPENSSL_KEYTYPE_EC, 'curve_name' => 'prime256v1']);
-        if ($key === false) {
-            throw new \RuntimeException('Could not create a test key.');
-        }
-        $this->key = $key;
+        $this->key = Keys::ec();
         $this->credentialId = random_bytes(32);
     }
 
