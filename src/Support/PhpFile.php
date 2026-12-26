@@ -123,7 +123,8 @@ final class PhpFile
         return $temp;
     }
 
-    private static function forgetCompiled(string $file): void
+    /** The file is read again the next time, not taken from OPcache. */
+    public static function forgetCompiled(string $file): void
     {
         if (function_exists('opcache_invalidate')) {
             opcache_invalidate($file, true);
