@@ -65,14 +65,54 @@ final class Input
             return $default ?? '';
         }
         fwrite(STDOUT, $question . ($default !== null && !$secret ? " [{$default}]" : '') . ': ');
-        if ($secret) {
-            shell_exec('stty -echo 2>/dev/null');
-        }
-        $answer = trim((string) fgets(STDIN));
-        if ($secret) {
-            shell_exec('stty echo 2>/dev/null');
-            fwrite(STDOUT, PHP_EOL);
-        }
+        $answer = trim($secret ? self::readHidden() : (string) fgets(STDIN));
         return $answer === '' ? ($default ?? '') : $answer;
+    }
+
+    /** Reads a line without showing it. */
+    private static function readHidden(): string
+    {
+        if (PHP_OS_FAMILY === 'Windows') {
+            $line = self::readWithPowerShell();
+            if ($line === null) {
+                fwrite(STDERR, PHP_EOL . 'This console cannot hide what you type. Your input will be visible: ');
+                $line = (string) fgets(STDIN);
+            }
+            return $line;
+        }
+        shell_exec('stty -echo 2>/dev/null');
+        $line = (string) fgets(STDIN);
+        shell_exec('stty echo 2>/dev/null');
+        fwrite(STDOUT, PHP_EOL);
+        return $line;
+    }
+
+    /**
+     * Windows has no stty, and PHP no other way to hide what is typed there.
+     * PowerShell, a part of Windows, reads a line and shows asterisks.
+     *
+     * @return string|null null when it could not
+     */
+    private static function readWithPowerShell(): ?string
+    {
+        // By its full path: Windows would look in the current directory first.
+        $program = (getenv('SystemRoot') ?: 'C:\Windows') . '\System32\WindowsPowerShell\v1.0\powershell.exe';
+        if (!is_file($program)) {
+            return null;
+        }
+        // The line comes back as bytes: text would be converted to the console's character set.
+        $script = <<<'POWERSHELL'
+            $ErrorActionPreference = 'Stop'
+            $line = Read-Host -AsSecureString
+            $bytes = [Text.Encoding]::UTF8.GetBytes([Net.NetworkCredential]::new('', $line).Password)
+            [Console]::OpenStandardOutput().Write($bytes, 0, $bytes.Length)
+            POWERSHELL;
+        $process = @proc_open([$program, '-NoLogo', '-NoProfile', '-Command', $script], [STDIN, ['pipe', 'w'], ['file', 'NUL', 'w']], $pipes);
+        if (!is_resource($process)) {
+            return null;
+        }
+        $line = stream_get_contents($pipes[1]);
+        fclose($pipes[1]);
+        return proc_close($process) === 0 && $line !== false ? $line : null;
     }
 }

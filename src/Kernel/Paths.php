@@ -77,6 +77,16 @@ final readonly class Paths
         return str_starts_with($path, $this->base . '/') ? substr($path, strlen($this->base) + 1) : $path;
     }
 
+    /**
+     * Whether a directory is another one or somewhere below it. Both as
+     * realpath() gives them, which separates directories with "\" on Windows.
+     */
+    public static function within(string $directory, string $parent): bool
+    {
+        [$directory, $parent] = array_map(static fn (string $path): string => rtrim(strtr($path, '\\', '/'), '/') . '/', [$directory, $parent]);
+        return str_starts_with($directory, $parent);
+    }
+
     private function join(string $root, string $path): string
     {
         return $path === '' ? $root : $root . '/' . ltrim($path, '/');

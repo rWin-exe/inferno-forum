@@ -43,4 +43,20 @@ final class DatabasePathTest extends TestCase
             self::assertSame($kept, $paths->absolute($kept));
         }
     }
+
+    public function testDirectoriesAreFoundWithinOthersWithEitherSeparator(): void
+    {
+        foreach (['/srv/board/public', '/srv/board/public/', '/srv/board/public/data', '/srv/board/public/data/avatars'] as $directory) {
+            self::assertTrue(Paths::within($directory, '/srv/board/public'), $directory);
+            // As realpath() gives them on Windows.
+            self::assertTrue(Paths::within('C:' . strtr($directory, '/', '\\'), 'C:\\srv\\board\\public'), $directory);
+        }
+        foreach (['/srv/board', '/srv/board/storage', '/srv/board/public-old', '/public/data'] as $directory) {
+            self::assertFalse(Paths::within($directory, '/srv/board/public'), $directory);
+            self::assertFalse(Paths::within('C:' . strtr($directory, '/', '\\'), 'C:\\srv\\board\\public'), $directory);
+        }
+        self::assertTrue(Paths::within('/srv', '/'));
+        self::assertTrue(Paths::within('C:\\srv', 'C:\\'));
+        self::assertFalse(Paths::within('D:\\srv\\board\\public\\data', 'C:\\srv\\board\\public'));
+    }
 }

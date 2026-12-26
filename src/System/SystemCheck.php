@@ -222,14 +222,18 @@ final readonly class SystemCheck
             if (is_writable($this->paths->config()) && !is_writable($this->paths->base('src'))) {
                 $issues[] = $this->t('config_writable');
             }
-            $permissions = @fileperms($this->paths->localConfig);
+            // Windows keeps access lists instead, which PHP cannot read: it reports 0666 for any file that can be written.
+            $permissions = PHP_OS_FAMILY === 'Windows' ? false : @fileperms($this->paths->localConfig);
             $file = ['file' => $this->paths->relative($this->paths->localConfig)];
             if ($permissions !== false && ($permissions & 0o004) !== 0) {
                 $issues[] = $this->t('config_readable', $file);
             }
-            $checks[] = $issues === []
-                ? new Check($this->t('config'), CheckState::Ok, $this->t('config_ok'))
-                : new Check($this->t('config'), CheckState::Warning, implode(' ', $issues), $this->t('config_hint', $file));
+            if ($issues !== []) {
+                $checks[] = new Check($this->t('config'), CheckState::Warning, implode(' ', $issues), $this->t('config_hint', $file));
+            } elseif (PHP_OS_FAMILY !== 'Windows') {
+                // Not claimed where it could not be checked.
+                $checks[] = new Check($this->t('config'), CheckState::Ok, $this->t('config_ok'));
+            }
         }
         return $checks;
     }

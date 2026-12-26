@@ -9,9 +9,13 @@ use Inferno\Console\Commands\CronCommand;
 use Inferno\Console\Input;
 use Inferno\Console\Output;
 use Inferno\Http\Request;
+use Inferno\Kernel\Environment;
 use Inferno\Permission\PermissionService;
 use Inferno\Permission\PermissionValue;
+use Inferno\Support\PhpFile;
+use Inferno\System\Check;
 use Inferno\System\Reach;
+use Inferno\System\SystemCheck;
 use Inferno\Tests\Support\BoardDirectory;
 use Inferno\Tests\Support\TestClient;
 use Inferno\User\SystemGroup;
@@ -105,6 +109,30 @@ final class SystemStatusTest extends ForumTestCase
             $page->assertSee('Memory of the database')->assertSee('for all tables; the search index alone has 600')->assertSee('innodb_buffer_pool_size');
         } else {
             $page->assertDontSee('Memory of the database');
+        }
+    }
+
+    /** PHP on Windows reports any file that can be written as open to everyone, whatever its access list says. */
+    public function testItSaysWhenEveryoneCanReadTheSettingsWhereThatCanBeTold(): void
+    {
+        $file = sys_get_temp_dir() . '/inferno-test-settings-' . bin2hex(random_bytes(6)) . '.php';
+        PhpFile::write($file, [], 0o640);
+        putenv('INFERNO_LOCAL_CONFIG=' . $file);
+        $found = function (): string {
+            $app = $this->app();
+            $app->container->instance(Environment::class, Environment::Production);
+            $groups = $app->container->get(SystemCheck::class)->run(Request::create('GET', '/admin/system'), quick: true);
+            return implode("\n", array_map(static fn (Check $check): string => $check->label . ': ' . $check->detail, array_merge(...array_values($groups))));
+        };
+        $windows = PHP_OS_FAMILY === 'Windows';
+        try {
+            self::assertStringNotContainsString('Every user of this server can read', $found());
+            self::assertSame(!$windows, str_contains($found(), 'Configuration file: Protected'), 'Claimed only where it was checked.');
+            chmod($file, 0o644);
+            self::assertSame(!$windows, str_contains($found(), 'Configuration file: Every user of this server can read'));
+        } finally {
+            putenv('INFERNO_LOCAL_CONFIG');
+            unlink($file);
         }
     }
 
