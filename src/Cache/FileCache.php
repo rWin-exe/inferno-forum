@@ -51,20 +51,18 @@ final class FileCache implements Cache
         $code = self::exportable($value)
             ? '<?php return [' . $expires . ', ' . var_export($value, true) . "];\n"
             : '<?php return [' . $expires . ', \unserialize(' . var_export(serialize($value), true) . ")];\n";
-        PhpFile::writeRaw($this->path($key), $code);
+        $path = $this->path($key);
+        if (!PhpFile::cacheRaw($path, $code)) {
+            // The value before this one is still there. Without any, the next request works it out anew.
+            $this->remove($path);
+        }
     }
 
     #[Override]
     public function delete(string $key): void
     {
         unset($this->memo[$key]);
-        $path = $this->path($key);
-        if (is_file($path)) {
-            @unlink($path);
-            if (function_exists('opcache_invalidate')) {
-                opcache_invalidate($path, true);
-            }
-        }
+        $this->remove($this->path($key));
     }
 
     #[Override]
@@ -102,6 +100,16 @@ final class FileCache implements Cache
         return is_array($entry) && count($entry) === 2 && is_int($entry[0] ?? null) && array_key_exists(1, $entry)
             ? [$entry[0], $entry[1]]
             : null;
+    }
+
+    private function remove(string $path): void
+    {
+        if (is_file($path)) {
+            @unlink($path);
+            if (function_exists('opcache_invalidate')) {
+                opcache_invalidate($path, true);
+            }
+        }
     }
 
     private function path(string $key): string

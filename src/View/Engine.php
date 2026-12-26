@@ -289,7 +289,8 @@ final class Engine
                 if ($file->getExtension() !== 'html') {
                     continue;
                 }
-                $this->compileToCache($prefix . str_replace(DIRECTORY_SEPARATOR, '/', substr($file->getPathname(), strlen($directory) + 1, -5)));
+                $name = $prefix . str_replace(DIRECTORY_SEPARATOR, '/', substr($file->getPathname(), strlen($directory) + 1, -5));
+                PhpFile::writeRaw($this->compiledPath($name), $this->compile($name));
                 $count++;
             }
         }
@@ -305,23 +306,27 @@ final class Engine
         // ">=": modification times have one-second resolution, so a template changed in the
         // same second it was compiled must count as stale (production skips this check).
         if (!is_file($compiled) || ($this->checkFreshness && (filemtime($this->sourcePath($name)) ?: 0) >= (filemtime($compiled) ?: 0))) {
-            $this->compileToCache($name);
+            $code = $this->compile($name);
+            if (!PhpFile::cacheRaw($compiled, $code)) {
+                // The file there may be of an older template, so this page runs what would be in it now.
+                $closure = eval(substr($code, strlen('<?php')));
+            }
         }
 
-        $closure = require $compiled;
+        $closure ??= PhpFile::load($compiled);
         if (!$closure instanceof Closure) {
             throw new TemplateException("Compiled template {$name} is corrupt.");
         }
         return $closure;
     }
 
-    private function compileToCache(string $name): void
+    private function compile(string $name): string
     {
         $source = $this->sourcePath($name);
         if (!is_file($source)) {
             throw new TemplateException("Template not found: {$name}");
         }
-        PhpFile::writeRaw($this->compiledPath($name), $this->compiler->compile((string) file_get_contents($source), $name));
+        return $this->compiler->compile((string) file_get_contents($source), $name);
     }
 
     /**

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Inferno\Storage;
 
+use Inferno\Support\Files;
 use Override;
 
 /**
@@ -129,7 +130,7 @@ final readonly class LocalStore implements FileStore
     private function publish(string $temporary, string $target): void
     {
         @chmod($temporary, $this->fileMode);
-        if (!@rename($temporary, $target)) {
+        if (!@Files::replace($temporary, $target)) {
             @unlink($temporary);
             throw new StorageException("The file could not be written to {$this->root}.");
         }

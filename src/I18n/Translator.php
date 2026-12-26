@@ -218,7 +218,7 @@ final class Translator
         $defaults = $this->defaults($locale);
         // While developing, a newer build of the shipped phrases makes this one stale too.
         if (is_file($cacheFile) && (!$this->checkFreshness || (filemtime($cacheFile) ?: 0) >= (@filemtime("{$base}.php") ?: 0))) {
-            $cached = require $cacheFile;
+            $cached = PhpFile::load($cacheFile);
             if (self::isCatalogue($cached)) {
                 return $cached;
             }
@@ -228,7 +228,7 @@ final class Translator
         foreach (glob("{$base}.ov-*.php") ?: [] as $old) {
             @unlink($old);
         }
-        PhpFile::write($cacheFile, $catalogue);
+        PhpFile::cache($cacheFile, $catalogue);
         return $catalogue;
     }
 
@@ -252,7 +252,7 @@ final class Translator
             $sources[] = $directory . '/' . $locale;
         }
         if (is_file($cacheFile) && (!$this->checkFreshness || !$this->isStale($cacheFile, array_unique($sources)))) {
-            $cached = require $cacheFile;
+            $cached = PhpFile::load($cacheFile);
             if (self::isCatalogue($cached)) {
                 return $cached;
             }
@@ -268,7 +268,7 @@ final class Translator
         if (PseudoLocale::is($locale)) {
             $catalogue = array_map(static fn (string $pattern): string => PseudoLocale::phrase($locale, $pattern), $catalogue);
         }
-        PhpFile::write($cacheFile, $catalogue);
+        PhpFile::cache($cacheFile, $catalogue);
         return $catalogue;
     }
 

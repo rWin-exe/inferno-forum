@@ -6,6 +6,7 @@ namespace Inferno\Tests\Unit\Storage;
 
 use Inferno\Storage\Keys;
 use Inferno\Storage\LocalStore;
+use Inferno\Tests\Support\FileReader;
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -30,6 +31,19 @@ final class LocalStoreTest extends TestCase
             }
             rmdir($this->root);
         }
+    }
+
+    /** Such as an avatar that somebody's browser is loading. */
+    public function testAFileThatIsBeingReadIsReplaced(): void
+    {
+        $store = new LocalStore($this->root);
+        $store->putContents('avatar.webp', 'old', 'image/webp');
+        $reader = FileReader::open($this->root . '/avatar.webp', 60);
+
+        $store->putContents('avatar.webp', 'new', 'image/webp');
+
+        self::assertSame('new', $store->get('avatar.webp'));
+        proc_close($reader);
     }
 
     public function testStoresReadsAndRemovesFiles(): void
