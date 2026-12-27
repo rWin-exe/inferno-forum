@@ -73,9 +73,9 @@ final class Application
         $this->registerServices();
         Runtime::boot($this->container);
         // Compiled templates, routes and phrases are not checked against their sources in production.
-        if ($this->environment->isProduction() && new \Inferno\Cache\CacheDirectory($this->paths)->refreshIfOutdated()) {
+        if ($this->environment->isProduction()) {
             // Cached data may hold objects of classes that changed with the code (in Redis, it is not in that directory).
-            $this->container->get(Cache::class)->clear();
+            new \Inferno\Cache\CacheDirectory($this->paths)->refreshIfOutdated(fn () => $this->container->get(Cache::class)->clear());
         }
     }
 
