@@ -65,11 +65,13 @@ async function useLanguage(page, code) {
  * WCAG 2.2 A and AA rules of axe-core. Evaluated through the debugging protocol,
  * which neither the CSP nor Trusted Types govern, so the page stays as served.
  * Checked from the top: in a page scrolled down, whatever the fixed header happens
- * to cover halfway would count as too small to tap.
+ * to cover halfway would count as too small to tap. And only once the page has been
+ * drawn: that is when it learns which tables scroll, and a load event can come first.
  */
 async function audit(page, { soft = false } = {}) {
   await page.evaluate(axeSource);
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+  await page.evaluate(() => new Promise((drawn) => requestAnimationFrame(() => requestAnimationFrame(drawn))));
   const violations = await page.evaluate(async () => {
     const result = await window.axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] } });
     return result.violations.map((v) => `${v.id} (${v.impact}): ${v.nodes.slice(0, 3).map((n) => n.target.join(' ')).join(' | ')}${v.nodes.length > 3 ? ` and ${v.nodes.length - 3} more` : ''}`);
