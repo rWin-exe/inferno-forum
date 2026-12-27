@@ -47,8 +47,9 @@ export function initUi() {
         for (const name of ['tabindex', 'role', 'aria-labelledby']) box.removeAttribute(name);
       }
     };
-    const observer = new ResizeObserver((entries) => entries.forEach((entry) => fit(/** @type {HTMLElement} */ (entry.target))));
-    scrollers.forEach((box) => observer.observe(box));
+    const observer = new ResizeObserver((entries) => entries.forEach((entry) => fit(/** @type {HTMLElement} */ (entry.target.closest('.table-scroll')))));
+    // The table too: "Just now" becoming "1 minute ago" can make it wider, while its box stays as it is.
+    scrollers.forEach((box) => [box, ...box.children].forEach((element) => observer.observe(element)));
   }
 
   // "Publish later": the new-thread button says whether the thread is posted now or scheduled.

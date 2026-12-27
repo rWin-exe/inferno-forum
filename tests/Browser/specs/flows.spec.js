@@ -1270,8 +1270,10 @@ test.describe('on another website', () => {
     await expect(frame.locator('h1')).toHaveText(/^\d+ comments$/);
     await expect(frame.locator('html')).toHaveAttribute('data-theme', 'dark');
     // As tall as the comments are, so that only the page scrolls, and never wider than it.
-    const tall = await frame.locator('html').evaluate((html) => html.scrollHeight);
-    await expect.poll(async () => Math.round((await page.locator('iframe').boundingBox()).height)).toBe(tall);
+    // Rounded up, as the frame is: scrollHeight rounds 1897.47 down until the frame has its height.
+    const tall = () => frame.locator('html').evaluate((html) => Math.ceil(html.getBoundingClientRect().height));
+    await expect.poll(async () => Math.round((await page.locator('iframe').boundingBox()).height) - await tall()).toBe(0);
+    await expect.poll(() => frame.locator('html').evaluate((html) => html.scrollHeight - html.clientHeight), 'the frame does not scroll').toBe(0);
     await expectNoOverflow(page);
     expect(await page.context().cookies()).toEqual([]);
     const written = frame.locator('time[data-ts]').first();

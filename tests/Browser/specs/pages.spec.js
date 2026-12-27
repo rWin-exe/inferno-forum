@@ -76,6 +76,23 @@ test('confirmation page before account security', async ({ page, context }, test
   await expect(page.locator('h1')).toBeVisible();
 });
 
+test('a table that becomes too wide later can be scrolled with the keyboard', { tag: '@layout' }, async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await signIn(page, ADMIN);
+  await page.goto('/admin/groups');
+  const box = page.locator('.table-scroll').first();
+  await expect(box.locator('tbody tr').first()).toBeVisible();
+  await expect(box).not.toHaveAttribute('tabindex');
+
+  // As when a time in it is written anew, only by more. The box keeps its size.
+  await box.locator('table').evaluate((table) => { table.style.minWidth = '2000px'; });
+  await expect(box).toHaveAttribute('tabindex', '0');
+  await audit(page);
+
+  await box.locator('table').evaluate((table) => { table.style.minWidth = ''; });
+  await expect(box).not.toHaveAttribute('tabindex');
+});
+
 for (const language of ['en', 'de']) {
   test.describe(`pages in ${language}`, () => {
     test('guest pages', async ({ page }, testInfo) => {
